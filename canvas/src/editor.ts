@@ -1497,7 +1497,9 @@ export class Editor implements Ground {
         (undone?.made.length === 0
           ? selection.keys.length === 0 &&
             selection.artboards.length === 0 &&
-            this.state.references.length === 0
+            this.state.references.length === 0 &&
+            // Something was taken from another artboard since, and the person goes on there.
+            (this.takenFrom ?? id) === id
           : selection.keys.length > 0 &&
             selection.keys.every((key) => undone?.made.includes(idOf(key))));
       const again =

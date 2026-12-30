@@ -872,6 +872,11 @@ test('a text with one word in another weight says so, and can be made alike', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('treeitem', { name: was })).toHaveCount(1);
   await page.getByRole('treeitem', { name: was }).click();
+  // On a slow computer a menu goes on closing while the next key is pressed.
+  await page.addStyleTag({
+    content:
+      '@keyframes slow { to { opacity: 0.9 } } [role=menu][data-state=closed] { animation: slow 1s !important }',
+  });
   const panel = page.getByRole('complementary', { name: 'Properties' });
   // The button for bold says so too, and makes all of it bold first.
   const bold = panel.getByRole('button', { name: 'Bold', exact: true });

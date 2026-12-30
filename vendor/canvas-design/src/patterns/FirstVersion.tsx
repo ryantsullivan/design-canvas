@@ -1,4 +1,5 @@
 // A new file that Claude was asked to write a first version of: how that stands, on the file's own page.
+import { THE_AI } from '../ai';
 import { useEffect, useRef, useState } from 'react';
 import { Button, IconButton } from '../components/Button';
 import { X } from '../icons';
@@ -114,12 +115,12 @@ export function FirstVersion() {
   };
   const copy = () =>
     navigator.clipboard.writeText(inWords(ask)).then(
-      () => setSaid('Copied. Paste it where you talk with Claude.'),
+      () => setSaid('Copied. Paste it in Claude Code.'),
       () => setSaid('It could not be copied. It is on the page of all files too.'),
     );
   const count = ask.files?.length ?? 0;
   return (
-    <section className="dc-first-version" aria-label="First version by Claude">
+    <section className="dc-first-version" aria-label={`First version by ${THE_AI}`}>
       <div>
         <p>
           <strong>

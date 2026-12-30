@@ -1,4 +1,6 @@
+import { THE_AI_FIRST } from '../ai';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { sendsWords } from '../commands';
 import { Button, Kbd } from '../components/Button';
 import { wayBack } from '../components/focus';
 import { afterPress } from '../components/press';
@@ -27,7 +29,7 @@ export interface ComposerProps {
   /** The comment goes to Claude whatever it says. */
   toClaude?: boolean;
   /**
-   * True when the text asks Claude (an @claude mention, say). The composer then says, quietly, that
+   * True when the text asks Claude (`asksAi`, say). The composer then says, quietly, that
    * Claude will be asked to answer.
    */
   mentionsClaude?: (text: string) => boolean;
@@ -125,7 +127,7 @@ export function Composer({
       data-open={open || undefined}
       onKeyDown={(e) => {
         // From anywhere in it, a choice and the buttons too.
-        if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.nativeEvent.isComposing) return;
+        if (!sendsWords(e.nativeEvent)) return;
         e.preventDefault();
         submit();
       }}
@@ -156,7 +158,7 @@ export function Composer({
         onBlur={(e) => way.left(e.currentTarget)}
       />
       <p id={hintId} className="dc-composer-hint" hidden={!open}>
-        {asksClaude ? 'Claude will be asked to answer this.' : null}
+        {asksClaude ? `${THE_AI_FIRST} will be asked to answer this.` : null}
       </p>
       {open && (
         <div className="dc-composer-actions">

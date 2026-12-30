@@ -170,7 +170,7 @@ fn what_is_in_the_files_is_checked() {
             "In the light theme, accent-text on accent reaches 2.29:1; it needs 4.5:1.",
             "There is no licence beside the fonts in fonts. Add each font's licence file, and only ship fonts whose licence allows it.",
             "font.serif starts with Acme Serif, which the kit does not bundle. Where it is not installed, text falls back to the next font.",
-            "catalog.json: Card has no description, so Claude has to guess what it is for.",
+            "catalog.json: Card has no description, so nobody can tell what it is for.",
         ]
     );
     // A part that is left out for a slip was meant to be there.

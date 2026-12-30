@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 export interface Command {
   id: string;
   title: string;
+  /** What it is, in a few words under its name, for one that is called after a thing in the file. */
+  about?: string;
   /** The heading it has in the command menu and on the shortcut sheet, such as "Edit". */
   group: string;
   /** Its picture in menus, 16px. A tick takes its place where `checked` is given. */
@@ -102,6 +104,13 @@ function fit(e: KeyboardEvent, keys: string, mac: boolean): 0 | 1 | 2 {
 /** Whether a key event presses `keys`. */
 export const pressesKeys = (e: KeyboardEvent, keys: string, mac = MAC): boolean =>
   fit(e, keys, mac) > 0;
+
+/**
+ * Whether a key event sends what is written in a field: Enter with Ctrl or Command. With Alt too it is
+ * another key, which accepts a suggestion (`REVIEW_KEYS`), and must not send words that are not finished.
+ */
+export const sendsWords = (e: KeyboardEvent): boolean =>
+  e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.isComposing;
 
 /**
  * The command that a key event runs: one that names just what is held goes before one that does not.

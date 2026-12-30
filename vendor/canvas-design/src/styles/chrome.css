@@ -21,7 +21,7 @@
   top: var(--space-3);
 }
 /* While someone types, the bars lose their colour. They keep their contrast, since they still work. A part that
-   shows Claude's name or mark keeps its colour, since clay is how people know Claude. */
+   shows the AI's name or mark keeps its color, since that is how people know the AI. */
 .dc-topbar > *,
 .dc-statusbar > *,
 .dc-rail {

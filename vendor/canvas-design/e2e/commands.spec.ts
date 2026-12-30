@@ -361,11 +361,11 @@ test('the command menu finds, runs and gives the focus back', async ({ page }) =
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(item).toBeFocused();
-  // What no command does can go to Claude.
+  // What no command does can go to the AI.
   await page.keyboard.press('Control+k');
   await page.keyboard.type('lock it');
   await expect(page.getByText('No commands match.')).toBeVisible();
-  await expect(first).toContainText('Ask Claude: “lock it”');
+  await expect(first).toContainText('Ask AI: “lock it”');
   await page.keyboard.press('Enter');
   await ran(page, 'ask lock it');
 });

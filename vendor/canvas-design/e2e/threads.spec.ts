@@ -19,8 +19,11 @@ test('a choice in the composer comes before its buttons, and Mod-Enter posts fro
   await page.goto('/controls.html?threads');
   const field = page.getByRole('textbox', { name: 'Reply to two' });
   await field.fill('Shorter, please');
+  // With Alt it is the key that accepts a suggestion, and the words are not sent.
+  await page.keyboard.press('ControlOrMeta+Alt+Enter');
+  await expect(field).toHaveValue(/^Shorter, please/);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('checkbox', { name: 'Send to Claude' })).toBeFocused();
+  await expect(page.getByRole('checkbox', { name: 'Send to the AI' })).toBeFocused();
   await page.keyboard.press('Space');
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(field).toHaveValue('');
@@ -144,7 +147,7 @@ test('what is pressed as a reply is left stays under the pointer', async ({ page
   await reply.click();
   await expect(two.getByRole('button', { name: 'Cancel' })).toBeVisible();
   // At the end of the list, where it moves down as something in it gets smaller.
-  await page.getByText('Claude is not').last().scrollIntoViewIfNeeded();
+  await page.getByText('The AI is not').last().scrollIntoViewIfNeeded();
   const at = await two.getByRole('button', { name: 'Resolve' }).boundingBox();
   await page.mouse.move(at!.x + at!.width / 2, at!.y + at!.height / 2);
   await page.mouse.down();
@@ -158,6 +161,6 @@ test('what is pressed as a reply is left stays under the pointer', async ({ page
   const one = page.getByRole('article', { name: 'one' });
   await page.getByRole('textbox', { name: 'Reply to one' }).click();
   await expect(one.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  await page.getByText('Claude is not').last().click();
+  await page.getByText('The AI is not').last().click();
   await expect(one.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
 });

@@ -204,7 +204,7 @@ function Gallery() {
             <IconButton label="Comments" size="sm" pressed>
               <MessageSquare size={16} aria-hidden="true" />
             </IconButton>
-            <IconButton label="Ask Claude" size="sm">
+            <IconButton label="Ask AI" size="sm">
               <Sparkles size={16} aria-hidden="true" />
             </IconButton>
           </Row>
@@ -259,7 +259,7 @@ function Gallery() {
         <Section
           id="toolbar"
           title="Floating toolbar"
-          note="Small square buttons, a pressed state, and Claude's action in clay at the end."
+          note="Small square buttons, a pressed state, and the AI's action in its color at the end."
         >
           <Toolbar role="toolbar" aria-label="Format selection" style={{ width: 'max-content' }}>
             <ToolbarButton label="Bold" shortcut="Mod-B" pressed onClick={noop}>
@@ -276,9 +276,9 @@ function Gallery() {
               <MessageSquare size={15} aria-hidden="true" />
               <span>Comment</span>
             </ToolbarButton>
-            <ToolbarButton label="Ask Claude" wide tone="claude" onClick={noop}>
+            <ToolbarButton label="Ask AI" wide tone="claude" onClick={noop}>
               <Sparkles size={15} aria-hidden="true" />
-              <span>Ask Claude</span>
+              <span>Ask AI</span>
             </ToolbarButton>
           </Toolbar>
         </Section>
@@ -301,7 +301,7 @@ function Gallery() {
         <Section
           id="presence"
           title="Presence"
-          note="Carets carry a name. Claude's is clay; the passage Claude works on gets a soft wash."
+          note="Carets carry a name. The AI's has its color; the passage the AI works on gets a soft wash."
         >
           <div className="g-sheet">
             <p>
@@ -311,7 +311,7 @@ function Gallery() {
             </p>
             <p>
               <ClaudeWorking>We will write to every customer</ClaudeWorking>
-              <Caret name="Claude" kind="claude" /> before the change, and <Caret name="You" />
+              <Caret name="AI" kind="claude" /> before the change, and <Caret name="You" />
               answer questions in the thread.
             </p>
           </div>
@@ -363,7 +363,7 @@ function Gallery() {
         <Section
           id="status-bar"
           title="Status bar"
-          note="What Claude is doing on the left, counts on the right. Empty while Claude is idle."
+          note="What the AI is doing on the left, counts on the right. Empty while the AI is idle."
         >
           <div className="g-stage">
             <StatusBarShell>
@@ -393,12 +393,12 @@ function Gallery() {
         <Section
           id="suggestion-card"
           title="Suggestion card"
-          note="Nothing changes until the person accepts. Claude's cards are marked in clay."
+          note="Nothing changes until the person accepts. The AI's cards are marked in its color."
         >
           <div className="g-cards">
             <SuggestionCard
               style={{ position: 'relative' }}
-              author="Claude"
+              author="AI"
               claude
               active
               reason="A month is clearer than a season."
@@ -415,6 +415,21 @@ function Gallery() {
               author="Ada"
               inserted="and every partner"
               summary="Add “and every partner”"
+              onAccept={noop}
+              onReject={noop}
+            />
+            <SuggestionCard
+              style={{ position: 'relative' }}
+              author="AI"
+              claude
+              place="Regions, page 2"
+              reason="Months are easier to compare on a line."
+              changes={[
+                { place: 'Sales by month', says: 'The bars become a line.' },
+                { place: 'Title', deleted: 'Sales', inserted: 'Sales by month' },
+              ]}
+              blocked="The chart was changed since."
+              summary="Show the months as a line"
               onAccept={noop}
               onReject={noop}
             />
@@ -441,7 +456,7 @@ function Gallery() {
         <Section
           id="review-controls"
           title="Review controls"
-          note="Class contract only: review state, how Claude edits, and the editing mode switch."
+          note="Class contract only: review state, how the AI edits, and the editing mode switch."
         >
           <div className="dc-review-controls">
             <Button size="sm" variant="ghost" className="dc-review-state" data-state="in-review">
@@ -451,7 +466,7 @@ function Gallery() {
             </Button>
             <Button size="sm" variant="ghost" className="dc-claude-mode">
               <span className="dc-claude-mode-dot" aria-hidden="true" />
-              Claude: Suggest
+              AI: Suggest
               <ChevronDown size={14} aria-hidden="true" />
             </Button>
             <ToggleGroup.Root
@@ -474,7 +489,7 @@ function Gallery() {
         <Section
           id="thread-card"
           title="Comment threads"
-          note="A thread, a question for Claude being written, and a resolved thread folded to a line."
+          note="A thread, a question for the AI being written, and a resolved thread folded to a line."
         >
           <div className="g-cards">
             <ThreadCard active aria-label="Comment on “The launch moves to spring”">
@@ -494,14 +509,14 @@ function Gallery() {
                   />
                   <CommentText>
                     <p>
-                      Can we name the month? <span className="dc-mention">@claude</span>
+                      Can we name the month? <span className="dc-mention">@ai</span>
                     </p>
                   </CommentText>
                   <SentToClaude />
                 </CommentItem>
                 <CommentItem kind="claude">
                   <CommentHeader
-                    name="Claude"
+                    name="AI"
                     kind="claude"
                     dateTime="2026-12-01T10:01:00Z"
                     time="Just now"
@@ -520,13 +535,13 @@ function Gallery() {
                 onCancel={noop}
               />
             </ThreadCard>
-            <ThreadCard claude aria-label="Question for Claude">
+            <ThreadCard claude aria-label="Question for the AI">
               <ThreadKicker />
               <ThreadQuote>We will write to every customer</ThreadQuote>
               <Composer
-                label="Question for Claude"
-                placeholder="What would you like Claude to look at?"
-                submitLabel="Ask Claude"
+                label="Question for the AI"
+                placeholder="What would you like the AI to look at?"
+                submitLabel="Ask AI"
                 toClaude
                 onSubmit={noop}
                 onCancel={noop}
@@ -534,7 +549,7 @@ function Gallery() {
             </ThreadCard>
             <ThreadCard status="resolved" collapsed aria-label="Resolved comment">
               <ResolvedSummary onExpand={noop} onReopen={noop}>
-                Resolved · {whoTalked(['Ada', 'Claude', 'Ada'])}
+                Resolved · {whoTalked(['Ada', 'AI', 'Ada'])}
               </ResolvedSummary>
             </ThreadCard>
             <ThreadCard detached aria-label="Detached comment">
@@ -675,7 +690,7 @@ function Gallery() {
         >
           <FirstSteps title="What comes next?" commands={FIRST} onClose={noop} />
           <FirstSteps where="instead" title="This deck has no slides" commands={FIRST}>
-            Add one here, or ask Claude in your chat for a first draft.
+            Add one here, or ask the AI in your chat for a first draft.
           </FirstSteps>
         </Section>
       </main>
@@ -685,7 +700,7 @@ function Gallery() {
 
 const FIRST = [
   offer('slide', 'New slide', noop, { icon: <icons.Plus size={14} aria-hidden="true" /> }),
-  offer('ask', 'Ask Claude', noop, { icon: <icons.Sparkles size={14} aria-hidden="true" /> }),
+  offer('ask', 'Ask AI', noop, { icon: <icons.Sparkles size={14} aria-hidden="true" /> }),
 ];
 
 /** With no theme asked for, show the light and dark galleries side by side. */

@@ -1,4 +1,5 @@
 // The files that a person gives Claude to work from as a new file begins.
+import { THE_AI_FIRST } from '../ai';
 import { called } from './homeFiles';
 
 /** One of them: dropped or chosen, which has its bytes, or named, which is in the project already. */
@@ -60,7 +61,7 @@ export const FIRST_VERSION = 'Write a first version from these files.';
 export const LARGEST = 50 * 2 ** 20;
 export const MOST = 20;
 export const LONGEST_LINE = 2000;
-export const TOO_MANY = `Claude gets up to ${MOST} files at once, so not all were added.`;
+export const TOO_MANY = `${THE_AI_FIRST} gets up to ${MOST} files at once, so not all were added.`;
 
 const UNREAD =
   'Claude Code can’t read this type directly and may miss some of it. A PDF or a text file is safer.';

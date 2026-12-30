@@ -46,6 +46,11 @@ export function useKeysBack() {
     },
     /** As the menu gives the focus back. Whether it went to the words. */
     closed(e: Event): boolean {
+      // Another menu was opened while this one went away. Taking the focus from it would close it.
+      if (document.activeElement?.closest('[role="menu"][data-state="open"]')) {
+        e.preventDefault();
+        return false;
+      }
       const to = dismissed.current ? from.current : null;
       if (!to?.isConnected || !typesIn(to)) return false;
       e.preventDefault();

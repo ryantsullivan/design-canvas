@@ -131,3 +131,31 @@ test('Escape on the content closes it and leaves the keys there', async ({ page 
   await expect(panel(page, 'Details')).toBeHidden();
   await expect(content).toBeFocused();
 });
+
+test('the review bar stands in the middle of the room that a panel leaves', async ({ page }) => {
+  const bar = page.getByRole('toolbar', { name: 'Review suggestions' });
+  const middle = async () => {
+    const box = (await bar.boundingBox())!;
+    return Math.round(box.x + box.width / 2);
+  };
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await expect.poll(middle).toBe((1100 - 360) / 2);
+  // As narrow as a window has to work, all of the bar is still clear of it.
+  await page.setViewportSize({ width: 720, height: 700 });
+  const edge = (await panel(page, 'Details').boundingBox())!.x;
+  await expect
+    .poll(async () => {
+      const box = (await bar.boundingBox())!;
+      return box.x >= 0 && box.x + box.width <= edge;
+    })
+    .toBe(true);
+  // With no room beside it the panel comes first, and the bar is under it.
+  await page.setViewportSize({ width: 600, height: 700 });
+  await expect.poll(middle).toBe(300);
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.getByRole('button', { name: 'Close details' }).click();
+  await expect.poll(middle).toBe(550);
+  // A canvas says how wide what stands beside its content is.
+  await page.addStyleTag({ content: 'body { --dc-beside-left: 200px; --dc-beside-right: 300px }' });
+  await expect.poll(middle).toBe(500);
+});

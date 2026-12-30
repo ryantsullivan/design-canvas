@@ -21,6 +21,7 @@ macro_rules! log {
 }
 pub(crate) use log;
 
+pub mod ai;
 mod args;
 pub mod asks;
 pub mod changes;

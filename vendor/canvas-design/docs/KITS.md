@@ -118,7 +118,7 @@ Variable names come from the path, exactly as in `tokens.css`: `color.accent` is
 can read them. Values that could break out of CSS (braces, semicolons, comments, `url()`, `image-set()`, `src()`, `@import`)
 are left out of the stylesheet, as are values with an open quote or bracket and names with anything but letters, digits, hyphens and underscores; `validateTokens(json)` reports them.
 
-Keep the colour roles' meaning: Claude's clay (`color.claude`) belongs to Claude, and the insert and
+Keep the colour roles' meaning: the AI's colour (`color.claude`) belongs to the AI, and the insert and
 delete colours mark suggestions. A kit may adjust their shade to sit with its palette, but should not
 reuse them for other things.
 

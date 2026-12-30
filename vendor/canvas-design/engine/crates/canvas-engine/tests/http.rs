@@ -42,7 +42,7 @@ async fn page_needs_token_and_allowed_host() {
     let old = "/k/note/?token=stale&doc=a.note";
     let (_, old) = get(port, old, &[("Accept", "text/html")]).await;
     assert!(old.contains("<a href=\"/k/note/?doc=a.note\">Try again</a>"), "{old}");
-    assert!(old.contains("Say to Claude") && !old.contains("stale"), "{old}");
+    assert!(old.contains("Say in Claude Code") && !old.contains("stale"), "{old}");
     let (status, body) = get(port, &format!("/?token={token}"), &[]).await;
     assert_eq!(status, 200);
     assert!(body.contains("<p>canvas</p>"));

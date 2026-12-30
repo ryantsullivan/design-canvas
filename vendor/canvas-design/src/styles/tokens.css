@@ -56,8 +56,8 @@
   --color-accent-soft: #e6eef6;
   --color-accent-text: #ffffff;
   --color-focus: #2b5a87;
-  --color-claude: #a35230;
-  --color-claude-soft: #f6e7df;
+  --color-claude: #7a1078;
+  --color-claude-soft: #f5e4f5;
   --color-claude-text: #ffffff;
   --color-insert: #1d6b3f;
   --color-insert-soft: #e1f1e7;
@@ -78,7 +78,7 @@
   --color-chart-1: #2b5a87;
   --color-chart-2: #c0622f;
   --color-chart-3: #2f7d5b;
-  --color-chart-4: #7a5aa6;
+  --color-chart-4: #7062da;
   --color-chart-5: #b28a1e;
   --color-chart-6: #4d4a44;
   --color-syntax-comment: #67635b;
@@ -113,9 +113,9 @@
   --color-accent-soft: #22303d;
   --color-accent-text: #14202c;
   --color-focus: #8db8e6;
-  --color-claude: #e39a76;
-  --color-claude-soft: #3a2a22;
-  --color-claude-text: #2a160c;
+  --color-claude: #ea86ee;
+  --color-claude-soft: #382238;
+  --color-claude-text: #2a0d2c;
   --color-insert: #7fd3a0;
   --color-insert-soft: #1e3327;
   --color-delete: #f19a92;
@@ -135,7 +135,7 @@
   --color-chart-1: #8db8e6;
   --color-chart-2: #e39a76;
   --color-chart-3: #7fc9a4;
-  --color-chart-4: #b9a1e0;
+  --color-chart-4: #7f74ee;
   --color-chart-5: #e0c060;
   --color-chart-6: #bdbab2;
   --color-syntax-comment: #8f8b83;
@@ -171,9 +171,9 @@
     --color-accent-soft: #22303d;
     --color-accent-text: #14202c;
     --color-focus: #8db8e6;
-    --color-claude: #e39a76;
-    --color-claude-soft: #3a2a22;
-    --color-claude-text: #2a160c;
+    --color-claude: #ea86ee;
+    --color-claude-soft: #382238;
+    --color-claude-text: #2a0d2c;
     --color-insert: #7fd3a0;
     --color-insert-soft: #1e3327;
     --color-delete: #f19a92;
@@ -193,7 +193,7 @@
     --color-chart-1: #8db8e6;
     --color-chart-2: #e39a76;
     --color-chart-3: #7fc9a4;
-    --color-chart-4: #b9a1e0;
+    --color-chart-4: #7f74ee;
     --color-chart-5: #e0c060;
     --color-chart-6: #bdbab2;
     --color-syntax-comment: #8f8b83;

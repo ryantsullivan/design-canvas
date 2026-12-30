@@ -8,8 +8,7 @@ looks and feels the same.
 
 Read [docs/PRINCIPLES.md](docs/PRINCIPLES.md) before using or changing anything here,
 [docs/UX-STANDARD.md](docs/UX-STANDARD.md) for what every canvas does on screen,
-[docs/UX-REVIEW.md](docs/UX-REVIEW.md) for the review each one passes before it is done,
-[docs/PLAN.md](docs/PLAN.md) for what comes next in the whole suite, and
+[docs/UX-REVIEW.md](docs/UX-REVIEW.md) for the review each one passes before it is done, and
 [docs/KITS.md](docs/KITS.md) to make a brand kit.
 
 It also holds the shared engine, in Rust, that every canvas links: the stdio MCP server, the page
@@ -60,15 +59,17 @@ Release: bump `version` in `package.json`, commit, and tag `vX.Y.Z`.
 ## Plugin icons
 
 `plugin-icons/` holds the icon of each canvas plugin, as an SVG and as the 512 px PNG made from it. They
-are one set: a white page of the plugin's own kind on a tile of its own colour.
+are one set: cream paper cut-outs of the plugin's own kind of file on a tile of its own colour. A plugin that
+changes its icon changes it here in the same round.
 
-| Plugin        | Tile      |
-| ------------- | --------- |
-| doc-canvas    | `#2b5a87` |
-| deck-canvas   | `#a35230` |
-| sheet-canvas  | `#1d6b3f` |
-| design-canvas | `#6b3fa0` |
-| motion-canvas | `#a8780c` |
+| Plugin           | Tile      |
+| ---------------- | --------- |
+| doc-canvas       | `#3462c8` |
+| deck-canvas      | `#dd5232` |
+| sheet-canvas     | `#1f7b5a` |
+| design-canvas    | `#6b48b2` |
+| motion-canvas    | `#efa325` |
+| dashboard-canvas | `#c43a6b` |
 
 A plugin copies its two files to `assets/icon.svg` and `assets/icon.png`, names the PNG in
 `.claude-plugin/plugin.json` as `"icon": "./assets/icon.png"`, and ships the `assets` folder.
@@ -111,7 +112,8 @@ dependencies: React 19.
   | JetBrains Mono (code)     | `@fontsource-variable/jetbrains-mono` | SIL OFL 1.1 |
 
   All three are under the SIL Open Font License 1.1 (each package's `LICENSE`), which allows bundling
-  and redistribution with software. Icons are Lucide (ISC).
+  and redistribution with software. Icons are Lucide (ISC). `THIRD-PARTY-NOTICES.txt` has the licences of
+  everything by other people that this repository holds itself.
 
 - **Components**: `Button`, `IconButton`, `Tooltip`, `TooltipProvider`, `Kbd`, `formatKeys`, `Menu`
   (`MenuItem`, `MenuLabel`, `MenuRadioGroup`, `MenuRadioItem`, `MenuSeparator`), `Toolbar`,
@@ -197,3 +199,8 @@ exported for one-off checks. The harness needs `@playwright/test` and `@axe-core
 dependencies (pin the same versions as this repository), and Chromium from `PW_CHROMIUM_PATH`
 locally or `playwright install chromium` on CI. Baselines go in the plugin's own
 `e2e/__screenshots__/<platform>-local/` and `<platform>-ci/`, written the same way.
+
+## License
+
+MIT, in [LICENSE](LICENSE). [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) has the licences of the work of other
+people that this repository holds, which stays under their own terms.

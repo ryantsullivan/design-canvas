@@ -166,7 +166,7 @@ function Page() {
         otherwise={(typed) =>
           typed.startsWith('nothing')
             ? null
-            : offer('ask', `Ask Claude: “${typed}”`, () => setRan(`ask ${typed}`))
+            : offer('ask', `Ask AI: “${typed}”`, () => setRan(`ask ${typed}`))
         }
       />
       <ShortcutSheet

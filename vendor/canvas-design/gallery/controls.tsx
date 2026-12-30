@@ -121,6 +121,10 @@ function Panels() {
           {words}, {pressed}
         </p>
       </main>
+      <ReviewBar count="3 suggestions" onPrevious={() => {}} onNext={() => {}}>
+        <Button size="sm">Accept all</Button>
+        <Button size="sm">Reject all</Button>
+      </ReviewBar>
       {panel(
         'Details',
         <>
@@ -190,7 +194,7 @@ function Threads() {
               choice={
                 id === 'two' && (
                   <label>
-                    <input type="checkbox" /> Send to Claude
+                    <input type="checkbox" /> Send to the AI
                   </label>
                 )
               }

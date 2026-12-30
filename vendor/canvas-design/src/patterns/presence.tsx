@@ -1,6 +1,7 @@
+import { aiName, authorName } from '../ai';
 import type { CSSProperties, ReactNode } from 'react';
 
-/** Who a caret, comment or suggestion belongs to. Claude is drawn in clay; people in their colour. */
+/** Who a caret, comment or suggestion belongs to. Claude is drawn in its own colour; people in their colour. */
 /** Who made something. `disk` is a change that arrived through the file itself. */
 export type AuthorKind = 'person' | 'claude' | 'disk';
 
@@ -32,7 +33,7 @@ export function caretElement(owner: CaretOwner): HTMLElement {
   caret.style.setProperty('--caret-text', text);
   const label = document.createElement('span');
   label.className = 'dc-caret-label';
-  label.textContent = owner.name;
+  label.textContent = authorName(owner);
   caret.append(label);
   return caret;
 }
@@ -65,7 +66,7 @@ export function Caret({ name, kind = 'person', color }: CaretOwner) {
       data-kind={kind}
       style={{ '--caret-color': colors.color, '--caret-text': colors.text } as CSSProperties}
     >
-      <span className="dc-caret-label">{name}</span>
+      <span className="dc-caret-label">{authorName({ name, kind })}</span>
     </span>
   );
 }
@@ -88,7 +89,7 @@ export function RemoteSelection({
 }
 
 /**
- * The passage Claude is working on: a soft clay wash that breathes slowly (still under reduced
+ * The passage Claude is working on: a soft wash in its colour that breathes slowly (still under reduced
  * motion). In an editor, put the class `dc-claude-working` on a decoration instead.
  */
 export function ClaudeWorking({ children }: { children: ReactNode }) {
@@ -103,19 +104,13 @@ export function ClaudeWorking({ children }: { children: ReactNode }) {
  * "Claude · Reading the plan" for the status bar. Renders an empty slot while Claude is idle, so the
  * bar does not shift when Claude starts.
  */
-export function ClaudeStatus({
-  status,
-  name = 'Claude',
-}: {
-  status?: string | null;
-  name?: string;
-}) {
+export function ClaudeStatus({ status, name }: { status?: string | null; name?: string }) {
   return (
     <div className="dc-status-claude" data-active={status ? '' : undefined}>
       {status && (
         <>
           <span className="dc-status-claude-dot" aria-hidden="true" />
-          <span className="dc-status-claude-name">{name}</span>
+          <span className="dc-status-claude-name">{aiName(name)}</span>
           <span aria-hidden="true">·</span>
           <span className="dc-status-claude-text">{status}</span>
         </>

@@ -38,6 +38,7 @@ use yrs::updates::encoder::{Encode, Encoder, EncoderV1};
 use yrs::{ReadTxn, Transact, Update};
 
 use crate::Engine;
+use crate::ai::THE_AI;
 use crate::docs::peer_origin;
 use crate::embed::EmbedRef;
 
@@ -188,9 +189,10 @@ async fn guard(State(engine): State<Arc<Engine>>, request: Request, next: Next) 
         None => None,
     };
     if missing && spoke.is_none() {
-        let message = "Its canvas is not running in this project. Ask Claude to open the file, then try \
-                       again.";
-        return deny(StatusCode::NOT_FOUND, message);
+        let message = format!(
+            "Its canvas is not running in this project. Ask {THE_AI} to open the file, then try again."
+        );
+        return deny(StatusCode::NOT_FOUND, &message);
     }
     let mut response = match spoke {
         Some(spoke) => {
@@ -347,21 +349,21 @@ fn content_security_policy(engine: &Engine) -> String {
 struct Lost {
     title: &'static str,
     about: &'static str,
-    /// What to say to Claude, where that helps.
+    /// What to say in Claude Code, where that helps.
     say: Option<&'static str>,
 }
 
 const NO_KEY: Lost = Lost {
     title: "This link has no key, or an old one",
     about: "The canvas gets a new key each time it starts, and the key is part of the link. Your files \
-            are safe. Open the whole link that Claude gave you last, or ask for a new one.",
+            are safe. Open the whole link that you got last, or ask for a new one.",
     say: Some("Open the canvas again and give me the new link."),
 };
 
 const NOT_RUNNING: Lost = Lost {
     title: "This canvas is not running",
-    about: "Nothing in this project has it open at the moment. Your files are safe. Ask Claude to open \
-            the file again, then try once more.",
+    about: "Nothing in this project has it open at the moment. Your files are safe. Ask for \
+            the file in Claude Code, then try once more.",
     say: Some("Open my file in the canvas again."),
 };
 
@@ -381,7 +383,7 @@ fn lost(request: &Request, status: StatusCode, lost: &Lost, all_files: Option<St
     }
     let button = if all_files.is_some() { "All files" } else { "Try again" };
     let to = all_files.unwrap_or_else(|| without_token(request.uri()));
-    let say = lost.say.map(|say| format!("<p class=\"say\">Say to Claude: <q>{say}</q></p>"));
+    let say = lost.say.map(|say| format!("<p class=\"say\">Say in Claude Code: <q>{say}</q></p>"));
     let html = include_str!("lost.html")
         .replace("{title}", lost.title)
         .replace("{about}", lost.about)

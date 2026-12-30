@@ -4,9 +4,10 @@
  * the shared file that starts the right one, and the built page. What only a developer needs stays behind.
  *
  *   node scripts/plugin.mjs assemble [--out out/plugin] [--engine <program>] [--windows-engine <program>]
- *                                    [--web <folder>] [--require-built] [--build <n>]
+ *                                    [--web <folder>] [--require-built] [--for-windows] [--build <n>]
  *
- * `--build` makes the number of a release build the last part of the version (`0.1.0` becomes `0.1.57`), so
+ * `--require-built` fails without the page and the engine for Linux, and `--for-windows` without the one for
+ * Windows. A release gives both. `--build` makes the number of a release build the last part of the version (`0.1.0` becomes `0.1.57`), so
  * that each release is newer than the one before.
  */
 import {
@@ -63,6 +64,7 @@ export function enginesOf(name) {
  * @property {string} [web] the folder with the built page
  * @property {string} [build]
  * @property {boolean} [requireBuilt]
+ * @property {boolean} [forWindows]
  */
 
 /**
@@ -146,7 +148,7 @@ const forReaders = (readme) =>
  * @param {{ requireBuilt?: boolean, forWindows?: boolean }} [options]
  * @returns {string[]}
  */
-export function check({ name, pages = [] }, root, { requireBuilt, forWindows } = {}) {
+export function check({ name, pages = [], needs = [] }, root, { requireBuilt, forWindows } = {}) {
   /** @type {string[]} */
   const problems = [];
   const has = (/** @type {string} */ file) => existsSync(join(root, file));
@@ -162,7 +164,9 @@ export function check({ name, pages = [] }, root, { requireBuilt, forWindows } =
     }
   }
   problems.push(...readmeProblems(root));
-  if (!has('THIRD-PARTY-NOTICES.txt')) problems.push('THIRD-PARTY-NOTICES.txt: missing');
+  for (const file of ['THIRD-PARTY-NOTICES.txt', ...needs]) {
+    if (!has(file)) problems.push(`${file}: missing`);
+  }
   if (has('bin')) problems.push('bin/: a top-level bin/ folder is not allowed');
 
   const engines = enginesOf(name);

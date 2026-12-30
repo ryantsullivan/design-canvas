@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use canvas_engine::ai::{AI, asks_ai};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -86,7 +87,7 @@ pub enum AuthorKind {
 
 impl Author {
     pub fn claude() -> Self {
-        Self { kind: AuthorKind::Claude, name: "Claude".into(), extra: Extra::new() }
+        Self { kind: AuthorKind::Claude, name: AI.into(), extra: Extra::new() }
     }
 
     pub fn is_claude(&self) -> bool {
@@ -116,7 +117,7 @@ impl Comment {
     }
 
     pub(crate) fn asks_claude(&self) -> bool {
-        self.via.is_none() && (self.to_claude || mentions_claude(&self.body))
+        self.via.is_none() && (self.to_claude || asks_ai(&self.body))
     }
 }
 
@@ -181,7 +182,7 @@ impl<A> Thread<A> {
     }
 
     /// Whether the thread waits on Claude: it is open, its last word is a person's, and it was
-    /// addressed to Claude (sent to Claude, or `@claude`) or Claude already took part in it. What
+    /// addressed to Claude (sent to it, or `@ai`) or Claude already took part in it. What
     /// came back from a copy neither asks for anything nor takes back what somebody here asked.
     pub fn needs_claude(&self) -> bool {
         self.status == Status::Open
@@ -202,15 +203,6 @@ impl<A> Thread<A> {
     pub fn last(&self) -> Option<&Comment> {
         self.comments.iter().rev().find(|c| !c.body.trim().is_empty())
     }
-}
-
-/// `@claude` as a word of its own, in any case.
-fn mentions_claude(body: &str) -> bool {
-    let lower = body.to_ascii_lowercase();
-    let word = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
-    lower.match_indices("@claude").any(|(at, found)| {
-        !word(lower[..at].chars().next_back()) && !word(lower[at + found.len()..].chars().next())
-    })
 }
 
 /// Whether `id` can name a file and key a live document on any system.
@@ -250,6 +242,7 @@ mod tests {
     fn a_thread_waits_for_claude_when_it_was_asked_and_has_not_answered() {
         let waits = |comments: Value| thread(comments).needs_claude();
         assert!(!waits(json!([said("person", 1, "Nice")])));
+        assert!(waits(json!([said("person", 1, "Nice, @AI.")])));
         assert!(waits(json!([said("person", 1, "Nice, @Claude.")])));
         assert!(!waits(json!([said("person", 1, "me@claude.example")])));
         assert!(!waits(json!([said("person", 1, "@claude"), said("claude", 2, "Done")])));

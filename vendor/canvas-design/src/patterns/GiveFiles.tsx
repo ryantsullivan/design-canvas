@@ -1,4 +1,6 @@
+import { THE_AI, THE_AI_FIRST } from '../ai';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { sendsWords } from '../commands';
 import { Button, IconButton } from '../components/Button';
 import { Checkbox } from '../components/Controls';
 import { TextArea } from '../components/TextArea';
@@ -51,7 +53,7 @@ export function GiveFiles({
     <fieldset className="dc-give" data-over={over || undefined} aria-labelledby={label}>
       <div className="dc-give-drop">
         <span id={label}>
-          {over ? 'Drop them for Claude to work from' : 'Drop files for Claude to work from'}
+          {over ? `Drop them for ${THE_AI} to work from` : `Drop files for ${THE_AI} to work from`}
         </span>
         <Button ref={choose} size="sm" disabled={busy} onClick={() => chooser.current!.click()}>
           <FileInput size={14} aria-hidden="true" />
@@ -62,7 +64,7 @@ export function GiveFiles({
           type="file"
           multiple
           hidden
-          aria-label="Files for Claude"
+          aria-label={`Files for ${THE_AI}`}
           onChange={(e) => {
             onAdd([...(e.target.files ?? [])]);
             // The same one can be chosen again.
@@ -73,11 +75,12 @@ export function GiveFiles({
       </div>
       {problem && <p role="alert">{problem}</p>}
       <span className="dc-sr-only" role="status">
-        {files.length > 0 && `${files.length} ${files.length === 1 ? 'file' : 'files'} for Claude`}
+        {files.length > 0 &&
+          `${files.length} ${files.length === 1 ? 'file' : 'files'} for ${THE_AI}`}
       </span>
       {files.length > 0 && (
         <>
-          <ul ref={list} aria-label="Files for Claude">
+          <ul ref={list} aria-label={`Files for ${THE_AI}`}>
             {files.map((file, i) => (
               <li key={file.id}>
                 <div>
@@ -100,15 +103,15 @@ export function GiveFiles({
           </ul>
           <TextArea
             className="dc-field"
-            aria-label="What Claude should make of them"
-            placeholder="What should Claude make of them?"
+            aria-label={`What ${THE_AI} should make of them`}
+            placeholder={`What should ${THE_AI} make of them?`}
             rows={2}
             maxLength={LONGEST_LINE}
             readOnly={busy}
             value={text}
             onChange={(e) => onGiven({ ...given, text: e.target.value })}
             onKeyDown={(e) => {
-              if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+              if (!sendsWords(e.nativeEvent)) return;
               e.preventDefault();
               e.currentTarget.form!.requestSubmit();
             }}
@@ -125,7 +128,7 @@ export function GiveFiles({
               <p className="dc-give-about">
                 {keep
                   ? 'The copies go in the folder “sources”, for Git to keep.'
-                  : 'Claude gets copies that Git leaves out. They are removed after about 30 days.'}
+                  : `${THE_AI_FIRST} gets copies that Git leaves out. They are removed after about 30 days.`}
               </p>
             </div>
           )}

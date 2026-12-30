@@ -1,3 +1,4 @@
+import { AI_COMMANDS, THE_AI } from '../ai';
 import {
   memo,
   useEffect,
@@ -76,7 +77,11 @@ interface CardProps {
 
 /** What the button and the menu call a request about a file that cannot be opened from here. */
 const askWords = (opens: boolean, asks: boolean) =>
-  opens ? 'Ask Claude to open' : asks ? 'Ask Claude to repair it' : 'Copy a message for Claude';
+  opens
+    ? `${AI_COMMANDS.ask} to open`
+    : asks
+      ? `${AI_COMMANDS.ask} to repair it`
+      : `Copy a message for ${THE_AI}`;
 
 /** What can be done with a file, with its key while its card has the keys. */
 export function commandsOf({
@@ -145,7 +150,7 @@ export function commandsOf({
   // As in the menus of what is on a canvas, just before what deletes it.
   if (asks && opens)
     groups[3]!.push(
-      offer('about', 'Ask Claude', () => acts.askAbout(file), {
+      offer('about', AI_COMMANDS.ask, () => acts.askAbout(file), {
         icon: <Sparkles size={16} aria-hidden="true" className="dc-clay" />,
       }),
     );
@@ -558,9 +563,9 @@ export function CopyForClaude({
         {askWords(opens, !!onAsk)}
       </Button>
       <span role="status">
-        {copied === true && 'Copied. Paste it where you talk with Claude.'}
+        {copied === true && 'Copied. Paste it in Claude Code.'}
         {copied === false &&
-          `It could not be copied. Ask Claude to ${opens ? 'open' : 'repair'} this ${word}.`}
+          `It could not be copied. Ask ${THE_AI} to ${opens ? 'open' : 'repair'} this ${word}.`}
       </span>
     </span>
   );

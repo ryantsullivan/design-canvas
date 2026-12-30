@@ -86,7 +86,7 @@ async function engine(page: Page, listing: Partial<Listing> = {}) {
     refuses: '',
     /** The file that there is no room for. */
     full: '',
-    /** The copy that is gone by the time Claude is asked. */
+    /** The copy that is gone by the time the AI is asked. */
     gone: '',
     wrong: [''],
     sought: [] as string[],
@@ -230,7 +230,7 @@ test('an Excel file is sent to its canvas, whose page gets what did not come alo
   expect(it.wrong).toEqual([]);
 });
 
-test('a file starts from what Claude is given, and goes on after a failure halfway', async ({
+test('a file starts from what the AI is given, and goes on after a failure halfway', async ({
   page,
 }) => {
   const it = await engine(page);
@@ -242,13 +242,13 @@ test('a file starts from what Claude is given, and goes on after a failure halfw
     .first()
     .setInputFiles([give('a.txt'), give('b.txt')]);
   it.full = 'b.txt';
-  await page.getByRole('button', { name: 'Start the deck and ask Claude' }).click();
+  await page.getByRole('button', { name: 'Start the deck and ask the AI' }).click();
   await expect(page.getByRole('alert')).toHaveText(
-    '“Budget” was made, but Claude was not asked. “b.txt” was not stored: the disk is full. Try again to go on with the same deck.',
+    '“Budget” was made, but the AI was not asked. “b.txt” was not stored: the disk is full. Try again to go on with the same deck.',
   );
-  await expect(page.getByRole('button', { name: 'Open the deck without Claude' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open the deck without the AI' })).toBeVisible();
   it.full = '';
-  await page.getByRole('button', { name: 'Start the deck and ask Claude' }).click();
+  await page.getByRole('button', { name: 'Start the deck and ask the AI' }).click();
   await expect(page).toHaveURL(`${HERE}/k/deck/?open=new`);
   // The file is made once, and what was stored is not sent again.
   const at = '/api/home/context?name=';
@@ -309,7 +309,7 @@ test('a first version that is taken back keeps its files', async ({ page }) => {
   it.asked.push('changed');
   await page.reload();
   await page.getByRole('button', { name: 'Take back' }).click();
-  const field = page.getByRole('textbox', { name: 'Question for Claude' });
+  const field = page.getByRole('textbox', { name: 'Question for the AI' });
   await expect(field).toHaveValue('Ten slides');
   await expect(page.getByText('From a.md, b.pdf')).toBeVisible();
   await field.fill('Nine slides');
@@ -450,9 +450,9 @@ test('one plugin alone shows its files, and one quiet line for the rest', async 
   await page.getByRole('button', { name: 'Workbooks that need sheet-canvas (2)' }).click();
   // One that cannot be opened here says what to do.
   await page.getByText('costs.sheet').click();
-  await expect(page.getByText('“costs” cannot be opened from here yet. Ask Claude')).toBeVisible();
+  await expect(page.getByText('“costs” cannot be opened from here yet. Ask the AI')).toBeVisible();
   await page.getByText('sales.sheet').click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Ask Claude to open' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Ask AI to open' })).toBeVisible();
   await page.keyboard.press('Escape');
   expect(it.wrong).toEqual([]);
 });
@@ -578,6 +578,21 @@ test('the command menu finds every file, by its title and by what is in it', asy
   await expect(page).toHaveURL(`${HERE}/k/deck/?a=1&at=s9&words=claimx`);
 });
 
+test('a file with the name comes before a command that is only found by another word', async ({
+  page,
+}) => {
+  await engine(page, { files: [file('deck', 'garden.deck', 'Create a garden')] });
+  await expect(page.getByRole('link', { name: /Create a garden/ }).first()).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const menu = page.getByRole('dialog', { name: 'Command menu' });
+  const options = menu.getByRole('option');
+  await expect(menu.getByRole('combobox')).toBeFocused();
+  await page.keyboard.type('create');
+  await expect(options.first()).toContainText('Create a garden');
+  await expect(options.nth(1)).toContainText('New');
+  await expect(options.first()).toHaveAttribute('data-selected', 'true');
+});
+
 test('the keys reach what the search found, and Enter opens the first', async ({ page }) => {
   const it = await engine(page);
   const search = page.getByRole('searchbox', { name: 'Search files' });
@@ -662,15 +677,15 @@ test('what was found inside a file goes with it, and has its title', async ({ pa
   await expect(inside).toBeHidden({ timeout: 8000 });
 });
 
-test('it asks Claude, and hears the answer by itself', async ({ page }) => {
+test('it asks the AI, and hears the answer by itself', async ({ page }) => {
   const it = await engine(page);
   await open(page, /^The plan/).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Ask Claude' }).click();
-  await expect(page.getByRole('textbox', { name: 'Question for Claude' })).toBeFocused();
+  await page.getByRole('menuitem', { name: 'Ask AI' }).click();
+  await expect(page.getByRole('textbox', { name: 'Question for the AI' })).toBeFocused();
   await page.keyboard.type('Shorten it');
   await page.keyboard.press('Control+Enter');
-  const asked = page.getByRole('list', { name: 'Asked Claude' });
-  await expect(asked).toContainText('Waiting for Claude.');
+  const asked = page.getByRole('list', { name: 'Asked the AI' });
+  await expect(asked).toContainText('Waiting for the AI.');
   expect(it.asked).toEqual([
     '/api/home/ask {"text":"Shorten it","file":{"kind":"deck","path":"plan.deck","title":"The plan"}}',
   ]);

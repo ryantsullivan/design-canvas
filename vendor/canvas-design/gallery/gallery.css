@@ -160,3 +160,8 @@
 :root .dc-tooltip {
   display: inline-flex !important;
 }
+
+/* Each stage is a page of its own, so the open panel of one leaves the others as they are. */
+.g-stage {
+  --dc-beside-right: 0px;
+}

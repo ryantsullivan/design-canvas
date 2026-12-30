@@ -1704,7 +1704,8 @@ addEventListener(
       }
     }
     if (!spots && !(retyping && !retyping.done) && e.isTrusted) {
-      const typed = typedBy(e);
+      // Tab before the words are open is for them too: the browser would take the keyboard elsewhere.
+      const typed = (e.key === 'Tab' ? movingOn(e, false) : null) ?? typedBy(e);
       if (typed) {
         if (awaiting) press(typed, 'here');
         else early.push(typed);

@@ -26,6 +26,7 @@ import {
   MessageSquareReply,
   Monitor,
   MoreHorizontal,
+  PencilLine,
   Presentation,
   Redo2,
   Sparkles,
@@ -318,7 +319,7 @@ export function TopActions({
           <Item command={byId('redo')} name="Redo" Icon={Redo2} />
           <MenuSeparator />
           {review && <Item command={byId('review')} name={review.name} Icon={review.Icon} />}
-          <Sub name="AI edits" Icon={Sparkles}>
+          <Sub name="AI edits" Icon={PencilLine}>
             {modes}
           </Sub>
           <Sub name="View" Icon={Monitor}>

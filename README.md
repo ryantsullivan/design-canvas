@@ -242,7 +242,7 @@ cannot see a film, a shader or a 3D scene for itself, so look at those on the ca
 
 Press `Shift+H` for the versions of a design or a board, which are its git commits. Compare any two side by side. **Bring back**, in
 the menu of a version or beside an artboard you compare, puts one artboard as it was then on the canvas as a
-suggestion. On a board you see a picture of each version, and **Bring back** puts all of it back, which you can undo.
+suggestion, with its links, tweaks and states. On a board you see a picture of each version, and **Bring back** puts all of it back, which you can undo.
 You can also ask AI what changed.
 
 ### Think on a whiteboard

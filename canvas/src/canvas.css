@@ -1507,14 +1507,10 @@ button.dz-problem[data-state='open'] {
   outline: 2px solid var(--color-focus);
 }
 
-/* The field that is typed in has the one ring. The clay edge says that Claude is in it. */
+/* The field that is typed in has the one ring. */
 .dz-thread .dc-thread {
   border-color: var(--color-border);
   background: var(--color-surface-raised);
-}
-
-.dz-thread .dc-thread[data-claude] {
-  border-left-color: var(--color-claude);
 }
 
 .dz-thread .dc-comment-body {
@@ -1927,6 +1923,13 @@ button.dz-problem[data-state='open'] {
   background: var(--color-claude);
   color: var(--color-claude-text);
   box-shadow: var(--shadow-sm);
+}
+
+/* As small as an icon, where a suggestion is the AI's. */
+[data-ai] {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
 }
 
 .dz-suggestion-mark[data-author='person'] {

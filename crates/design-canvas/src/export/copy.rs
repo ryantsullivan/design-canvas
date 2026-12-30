@@ -158,7 +158,7 @@ pub(super) fn page(
         data["id"] = json!(version(&data.to_string()));
     }
     let title = match shows {
-        Shows::Page => format!("{} · {}", boards[0].name, manifest.title),
+        Shows::Page => format!("{}, {}", boards[0].name, manifest.title),
         _ => manifest.title.clone(),
     };
     let tweaks: Vec<_> = boards.iter().filter_map(|b| manifest.tweaks.get(&b.id)).collect();

@@ -53,7 +53,7 @@ defaults: when the person asks for one of these, or their kit has it, do it as t
 - a gradient, a glow or a glass effect that means nothing;
 - a row of big numbers at the top that nobody asked for and no action follows from;
 - a thick colored stripe down the left edge of a card or a note;
-- a small label in spaced capitals over every heading;
+- a small label in spaced capitals over every heading, "01" and "02" beside them, or dots between words;
 - anything that pulses, floats or shimmers without end, but for a spinner while something is under way;
 - everything centred, or everything in a rounded box inside another rounded box;
 - an icon beside every label, or an emoji as an icon;

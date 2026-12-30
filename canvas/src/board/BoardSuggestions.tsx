@@ -2,8 +2,7 @@
 // bar to go through them and settle them all.
 import { useCallback, useContext, type MouseEvent } from 'react';
 import { menuAt, theirs } from '../ContextMenu';
-import { Pencil } from '../icons';
-import { again, isTight, ReviewAll, SuggestionBar } from '../Suggestions';
+import { again, By, by, isTight, ReviewAll, SuggestionBar } from '../Suggestions';
 import { clearOf, type Box } from '../geometry';
 import { findBarIn } from '../Find';
 import { besidePanel, Lying } from '../Side';
@@ -124,7 +123,7 @@ export function BoardSuggestions({ editor, state }: { editor: BoardEditor; state
             type="button"
             className="dz-suggestion-mark"
             style={{ left: spot.x, top: spot.y - MARK / 2 }}
-            aria-label={`Go to the suggestion for ${editor.whatIs(s)}`}
+            aria-label={`Go to the suggestion for ${editor.whatIs(s)}${by(s) === 'claude' ? ', by AI' : ''}`}
             onClick={() => {
               // The mark makes way for the card, so the keyboard goes to the board.
               editor.focusCanvas();
@@ -132,7 +131,7 @@ export function BoardSuggestions({ editor, state }: { editor: BoardEditor; state
             }}
             onContextMenu={(e) => openMenu(e, s)}
           >
-            <Pencil size={12} aria-hidden="true" />
+            <By author={by(s)} />
           </button>
         ))}
       {active && card && (

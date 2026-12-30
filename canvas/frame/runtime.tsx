@@ -2167,6 +2167,11 @@ function hear(m: ToFrame) {
     returnNoMore();
     going = -Infinity;
     forgetEarly();
+  } else if (m.type === 'left') {
+    if (document.hasFocus()) return;
+    returnNoMore();
+    giveUp('leave');
+    finish('leave');
   } else if (m.type === 'press') press(m.typed, 'page');
   else if (m.type === 'letter') letter(m.what);
   else if (m.type === 'unretype') putBack(m.key);

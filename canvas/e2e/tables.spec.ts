@@ -806,6 +806,27 @@ test('a click elsewhere right after Shift+Tab is where the person stays', async 
   await expect(canvas.label('Desk')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('words that open after the person went elsewhere close again', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await setUp(engine);
+  await press(canvas, 'Grey Heron', 'cell');
+  // The artboard hears of everything a moment later than the browser tells it who has the keyboard.
+  await page.evaluate(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...said: [never]) {
+      setTimeout(() => post.apply(this, said), 300);
+    };
+  });
+  await page.keyboard.press('Enter');
+  await canvas.label('Desk').click();
+  await page.waitForTimeout(1200);
+  await expect(canvas.frame('Desk').locator('[contenteditable]')).toHaveCount(0);
+  await expect(canvas.label('Desk')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('words typed before stay on show when a cell after them is emptied', async ({
   engine,
   canvas,

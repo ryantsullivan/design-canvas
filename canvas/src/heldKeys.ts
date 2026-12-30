@@ -83,9 +83,13 @@ export function holdKeys(cells = false): () => { typed: string[]; left: boolean 
 
 /**
  * The browser takes a moment to give a frame the keyboard, and until then the page hears what is pressed.
- * Give `frame` the keyboard, and those keys.
+ * Give `frame` the keyboard, and those keys. `left` is called once something else gets it.
  */
-export function focusFrame(frame: HTMLIFrameElement, give: (typed: string) => void) {
+export function focusFrame(
+  frame: HTMLIFrameElement,
+  give: (typed: string) => void,
+  left: () => void,
+) {
   const key = (e: KeyboardEvent) => {
     if (document.activeElement !== frame) return;
     // Escape and Tab are for the words too, which are not open yet as far as the page can tell.
@@ -100,5 +104,12 @@ export function focusFrame(frame: HTMLIFrameElement, give: (typed: string) => vo
   frame.focus();
   // Some may still be on their way to the page when the frame has the keyboard, so this goes on until
   // something else gets it.
-  frame.addEventListener('blur', () => removeEventListener('keydown', key, true), { once: true });
+  frame.addEventListener(
+    'blur',
+    () => {
+      removeEventListener('keydown', key, true);
+      left();
+    },
+    { once: true },
+  );
 }

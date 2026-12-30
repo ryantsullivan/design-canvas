@@ -35,7 +35,11 @@ export const ArtboardFrame = memo(function ArtboardFrame({
     let port: MessagePort | undefined;
     const detach = host.attach(id, (message) => {
       if (message.type === 'retype')
-        focusFrame(frame, (typed) => port?.postMessage({ type: 'press', typed } satisfies ToFrame));
+        focusFrame(
+          frame,
+          (typed) => port?.postMessage({ type: 'press', typed } satisfies ToFrame),
+          () => port?.postMessage({ type: 'left' } satisfies ToFrame),
+        );
       port?.postMessage(message);
     });
     // Only the first word counts: it is said before any of the artboard's own code runs.

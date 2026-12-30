@@ -94,6 +94,31 @@ test('words are kept while a new text is not drawn yet, however long that takes'
   await canvas.writes('poster', /> Every word of a long sentence stays <\/p>/);
 });
 
+test('a press elsewhere while a new text is not drawn yet keeps its words, and the keys are the canvas again', async ({
+  canvas,
+  page,
+}) => {
+  await page.evaluate(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...said: [never]) {
+      if ((said[0] as { type?: string } | null)?.type === 'load')
+        setTimeout(() => post.apply(this, said), 1500);
+      else post.apply(this, said);
+    };
+  });
+  await page.keyboard.press('t');
+  await canvas.click('Launch poster', 300, 420);
+  await page.keyboard.type('Third');
+  await page.waitForTimeout(400);
+  await canvas.click('Launch poster', 500, 40);
+  await page.keyboard.press('r');
+  await canvas.writes('poster', '> Third </p>');
+  await expect(dock(canvas).getByRole('button', { name: 'Rectangle' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
 test('a letter that was taken back before the text was drawn stays away', async ({
   canvas,
   page,

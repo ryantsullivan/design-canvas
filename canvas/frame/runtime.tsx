@@ -1525,6 +1525,10 @@ addEventListener(
     if (retyping && !retyping.done && !retyping.el.contains(e.target as Node)) {
       e.preventDefault();
       finish('keys');
+    } else if (awaiting) {
+      // Words that are not drawn yet have no place that the page could leave out, so every press is elsewhere.
+      e.preventDefault();
+      giveUp('keys');
     }
   },
   true,

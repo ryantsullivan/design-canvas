@@ -95,6 +95,7 @@ export {
   PanelLeft,
   PanelRight,
   PanelTop,
+  Navigation,
   Pencil,
   PilcrowLeft,
   PilcrowRight,

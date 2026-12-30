@@ -309,6 +309,8 @@ fn looks_the_kit_bans_are_found() {
         ("<Row style={{ WebkitBackgroundClip: 'text' }} />", "gradient-text"),
         ("<Text style={{ textTransform: 'uppercase' }}>a</Text>", "all-caps"),
         ("<Row style={{ borderLeft: '4px solid var(--color-accent)' }} />", "side-stripe"),
+        ("<Text style={{ letterSpacing: '0.08em' }}>a</Text>", "spaced-label"),
+        ("<Row style={{ animation: 'float 3s infinite' }} />", "endless-motion"),
     ] {
         assert_eq!(rules(jsx), [rule], "{jsx}");
     }
@@ -584,7 +586,7 @@ fn broken_rules_say_everything_that_is_wrong() {
     assert!(Rules::read(&json!({})).is_err());
     assert_eq!(Rules::read(&json!({ "version": 1 })).unwrap(), Rules::default());
     let starter = Rules::read(&json_file("starter-kit/kit/rules.json")).unwrap();
-    assert_eq!((starter.banned.len(), starter.charts.max_series), (6, Some(6)));
+    assert_eq!((starter.banned.len(), starter.charts.max_series), (8, Some(6)));
 }
 
 #[test]

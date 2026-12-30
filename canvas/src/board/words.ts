@@ -117,7 +117,7 @@ const day = (date: string) => {
 export function footOf(item: Item): string {
   const when =
     item.date && (item.until ? `${day(item.date)} to ${day(item.until)}` : day(item.date));
-  return [item.owner, when].filter(Boolean).join(' · ');
+  return [item.owner, when].filter(Boolean).join(', ');
 }
 
 const sizes = new WeakMap<Item, { w: number; h: number; size: number }>();

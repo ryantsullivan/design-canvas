@@ -2,7 +2,7 @@
 // bar to go through them and settle them all.
 import { useCallback, useContext, type MouseEvent } from 'react';
 import { menuAt, theirs } from '../ContextMenu';
-import { Sparkles } from '../icons';
+import { Pencil } from '../icons';
 import { again, isTight, ReviewAll, SuggestionBar } from '../Suggestions';
 import { clearOf, type Box } from '../geometry';
 import { findBarIn } from '../Find';
@@ -132,7 +132,7 @@ export function BoardSuggestions({ editor, state }: { editor: BoardEditor; state
             }}
             onContextMenu={(e) => openMenu(e, s)}
           >
-            <Sparkles size={12} aria-hidden="true" />
+            <Pencil size={12} aria-hidden="true" />
           </button>
         ))}
       {active && card && (

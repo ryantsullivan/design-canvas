@@ -1520,7 +1520,12 @@ addEventListener(
   'pointerdown',
   (e) => {
     settleKeys();
-    if (retyping && !retyping.done && !retyping.el.contains(e.target as Node)) finish('leave');
+    // The page has everything beside the words, but for the moment until it knows where they are. The keys
+    // go back to it all the same.
+    if (retyping && !retyping.done && !retyping.el.contains(e.target as Node)) {
+      e.preventDefault();
+      finish('keys');
+    }
   },
   true,
 );
@@ -1995,6 +2000,8 @@ let coming: Load | null = null;
 async function load(message: Load) {
   const turn = ++latest;
   coming = message;
+  // An older one that waits is not drawn over this.
+  held = null;
   const { rev: next, code, libraries, kit, theme } = message;
   document.documentElement.dataset.kit = kit;
   document.documentElement.dataset.theme = theme;

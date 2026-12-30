@@ -109,10 +109,10 @@ test('a component is dragged to where it goes', async ({ canvas, page }) => {
   await page.mouse.move(x, y, { steps: 4 });
   await expect(page.getByText('Drop to add to Launch poster.')).toBeVisible();
   await page.mouse.up();
-  // Its middle is where it was let go.
+  // Its middle is where it was let go. How wide its words are differs a little between browsers.
   await canvas.writes(
     'poster',
-    /<Button style=\{\{ position: 'absolute', left: 2[34]\d, top: 1[23]\d \}\}>Save changes/,
+    /<Button style=\{\{ position: 'absolute', left: 2[2-4]\d, top: 1[23]\d \}\}>Save changes/,
   );
   await expect(panel(page)).toHaveCount(0);
   await expect(page.locator('.dz-dropping')).toHaveCount(0);

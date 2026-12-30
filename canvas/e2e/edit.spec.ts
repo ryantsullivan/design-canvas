@@ -47,7 +47,8 @@ test('several things are moved from between them, and a press there lets them go
   await canvas.click('Launch poster', 260, 290, ['Shift']);
   await expect(canvas.picked).toHaveCount(2);
   await canvas.drag('Launch poster', [184, 300], [214, 340]);
-  await canvas.writes('poster', /left: 7\d, top: 2[78]\d, width: 120, height: 120/);
+  // To the pixel it depends on what each version of the browser makes of the zoom.
+  await canvas.writes('poster', /left: (7\d|8[0-2]), top: 2[78]\d, width: 120, height: 120/);
   await canvas.writes('poster', /left: 2[23]\d, top: 2[89]\d, width: 120, height: 80/);
   await expect(canvas.picked).toHaveCount(2);
   await page.waitForTimeout(500);

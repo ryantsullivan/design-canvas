@@ -223,8 +223,12 @@ test('missing states are listed until they are there, and all of it works by key
   const inbox = page.getByRole('button', { name: 'Inbox, 1 finding' });
   await expect(inbox).toHaveCount(0);
   await canvas.label('Inbox').focus();
-  await page.keyboard.press('Shift+F');
-  await expect(page.getByRole('menuitem')).toContainText('empty, loading or showing an error');
+  // The page hears of what the check found a moment after the check has it.
+  const missing = page.getByRole('menuitem');
+  await expect(async () => {
+    if ((await missing.count()) === 0) await page.keyboard.press('Shift+F');
+    await expect(missing).toContainText('empty, loading or showing an error', { timeout: 1000 });
+  }).toPass();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(canvas.label('Inbox')).toBeFocused();
@@ -614,6 +618,8 @@ test('what goes on below the edge is told, and the artboard can be made to fit',
   await expect(canvas.properties.getByText('below the edge')).toHaveCount(0);
   await page.keyboard.press('Control+z');
   await expect(canvas.properties.getByRole('textbox', { name: 'Height' })).toHaveValue('600');
+  // The command is there once it is known again that something is below the edge.
+  await expect(mark).toHaveCount(1);
   await page.keyboard.press('Control+k');
   await page.keyboard.type('fit height');
   await page.keyboard.press('Enter');

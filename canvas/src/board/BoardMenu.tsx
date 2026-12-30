@@ -24,7 +24,7 @@ import {
   Play,
   Plus,
   Shapes,
-  Sparkles,
+  Navigation,
   Spline,
   StickyNote,
   SwatchBook,
@@ -236,7 +236,7 @@ function ForBoard({ editor, at }: { editor: BoardEditor; at: Point }) {
         <Do id="zoom.fit" />
         <Do id="zoom.full" />
         <MenuSeparator />
-        <Do id="follow" Icon={Sparkles} />
+        <Do id="follow" Icon={Navigation} />
       </More>
       <Do id="export" />
       <MenuSeparator />

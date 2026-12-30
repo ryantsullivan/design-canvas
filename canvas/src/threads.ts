@@ -1,5 +1,6 @@
 // Comment threads as they are in a live document, a design's or a board's: the thread's entry in
 // `threads`, and each comment in `comments` under `<thread>/<comment>`. docs/FORMAT.md is the contract.
+import { asksAi } from '@canvas/design';
 import type * as Y from 'yjs';
 import type { Point } from './geometry';
 
@@ -101,10 +102,7 @@ export function readThreads(doc: Y.Doc): Thread[] {
   return threads.sort((a, b) => millis(a.comments[0]!) - millis(b.comments[0]!));
 }
 
-/** `@ai` as a word of its own, in any case, or `@claude`, as files from before it was called AI have it.
- * A package such as `@ai-kit/react` is none. */
-export const mentionsClaude = (body: string): boolean =>
-  /(?<![\p{L}\p{N}_])@(?:ai|claude)(?![\p{L}\p{N}_]|[-/.][\p{L}\p{N}_])/iu.test(body);
+export const mentionsClaude = asksAi;
 
 /** Whether what a person says in a thread goes to Claude whatever it says. */
 export function goesToClaude({ comments }: Thread): boolean {

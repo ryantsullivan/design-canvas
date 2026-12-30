@@ -71,6 +71,26 @@ test('a direction is saved, compared, and one artboard comes back', async ({ can
   await expect(dialog).toBeHidden();
 });
 
+test('a deleted artboard comes back with its links, and then nothing differs', async ({
+  canvas,
+  page,
+}) => {
+  const links = () => [...canvas.studio.doc.getMap('flows').keys()].length;
+  canvas.link('inbox', 'poster');
+  canvas.link('poster', 'inbox');
+  const all = links();
+  await saved(canvas, 'Calm list');
+  await canvas.label('Launch poster').click();
+  await page.keyboard.press('Delete');
+  await expect.poll(links).toBe(all - 2);
+  await strip(canvas).getByRole('button', { name: 'Compare', exact: true }).click();
+  const dialog = compared(canvas);
+  await dialog.getByRole('button', { name: 'Bring back Launch poster' }).click();
+  await expect(dialog.getByRole('region', { name: 'Launch poster' })).toContainText('The same');
+  await expect(dialog.getByRole('button', { name: /^Bring back/ })).toHaveCount(0);
+  await expect.poll(links).toBe(all);
+});
+
 test('Escape closes the comparison, also while a button says what it is', async ({
   canvas,
   page,

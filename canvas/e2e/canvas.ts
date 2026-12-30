@@ -7,7 +7,7 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { start, type StandIn } from '../stand-in/studio';
 
 /** The color of what Claude does, in light. */
-export const CLAUDE = 'rgb(163, 82, 48)';
+export const CLAUDE = 'rgb(122, 16, 120)';
 
 const sample = fileURLToPath(new URL('../stand-in/sample', import.meta.url));
 

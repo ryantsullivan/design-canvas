@@ -1358,7 +1358,6 @@ button.dz-problem[data-state='open'] {
 .dz-claude {
   outline: 2px solid var(--color-claude);
   outline-offset: 0;
-  animation: dz-breathe 2.4s ease-in-out infinite;
 }
 
 /* A name tag hanging from the corner, as another person's pointer has. */
@@ -1401,12 +1400,6 @@ button.dz-problem[data-state='open'] {
 
 .dz-at-work:hover {
   background: var(--color-surface-hover);
-}
-
-@keyframes dz-breathe {
-  50% {
-    outline-color: color-mix(in srgb, var(--color-claude) 45%, transparent);
-  }
 }
 
 /* What a suggestion changes. */

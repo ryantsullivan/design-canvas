@@ -2,7 +2,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { Canvas } from './canvas';
 import { test, type Engine } from './engine';
-import { pasteWords } from './files';
+import { DRAWING, pasteWords } from './files';
 
 const HOSTS = `import { Avatar, Button, Card, CardContent, Heading, Row, Stack, Text } from '@kit';
 
@@ -269,6 +269,20 @@ test('an icon has a color, and nothing to fill', async ({ engine, canvas, page }
   await color.click();
   await page.locator('[aria-label^="Danger"]').first().click();
   await expect.poll(() => engine.source('hosts')).toMatch(/<Icon [^>]*color: 'var\(--color-/);
+});
+
+test('what lies on a panel goes on in the layout there', async ({ engine, canvas, page }) => {
+  const panel = `<div style={{ position: 'absolute', inset: 0, right: 400, background: '#dde' }} />`;
+  const source = BINS.replace(
+    '>\n      <Icon',
+    ` style={{ position: 'relative' }}>\n      ${panel}\n      <Icon`,
+  );
+  await make(engine, canvas, page, source);
+  await canvas.label('Hosts').click();
+  await pasteWords(page, DRAWING);
+  await expect.poll(() => engine.source('hosts')).toContain('<Image');
+  await page.waitForTimeout(500);
+  expect(engine.source('hosts').match(/<Image[^>]*>/)![0]).not.toContain('absolute');
 });
 
 test('what is pasted or inserted covers nothing that lies freely there', async ({

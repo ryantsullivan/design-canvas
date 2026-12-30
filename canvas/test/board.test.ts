@@ -545,9 +545,32 @@ it('what is under a note that gets lower moves down, with what is on it, and so 
     );
   expect(down(10)).toEqual({});
   expect(down(100)).toEqual({ n220: 320, star: 330, n440: 540 });
+  // A section goes down with all that is in it.
+  const inner = [
+    note('s', -40, 440, { type: 'section', width: 300, height: 300 }),
+    note('in', 0, 500, { height: 100 }),
+  ];
+  items.delete('n440');
+  for (const i of inner) items.set(i.id, i);
+  expect(down(100)).toEqual({ n220: 320, star: 330, s: 540, in: 600 });
   // Nothing goes over one that is locked.
-  items.set('n440', lower(440, { locked: true }));
+  items.set('in', { ...inner[1]!, locked: true });
   expect(down(100)).toEqual({});
+  // And nothing leaves a section that cannot get higher.
+  const home = note('home', -40, -60, { type: 'section', width: 600, height: 500, locked: true });
+  const held = new Map([all[0]!, all[1]!, home].map((i) => [i.id, i]));
+  const longer = { ...all[0]!, height: 300 };
+  expect(roomFor(held, all[0]!, longer)).toEqual([]);
+  held.set('home', { ...home, locked: false });
+  expect(roomFor(held, all[0]!, longer).map((i) => i.id)).toEqual(['n220', 'home']);
+});
+
+it('the next one after a note that got high for its words is as high as usual', () => {
+  const words = 'Is the van large enough for all nine wheels and the slate boards? '.repeat(4);
+  const tall = note('n', 0, 0, { text: words, height: 340 });
+  expect(sizeOf(tall)).toBeLessThanOrEqual(16);
+  const { box } = nextTo(new Map([['n', tall]]), tall as Item & { type: 'note' });
+  expect(box).toMatchObject({ w: 200, h: 200 });
 });
 
 it('many words that are pasted make a larger note, to be read as they are', () => {

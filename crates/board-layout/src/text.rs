@@ -27,6 +27,19 @@ pub fn words_height(item: &Item, text: &str, width: f64) -> f64 {
     lines(text, width * SIZE / size / heavy(item)) as f64 * line_of(size)
 }
 
+/// Whether the words of a note got smaller to stay in it, and `now` still has room for its words that way. Then
+/// the note has the size that somebody wants it to have.
+pub fn stays_small(was: &Item, now: &Item) -> bool {
+    let fits = |item: &Item, size: f64| {
+        let Some(rect) = item.rect() else { return false };
+        let set = Item { font_size: Some(size), ..item.clone() };
+        let foot = if item.owner.is_some() || item.date.is_some() { LINE } else { 0.0 };
+        words_height(&set, &item.text, rect.width - 2.0 * INSET) + foot + 2.0 * INSET <= rect.height
+    };
+    let own = |item: &Item| item.kind == ItemKind::Note && item.words_size().is_none();
+    own(was) && own(now) && !fits(was, SIZE) && fits(now, LETTERS.sizes[0])
+}
+
 /// Give an item the height its words need, and a longer text a wider item first. It never gets
 /// smaller.
 pub fn fit_text(item: &mut Item) {

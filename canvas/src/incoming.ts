@@ -297,11 +297,16 @@ export class Incoming {
     let done = false;
     // Cards go on an artboard all together or not at all, so that none is there twice.
     if (pictures.length === files.length || (pictures.length > 0 && !tag)) {
-      const make = (after?: string) => this.placed(pictures, id, p, dropped, after);
+      let flows = false;
+      const make = (after?: string) => {
+        const ops = this.placed(pictures, id, p, dropped, after);
+        flows = !!ops && ops.every(({ style }) => style.left === undefined);
+        return ops;
+      };
       const step = tag ?? `picture ${Date.now()}`;
       let made: string[] = [];
       done = await editor.putIn(id, 'a picture', make, step, (ids) => (made = ids));
-      if (done && !dropped) await editor.makeRoom(id, made, step);
+      if (done && !dropped && flows) await editor.makeRoom(id, made, step);
       if (done) editor.set({ spoken: pictures.length > 1 ? 'Pictures added.' : 'Picture added.' });
     }
     return { done, problem: problemsOf(all) };

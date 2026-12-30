@@ -38,7 +38,9 @@ export function lookOf(editor: Editor, state: State) {
   const holdsWords =
     elements.some((e) => e.texts.length > 0 || ownWords(e)) || nodes.some((n) => n.words);
   // Also a component that is a drawing, such as an icon.
-  const drawn = elements.every((e) => e.name === 'svg') || nodes.every((n) => n.tag === 'svg');
+  const drawn =
+    elements.every((e) => e.name === 'svg') ||
+    (nodes.length > 0 && nodes.every((n) => n.tag === 'svg'));
   const lines =
     drawn &&
     elements.every(({ name, props: { fill, stroke } }) =>

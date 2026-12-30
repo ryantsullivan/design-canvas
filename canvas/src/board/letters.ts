@@ -126,11 +126,10 @@ export function sizeFor(
   bold = false,
 ): number {
   if (!text.trim()) return SIZE;
+  const fills = bold ? FILLS / BOLD : FILLS;
   let best = LEAST_SIZE;
   for (const size of TEXT_SIZES) {
     if (size > SIZE && size * SHARE > side) break;
-    // A note that was made as large as its words need at the usual size keeps that.
-    const fills = (size === SIZE ? 1000 : FILLS) / (bold ? BOLD : 1);
     const lines = linesIn(text, (room.w * fills) / size, size <= SIZE);
     if (lines === null || lines * lineOf(size) > room.h) break;
     best = size;

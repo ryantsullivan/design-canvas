@@ -20,9 +20,7 @@ pub(crate) fn size_of(item: &Item, text: &str, b: &Rect, (wide, high): (f64, f64
     let bold = item.is_bold() || !item.bold_in().is_empty();
     let fits = |size: &&f64| {
         let size = **size;
-        // A note that was made as large as its words need at the usual size keeps that.
-        let fills = if size == SIZE { 1000.0 } else { LETTERS.fills };
-        let fills = if bold { fills / LETTERS.bold } else { fills };
+        let fills = if bold { LETTERS.fills / LETTERS.bold } else { LETTERS.fills };
         let lines = lines_in(text, wide * fills / size, size <= SIZE);
         (size <= SIZE || size * LETTERS.share <= side)
             && lines.is_some_and(|lines| lines as f64 * line_of(size) <= high)

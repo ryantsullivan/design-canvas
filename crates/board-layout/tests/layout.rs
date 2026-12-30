@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use board_layout::{
     Direction, Group, LayoutError, Scale, cut_at, fit_text, flow, grid, place_new, place_quietly,
-    refit, themes, timeline, tree,
+    refit, stays_small, themes, timeline, tree,
 };
 use design_model::{Board, End, Item, ItemKind, Rect, Shape};
 
@@ -769,4 +769,21 @@ fn what_lies_on_notes_does_not_hide_how_far_apart_they_are() {
     note(&mut board, "new", 0.0, 0.0);
     place_new(&mut board, &ids(["new"]), Some("home"));
     assert_eq!(at(&board, "new").x, 460.0);
+}
+
+#[test]
+fn a_note_that_somebody_filled_with_small_words_keeps_its_size() {
+    let note = |text: &str| {
+        let mut item = Item::new("a", ItemKind::Note);
+        item.set_rect(Rect::new(0.0, 0.0, 200.0, 200.0));
+        item.text = text.into();
+        item
+    };
+    let (few, many) = (note("Bring towels"), note(&"word ".repeat(60)));
+    let owned = Item { owner: Some("Dana".into()), ..many.clone() };
+    assert!(stays_small(&many, &owned));
+    // One with large words makes room for more, and so does one whose words no longer fit.
+    assert!(!stays_small(&few, &many));
+    assert!(!stays_small(&many, &note(&"word ".repeat(600))));
+    assert!(!stays_small(&many, &Item { font_size: Some(24.0), ..many.clone() }));
 }

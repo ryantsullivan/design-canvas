@@ -4872,14 +4872,18 @@ export class Editor implements Ground {
       !!n && (keys.has(n.key) || (!!n.parent && isIn(this.node(artboard, n.parent) ?? undefined)));
     const others = nodes.filter((n) => !around.has(n.key) && !isIn(n));
     const back = (b: Box) => b.w * b.h >= board.w * board.h * 0.95;
-    const free = others.filter((n) => n.free && !back(n.box)).map((n) => n.box);
+    // What the others lie on already is there for that, such as a panel behind them.
+    const under = (b: Box) => near.some((n) => !keys.has(n.key) && meets(n.box, b));
+    const free = others
+      .filter((n) => n.free && !back(n.box) && meets(n.box, board) && !under(n.box))
+      .map((n) => n.box);
     if (!put.some((n) => free.some((b) => meets(b, n.box)))) return none;
     const taken = others.map((n) => n.box);
     let foot = 0;
     const ops = put.map((node): Op => {
       const { box, from } = node;
       const ends = taken.filter((b) => !back(b) && meets(b, board)).map((b) => b.y + b.h);
-      const below = { ...box, y: Math.ceil(Math.max(...ends)) + APART };
+      const below = { ...box, y: Math.ceil(Math.max(0, ...ends)) + APART };
       const to = below.y + box.h <= board.h ? below : roomFor(box, board, taken, this.step * 6);
       taken.push({ ...box, x: to.x, y: to.y });
       if (to.y + box.h > board.h) foot = Math.max(foot, Math.ceil(to.y + box.h + APART));

@@ -8,13 +8,15 @@ import {
   SIZES,
   boxOf,
   insideOf,
+  movedWith,
   sectionsOf,
   shifted,
   type End,
   type Item,
   type Items,
 } from './items';
-import { fitted, pointed } from './words';
+import { SIZE } from './letters';
+import { fitted, pointed, sizeOf } from './words';
 
 /** The space between two notes, and between two shapes, which need some for the arrow. Where there are
  * others of their kind already, theirs is kept instead. */
@@ -32,7 +34,9 @@ function sizeAfter(item: Item): { w: number; h: number } {
     if (first.w === w && first.h === h) return SIZES.shape;
   }
   const usual = item.type === 'note' ? w : SIZES.shape.h;
-  const grown = h > usual && fitted({ ...item, height: usual }).height === h;
+  // Words that fill a note without being large there may have made it as high as it is, here or in the engine.
+  const full = item.type === 'note' && !isEmpty(item) && sizeOf(item) <= SIZE;
+  const grown = h > usual && (full || fitted({ ...item, height: usual }).height === h);
   return { w, h: grown ? usual : h };
 }
 
@@ -231,15 +235,13 @@ export function besideEdge(items: Items, before: Item, after: Item): Item {
 }
 
 /** What goes down when a note gets lower, since it would lie over that: what is right under it, and what is under
- * that in turn, with the stickers and strokes on it. Nothing when one of them is locked. */
+ * that in turn, with all that goes along with it. Nothing when something of that is locked. */
 function pushed(items: Items, before: Item, after: Item): Item[] {
   const homes = homesOf(items);
   const home = homes.get(before.id);
   const [was, now] = [boxOf(before), boxOf(after)];
   const under = [...items.values()]
-    .filter(
-      (i) => !['arrow', 'section', 'sticker', 'stroke'].includes(i.type) && i.id !== before.id,
-    )
+    .filter((i) => !['arrow', 'sticker', 'stroke'].includes(i.type) && i.id !== before.id)
     .filter((i) => homes.get(i.id) === home && boxOf(i).y >= was.y + was.h)
     .sort((a, b) => boxOf(a).y - boxOf(b).y);
   const put = new Map<string, Item>();
@@ -253,8 +255,8 @@ function pushed(items: Items, before: Item, after: Item): Item[] {
         .map((l) => l.now.y + l.now.h + Math.min(GAP.note, box.y - l.was.y - l.was.h) - box.y),
     );
     if (by <= 0) continue;
-    if (item.locked) return [];
-    const moves = [item, ...[...items.values()].filter((i) => homes.get(i.id) === item.id)];
+    const moves = [...movedWith(items, [item.id])].flatMap((id) => items.get(id) ?? []);
+    if (moves.some((one) => one.locked)) return [];
     for (const one of moves) put.set(one.id, shifted(one, { x: 0, y: by }));
     lies.push({ was: box, now: { ...box, y: box.y + by } });
   }
@@ -268,11 +270,13 @@ export function roomFor(items: Items, before: Item, after: Item): Item[] {
   if (now.y + now.h <= was.y + was.h) return [];
   const down = before.type === 'note' ? pushed(items, before, after) : [];
   const lowest = down.map(boxOf).reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a), now);
-  return [...down, ...grownFor(items, before, lowest)];
+  // Out of a section that cannot get higher, they would lie on what is around it.
+  const grown = grownFor(items, before, lowest);
+  return grown ? [...down, ...grown] : [];
 }
 
-/** The section around `before` made to reach under `now`, and what that changes. */
-function grownFor(items: Items, before: Item, now: Box): Item[] {
+/** The section around `before` made to reach under `now`, and what that changes. Null when it cannot. */
+function grownFor(items: Items, before: Item, now: Box): Item[] | null {
   const home = items.get(sectionsOf(items).get(before.id) ?? '');
   if (!home) return [];
   const was = boxOf(before);
@@ -280,7 +284,7 @@ function grownFor(items: Items, before: Item, now: Box): Item[] {
   const { edge } = spaces(items, before as Item & { type: 'note' | 'shape' }, home.id);
   const height = now.y + now.h + edge(around) - around.y;
   if (height <= around.h || was.y + was.h > around.y + around.h) return [];
-  return growing(items, home, height) ?? [];
+  return growing(items, home, height);
 }
 
 /** The place for the next one after `item`: to its right, or in the first gap from there on. In a

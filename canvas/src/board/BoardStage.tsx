@@ -78,8 +78,8 @@ const HANDLES: { name: string; sides: Sides }[] = [
 const begins = (e: globalThis.KeyboardEvent): boolean => {
   if (/^[\p{L}\p{N}]$/u.test(e.key) || e.key === 'Process' || e.key === 'Dead') return true;
   if ('[]?'.includes(e.key) || !/^[^\s\p{C}]$/u.test(e.key)) return false;
-  // Shift with 1 or 2 shows the whole board or what is selected.
-  return !(e.shiftKey && !e.getModifierState('AltGraph') && /^Digit[12]$/.test(e.code));
+  // Shift with one of these shows the whole board or what is selected, or all in its own size.
+  return !(e.shiftKey && !e.getModifierState('AltGraph') && /^Digit[012]$/.test(e.code));
 };
 
 /** Whether an item has a handle there. A small one keeps its middle free, to be moved by. */

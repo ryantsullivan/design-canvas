@@ -3,9 +3,9 @@ import { Command as Cmdk } from 'cmdk';
 import { Dialog } from 'radix-ui';
 import { offer, type Command } from '../commands';
 import { Kbd } from '../components/Button';
-import { cameFromBeforePress, giveBack } from '../components/focus';
+import { cameFromBeforePress, giveBack, leaveGoneOn } from '../components/focus';
 import { Check, Search } from '../icons';
-import { matching } from '../matching';
+import { inName, matching } from '../matching';
 import { fitOf, isHere, Marked, openedLast, useInside, type FileFinder } from './finder';
 import { capital, keyOf, type HomeFile } from './homeFiles';
 
@@ -155,7 +155,7 @@ export function CommandMenu({
         .sort((a, b) => Number(b.c.enabled) - Number(a.c.enabled) || b.fit - a.fit)
         .map(({ c }) => c)
     : null;
-  const named = found?.filter((c) => c.enabled && matching(c.title, typed) > 0);
+  const named = found?.filter((c) => c.enabled && inName(c.title, typed));
   const others = found?.filter((c) => !named!.includes(c));
   // Once it is known that no file is called that either.
   const looking = !!finder && (!known || stale || busy);
@@ -197,7 +197,7 @@ export function CommandMenu({
           aria-describedby={undefined}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            giveBack(from.current);
+            if (!leaveGoneOn(e)) giveBack(from.current);
             run();
           }}
         >

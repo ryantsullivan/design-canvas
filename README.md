@@ -71,7 +71,7 @@ template or a tool.
 
 ## What it does
 
-### Work with Claude on the same designs
+### Work with the AI on the same designs
 
 Select, drag, resize, align and retype. Everything you do is written into the artboard's code, without
 asking the AI. The toolbar at the bottom draws text, shapes, lines, notes and new artboards.
@@ -164,7 +164,7 @@ A design is a draft, in review or approved, with a list of what was decided. Onc
 the AI changes is a suggestion. The state is beside the title, and a press on it opens the list, where you can edit
 or delete what you recorded.
 
-### Ask Claude about anything
+### Ask AI about anything
 
 Press `C` and click anything to write a comment there. Send it to AI, or write `@ai` in it, and the AI makes
 the change and answers in the same thread. Under the comment you read whether it waits for the AI, the AI has seen

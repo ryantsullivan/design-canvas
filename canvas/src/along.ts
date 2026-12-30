@@ -41,6 +41,12 @@ export function looksOf(
     .filter((f) => f.from?.artboard === id)
     .map((f) => JSON.stringify([f.from!.element, f.to, f.trigger, f.delay, f.transition]))
     .sort();
+  // What the engine writes for those that were never set, and leaves out when they are empty.
+  const settled = Object.fromEntries(
+    Object.entries({ kind: 'screen', fidelity: 'full', ...rest }).filter(
+      ([, value]) => value !== undefined && !(Array.isArray(value) && value.length === 0),
+    ),
+  );
   return {
     'its content': content,
     'its name': name,
@@ -48,7 +54,7 @@ export function looksOf(
     'its tweaks': inOrder(tweaks),
     'its links': links.join(),
     'the artboard it is a state of': of ?? '',
-    'its settings': inOrder({ ...rest, fidelity: rest.fidelity ?? 'full' }),
+    'its settings': inOrder(settled),
     'the kit': kit,
   };
 }

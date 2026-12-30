@@ -118,6 +118,10 @@ it('says in words what differs', () => {
     differing(looks(one), looks({ ...one, source: one.source.replace(' data-dc-id="go"', '') })),
   ).toBeNull();
   expect(differing(looks(one), looks(one, then.flows))).toBe('its links');
+  // One drawn on the page says less than the engine writes.
+  const { kind: _, ...drawn } = { kind: 'screen' as const, ...one.board };
+  const board = { ...drawn, kind: 'screen' as const, fidelity: 'full' as const, mixes: [] };
+  expect(differing(looks({ ...one, board: drawn }), looks({ ...one, board }))).toBeNull();
   const other = { board: { ...one.board, width: 500, x: 90, kind: 'state' as const }, source: '' };
   expect(differing(looks(one), looks(other))).toBe('its content, its size and its settings');
 });

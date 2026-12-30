@@ -13,4 +13,6 @@ permissions:
   id-token: write
 jobs:
   site:
-    uses: ryantsullivan/canvas-design-system/.github/workflows/site.yml@main
+    uses: ryantsullivan/canvas-design-system/.github/workflows/site.yml@9d2bf7cef148e5014fe4f5ab55dac89c9b0f4c75
+    with:
+      builder: 9d2bf7cef148e5014fe4f5ab55dac89c9b0f4c75

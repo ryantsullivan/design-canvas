@@ -1,5 +1,6 @@
 // The page of every file in the project, of all kinds, at /k/home/ of the engine that has the project's
 // address. `pnpm home:page` builds it into the engine, so no canvas has to.
+import { THE_AI } from '../src/ai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './home.css';
@@ -12,6 +13,7 @@ import { FIRST_VERSION, Halfway, type Given, type NamedFile } from '../src/patte
 import { Away, called, type HomeFile } from '../src/patterns/homeFiles';
 import { KIND_ICONS, projectFiles } from '../src/patterns/finder';
 import { awaits, deletedOf, filesOf, kindsOf, type Listing } from '../src/patterns/listed';
+import { keepTheme } from '../src/theme';
 import type { FilePart, PartLook, Placing, Usage } from '../src/patterns/links';
 
 /** How often the files are looked at again, and how soon where some are still being read. */
@@ -55,7 +57,7 @@ async function post<T>(where: string, body: object, failed: string): Promise<T> 
       body: json ? JSON.stringify(body) : body,
     });
   } catch {
-    throw new Away(`${failed}: the canvas has stopped. Ask Claude to open it again.`);
+    throw new Away(`${failed}: the canvas has stopped. Ask ${THE_AI} to open it again.`);
   }
   if (!response.ok) throw await refusal(response, `${failed}. Try again in a moment.`);
   return (await response.json()) as T;
@@ -67,7 +69,7 @@ async function get<T>(where: string, asked: Record<string, string>, failed: stri
   try {
     response = await fetch(`/api/${where}?${new URLSearchParams(asked)}`, { cache: 'no-store' });
   } catch {
-    throw new Away(`${failed}: the canvas has stopped. Ask Claude to open it again.`);
+    throw new Away(`${failed}: the canvas has stopped. Ask ${THE_AI} to open it again.`);
   }
   if (!response.ok) throw await refusal(response, `${failed}. Try again in a moment.`);
   return (await response.json()) as T;
@@ -248,7 +250,7 @@ function useStart(listing: Listing | null, read: () => Promise<boolean>) {
         }
         paths.push(at);
       }
-      say('Asking Claude…');
+      say(`Asking ${THE_AI}…`);
       const { id } = await post<{ id: string }>(
         'home/ask',
         {
@@ -267,7 +269,7 @@ function useStart(listing: Listing | null, read: () => Promise<boolean>) {
       await read();
       const its = why instanceof Error ? why.message : String(why);
       throw new Halfway(
-        `${called({ title, path })} was made, but Claude was not asked. ${its} Try again to go on with the same ${one}.`,
+        `${called({ title, path })} was made, but ${THE_AI} was not asked. ${its} Try again to go on with the same ${one}.`,
         href,
       );
     }
@@ -369,6 +371,7 @@ function Home() {
   );
 }
 
+keepTheme();
 createRoot(document.getElementById('root')!).render(
   <TooltipProvider>
     <Home />

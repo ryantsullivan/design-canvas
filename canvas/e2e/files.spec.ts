@@ -136,6 +136,7 @@ test('references move, are deleted and say what was drawn from them', async ({ c
 
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
+    await page.waitForFunction(() => document.getAnimations().length === 0);
     const { violations } = await new AxeBuilder({ page })
       .exclude('iframe')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -215,4 +216,18 @@ test('the code of a drawing is pasted as a picture, and other code as words', as
   expect(canvas.source('poster')).not.toContain('viewBox');
   await pasteWords(page, '<svg> is a tag');
   await canvas.writes('poster', 'is a tag');
+});
+
+test('pictures that are pasted together lie beside each other', async ({ canvas, page }) => {
+  await canvas.label('Launch poster').click();
+  await paste(page, [SKETCH, { ...SKETCH, name: 'Other.png' }]);
+  const pictures = canvas.frame('Launch poster').locator('img');
+  await expect(pictures).toHaveCount(2);
+  await page.waitForTimeout(500);
+  const [a, b] = await pictures.evaluateAll((all) =>
+    all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(
+    a!.right <= b!.left || b!.right <= a!.left || a!.bottom <= b!.top || b!.bottom <= a!.top,
+  ).toBe(true);
 });

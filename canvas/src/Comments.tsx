@@ -492,7 +492,14 @@ function ForThread({
 function describe(t: Thread, unread: boolean, me: string): string {
   const [first] = t.comments;
   const more = t.comments.length - 1;
-  const replies = more === 0 ? '' : more === 1 ? ', 1 reply' : `, ${more} replies`;
+  // The pin shows the AI's sign when that wrote last.
+  const byAi = t.comments.at(-1)!.author.kind === 'claude';
+  const replies =
+    more === 0
+      ? ''
+      : more === 1
+        ? `, 1 reply${byAi ? ' by AI' : ''}`
+        : `, ${more} replies${byAi ? ', the last by AI' : ''}`;
   return `${unread ? 'New answer. ' : ''}Comment from ${calledIn(first!.author, me)}: ${plainWords(first!.body).trim().replace(/\.$/, '')}${replies}.`;
 }
 

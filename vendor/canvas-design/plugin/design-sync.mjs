@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REPOSITORY = 'https://github.com/ryantsullivan/canvas-design';
+const REPOSITORY = 'https://github.com/ryantsullivan/canvas-design-system';
 
 /** Its lockfile and workspace file would fight those of the canvas, whose own cover it. */
 const LEFT = new Set([

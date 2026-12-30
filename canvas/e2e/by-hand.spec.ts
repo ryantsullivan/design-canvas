@@ -64,6 +64,14 @@ test('a second Delete does nothing, and what is pasted goes back where it was', 
   await expect(canvas.label('Launch poster')).toHaveAttribute('aria-pressed', 'false');
   // The canvas has the keyboard.
   expect(await page.evaluate(() => !!document.activeElement?.closest('#dz-stage'))).toBe(true);
+  // What comes back is drawn so late that the person has cut something elsewhere by then.
+  let drawn = () => {};
+  const late = new Promise<void>((resolve) => (drawn = resolve));
+  await page.route('**/api/design/compile*', async (route) => {
+    if (!route.request().postData()?.includes('poster')) return route.continue();
+    await late;
+    await route.continue();
+  });
   await page.keyboard.press('Control+z');
   await canvas.writes('poster', 'left: 48, top: 240');
 
@@ -71,6 +79,8 @@ test('a second Delete does nothing, and what is pasted goes back where it was', 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.keyboard.press('Control+x');
   await expect.poll(() => canvas.source('inbox-phone')).not.toContain('See all');
+  drawn();
+  await expect(canvas.frame('Launch poster').locator('div[style*="accent)"]')).toHaveCount(1);
   await page.keyboard.press('Control+v');
   await canvas.writes('inbox-phone', 'See all');
 

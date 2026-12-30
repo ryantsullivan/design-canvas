@@ -1358,7 +1358,6 @@ button.dz-problem[data-state='open'] {
 .dz-claude {
   outline: 2px solid var(--color-claude);
   outline-offset: 0;
-  animation: dz-breathe 2.4s ease-in-out infinite;
 }
 
 /* A name tag hanging from the corner, as another person's pointer has. */
@@ -1401,12 +1400,6 @@ button.dz-problem[data-state='open'] {
 
 .dz-at-work:hover {
   background: var(--color-surface-hover);
-}
-
-@keyframes dz-breathe {
-  50% {
-    outline-color: color-mix(in srgb, var(--color-claude) 45%, transparent);
-  }
 }
 
 /* What a suggestion changes. */
@@ -1514,14 +1507,10 @@ button.dz-problem[data-state='open'] {
   outline: 2px solid var(--color-focus);
 }
 
-/* The field that is typed in has the one ring. The clay edge says that Claude is in it. */
+/* The field that is typed in has the one ring. */
 .dz-thread .dc-thread {
   border-color: var(--color-border);
   background: var(--color-surface-raised);
-}
-
-.dz-thread .dc-thread[data-claude] {
-  border-left-color: var(--color-claude);
 }
 
 .dz-thread .dc-comment-body {
@@ -1934,6 +1923,13 @@ button.dz-problem[data-state='open'] {
   background: var(--color-claude);
   color: var(--color-claude-text);
   box-shadow: var(--shadow-sm);
+}
+
+/* As small as an icon, where a suggestion is the AI's. */
+[data-ai] {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 12px;
 }
 
 .dz-suggestion-mark[data-author='person'] {
@@ -3950,12 +3946,29 @@ button.dz-swatch:focus-visible {
 .dz-compare-rows > section {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto;
   margin-bottom: var(--space-6);
 }
 
+/* The name, what differs and the picture, each as high on both sides. */
 .dz-compare-rows > section > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   min-width: 0;
   padding: 0 20px;
+}
+
+.dz-compare-rows > section > div > :last-child {
+  grid-row: 3;
+}
+
+.dz-compare-differs {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  text-wrap: pretty;
 }
 
 .dz-compare h3 {

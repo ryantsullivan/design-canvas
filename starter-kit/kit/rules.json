@@ -115,6 +115,20 @@
       "message": "Labels are in sentence case."
     },
     {
+      "id": "spaced-label",
+      "properties": ["letter-spacing"],
+      "pattern": "^\\s*(0?\\.0[3-9]\\d*r?em|0?\\.[1-9]\\d*r?em|[1-9][\\d.]*(px|r?em))",
+      "severity": "warning",
+      "message": "Words keep the spacing of their typeface. Lead with the heading itself, not with a spaced label over it."
+    },
+    {
+      "id": "endless-motion",
+      "properties": ["animation", "animation-iteration-count"],
+      "pattern": "\\binfinite\\b",
+      "severity": "warning",
+      "message": "Only what shows that something is under way moves without end, and the Spinner does that. Let this play once."
+    },
+    {
       "id": "side-stripe",
       "properties": ["border-left", "border-inline-start"],
       "pattern": "\\b([3-9]|\\d\\d+)px\\b",

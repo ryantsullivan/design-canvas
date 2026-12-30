@@ -62,7 +62,7 @@ const all = (count: number): HomeFile[] => [
           about: '',
           href: '?open=old',
           problem:
-            'Part of it is damaged. Nothing in its files was changed, and Claude can repair it.',
+            'Part of it is damaged. Nothing in its files was changed, and the AI can repair it.',
           ask: 'Please mend the deck `old-plan.deck`.',
         },
       ]
@@ -181,7 +181,7 @@ function Bar() {
   );
 }
 
-/** With `?begun`, the page of a file that Claude was asked for a first version of. */
+/** With `?begun`, the page of a file that the AI was asked for a first version of. */
 function Begun() {
   return (
     <TooltipProvider>
@@ -205,7 +205,7 @@ function Menu() {
       <CommandMenu
         commands={[command('chart', 'Insert a chart'), command('text', 'Insert text')]}
         files={projectFiles}
-        otherwise={has('ask') ? (typed) => command('ask', `Ask Claude: ${typed}`) : undefined}
+        otherwise={has('ask') ? (typed) => command('ask', `Ask AI: ${typed}`) : undefined}
         open={open}
         onOpenChange={setOpen}
       />
@@ -336,12 +336,12 @@ function Page() {
         ]
       : [],
   );
-  // Claude makes a file at any moment.
+  // The AI makes a file at any moment.
   useEffect(() => {
     const made = () => setFiles((all) => [...all, ...mixed().slice(0, 1)]);
     const again = () => setFiles((all) => [...all, mixed().find((f) => f.kind === 'board')!]);
     const renamed = () =>
-      setFiles((all) => all.map((f) => (f.kind === 'board' ? { ...f, title: 'By Claude' } : f)));
+      setFiles((all) => all.map((f) => (f.kind === 'board' ? { ...f, title: 'By AI' } : f)));
     addEventListener('renamed', renamed);
     addEventListener('made', made);
     addEventListener('again', again);
@@ -352,7 +352,7 @@ function Page() {
     };
   }, []);
   const [asks, setAsks] = useState<Ask[]>(() => (has('asked') ? ASKED : []));
-  // Claude hears of it, and answers, at any moment.
+  // The AI hears of it, and answers, at any moment.
   useEffect(() => {
     const heard = (e: Event) => {
       const how = (e as CustomEvent<Partial<Ask>>).detail;
@@ -401,7 +401,7 @@ function Page() {
                   await new Promise((done) => setTimeout(done, 200));
                   if (title === 'Bad')
                     throw new Halfway(
-                      '“Bad” was made, but Claude was not asked. “Brief.pdf” was not stored: the disk is full. Try again to go on with the same deck.',
+                      '“Bad” was made, but the AI was not asked. “Brief.pdf” was not stored: the disk is full. Try again to go on with the same deck.',
                       '?halfway',
                     );
                   const names = given.files.map((f) => f.path ?? f.name);

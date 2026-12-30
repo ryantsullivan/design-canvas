@@ -263,7 +263,7 @@ impl Kit {
             }
             if text("description").is_none_or(|text| text.trim().is_empty()) {
                 check.warnings.push(format!(
-                    "{path}: {name} has no description, so Claude has to guess what it is for."
+                    "{path}: {name} has no description, so nobody can tell what it is for."
                 ));
             }
             if let Some(example) = text("example").filter(|example| self.file(example).is_none()) {

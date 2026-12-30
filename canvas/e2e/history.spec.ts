@@ -213,7 +213,12 @@ test('an artboard that is gone comes back too, and a failure changes nothing', a
   canvas,
   page,
 }) => {
+  const links = () => [...canvas.studio.doc.getMap('flows').values()].map(String).sort();
+  const order = () => String(canvas.studio.doc.getMap('canvas').get('artboards'));
+  canvas.link('inbox', 'poster');
+  canvas.link('poster', 'inbox');
   commits(canvas);
+  const [linked, ordered] = [links(), order()];
   await canvas.label('Launch poster').click();
   await page.keyboard.press('Delete');
   await expect.poll(() => canvas.artboard('poster')).toBeNull();
@@ -233,22 +238,41 @@ test('an artboard that is gone comes back too, and a failure changes nothing', a
   const card = page.getByRole('article', { name: 'Your suggestion for Launch poster' });
   await expect(card).toContainText('A new artboard');
   await card.getByRole('button', { name: 'Accept' }).click();
-  await expect.poll(() => canvas.artboard('poster')).not.toBeNull();
+  // With its links and its place among the others.
+  await expect.poll(links).toEqual(linked);
+  expect(order()).toBe(ordered);
 });
 
-test('what a suggestion cannot bring back is said, and a version off the list keeps its name', async ({
+test('what differs is said, the tweaks come back, and a version off the list keeps its name', async ({
   canvas,
   page,
 }) => {
   commits(canvas);
   const { doc } = canvas.studio;
-  doc.getMap('tweaks').set('poster', JSON.stringify({ size: 3 }));
+  doc.getMap('tweaks').set('poster/size', '3');
   await page.keyboard.press('Shift+H');
   await versions(canvas).first().getByRole('button', { name: /^Name/ }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('region', { name: 'Launch poster' })).toContainText(
+    'Differs in its tweaks.',
+  );
   await dialog.getByRole('button', { name: /^Bring back Launch poster/ }).click();
-  await expect(dialog).toContainText('A suggestion cannot bring back the tweaks');
-  expect(canvas.suggestions).toEqual([]);
+  const card = page.getByRole('article', { name: 'Your suggestion for Launch poster' });
+  await card.getByRole('button', { name: 'Accept' }).click();
+  await expect.poll(() => doc.getMap('tweaks').get('poster/size')).toBeUndefined();
+
+  // Only a link to what is gone differs, so there is nothing that could come back.
+  canvas.link('poster', 'inbox');
+  canvas.studio.commit('Lead on');
+  await page.keyboard.press('Shift+1');
+  await canvas.label('Requests').click();
+  await page.keyboard.press('Delete');
+  await expect(panel(canvas)).toContainText('Requests removed');
+  await versions(canvas).first().getByRole('button', { name: /^Lead/ }).click();
+  await expect(dialog).toContainText('Differs in its links.');
+  const back = dialog.getByRole('button', { name: /^Bring back Launch poster/ });
+  await expect(back).toBeDisabled();
+  await expect(back).toHaveAttribute('data-hint', /links to Requests stay away/);
 
   const first = '0'.repeat(40);
   await choose(dialog, 'On the right', -1);

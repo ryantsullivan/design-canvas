@@ -429,6 +429,6 @@ impl<'a> Outline<'a> {
     pub(crate) fn aside(&self, item: &Item) -> String {
         let owner = item.owner.clone().unwrap_or_default();
         let parts = [owner, crate::doc::when(item), self.said(item)];
-        parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" · ")
+        parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(", ")
     }
 }

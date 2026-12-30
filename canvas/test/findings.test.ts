@@ -39,7 +39,7 @@ it('says what the check found in the words of the panels', () => {
   expect(
     said(
       'tap-target',
-      'This is 28px high to press, and a finger needs at least 44px each way. Give it `size="lg"`.',
+      'This is 28 px high to press, and a finger needs at least 44 px each way. Give it `size="lg"`.',
     ),
   ).toContain('Set its size to large in the properties.');
 });

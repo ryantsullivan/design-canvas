@@ -50,7 +50,7 @@ test('a brief on an empty design asks Claude for the first draft', async ({ engi
   await expect(asked).toContainText('Sign up for a lake swim, on a phone');
   await expect(start).toHaveCount(0);
   // The card of the page says how it stands.
-  await expect(page.getByRole('region', { name: /^First version by (AI|Claude)$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^First version by (the )?AI$/ })).toBeVisible();
   expect((await new AxeBuilder({ page }).include('.dz-asked').analyze()).violations).toEqual([]);
   expect(asks(engine)).toHaveLength(1);
   const [ask] = asks(engine);
@@ -88,7 +88,7 @@ test('a request that Claude does not have yet can be changed', async ({ engine, 
   await asked.getByRole('button', { name: 'Change the request' }).click();
   await expect(brief).toHaveValue('A retro of the spring release');
   await expect(page.getByRole('list', { name: 'Files for AI' })).toHaveText('log.txt');
-  await expect(page.getByRole('region', { name: /^First version by (AI|Claude)$/ })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /^First version by (the )?AI$/ })).toHaveCount(0);
   expect(asks(engine)).toEqual([]);
   // And sent again with its file, and written anew when Claude's turn ended with an error.
   await page.getByRole('button', { name: 'Ask AI for a draft' }).click();
@@ -128,7 +128,7 @@ test('Claude can be asked to draw from files that are on the canvas', async ({ e
   await page.keyboard.press('Control+Enter');
   await page.keyboard.press('Control+Enter');
   await expect(asked).toContainText('Book a boat');
-  await expect(page.getByRole('region', { name: /^First version by (AI|Claude)$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: /^First version by (the )?AI$/ })).toBeVisible();
   expect(asks(engine)).toHaveLength(1);
   const [ask] = asks(engine);
   expect(ask!.files).toHaveLength(1);

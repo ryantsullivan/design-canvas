@@ -1,3 +1,4 @@
+import { AI, AI_COMMANDS, THE_AI, THE_AI_FIRST, authorName } from '../ai';
 import {
   forwardRef,
   useEffect,
@@ -19,7 +20,7 @@ export interface ThreadCardProps extends HTMLAttributes<HTMLElement> {
   status?: 'open' | 'resolved';
   /** A resolved thread shown as one quiet line. */
   collapsed?: boolean;
-  /** The thread is addressed to Claude: a clay edge on the left. */
+  /** The thread is addressed to Claude: an edge in its colour on the left. */
   claude?: boolean;
   /** The text it was on has gone: the quote is struck through. */
   detached?: boolean;
@@ -98,7 +99,11 @@ export const ThreadCard = forwardRef<HTMLElement, ThreadCardProps & { 'data-thre
 );
 
 /** A line above a new thread that is a question for Claude. */
-export function ThreadKicker({ children = 'Ask Claude about this' }: { children?: ReactNode }) {
+export function ThreadKicker({
+  children = `${AI_COMMANDS.ask} about this`,
+}: {
+  children?: ReactNode;
+}) {
   return (
     <p className="dc-thread-kicker">
       <Sparkles size={14} aria-hidden="true" />
@@ -113,7 +118,7 @@ export function ThreadQuote({ children }: { children: ReactNode }) {
 }
 
 /**
- * Who took part in a thread, each once, in the order they came: "You", "You and Claude", "You and 2 more".
+ * Who took part in a thread, each once, in the order they came, by `authorName`: "You", "You and AI", "You and 2 more".
  */
 export function whoTalked(authors: string[]): string {
   const [first = '', ...others] = [...new Set(authors)];
@@ -127,7 +132,7 @@ export function ResolvedSummary({
   onExpand,
   onReopen,
 }: {
-  /** "Resolved · Ada and 2 more", with the names from `whoTalked`. */
+  /** "Resolved, with Ada and 2 more", with the names from `whoTalked`. */
   children: ReactNode;
   onExpand: () => void;
   onReopen: () => void;
@@ -161,11 +166,11 @@ function initial(name: string): string {
   return (name.trim()[0] ?? '?').toUpperCase();
 }
 
-/** A person's initial on the accent tint, or Claude's spark on clay. */
+/** A person's initial on the accent tint, or "AI" on its colour. */
 export function Avatar({ name, kind }: { name: string; kind: AuthorKind }) {
   return (
     <span className="dc-avatar" data-kind={kind} aria-hidden="true">
-      {kind === 'claude' ? <Sparkles size={12} /> : initial(name)}
+      {kind === 'claude' ? AI : initial(name)}
     </span>
   );
 }
@@ -180,7 +185,7 @@ export function CommentHeader({
 }: {
   name: string;
   kind: AuthorKind;
-  /** The ISO time for the `<time>` element, and the words shown: "5 min ago · edited". */
+  /** The ISO time for the `<time>` element, and the words shown: "5 min ago, edited". */
   dateTime: string;
   time: ReactNode;
   actions?: ReactNode;
@@ -189,7 +194,7 @@ export function CommentHeader({
     <header className="dc-comment-header">
       <Avatar name={name} kind={kind} />
       <span className="dc-comment-meta">
-        <span className="dc-comment-author">{name}</span>
+        <span className="dc-comment-author">{authorName({ name, kind })}</span>
         <time dateTime={dateTime} className="dc-comment-time">
           {time}
         </time>
@@ -208,14 +213,21 @@ export function CommentText({ children, ...rest }: HTMLAttributes<HTMLDivElement
   );
 }
 
-/** The quiet tag under a comment that went to Claude. */
-export function SentToClaude({ children = 'Sent to Claude' }: { children?: ReactNode }) {
-  return (
-    <p className="dc-sent-to-claude">
-      <Sparkles size={12} aria-hidden="true" />
-      {children}
-    </p>
-  );
+/** What the box for words to Claude says, the same in every canvas. */
+export const ASK_CLAUDE = {
+  placeholder: 'Ask a question or describe a change',
+  submit: AI_COMMANDS.ask,
+} as const;
+
+/** The quiet tag under a comment for Claude: `kept` while no Claude is listening for it. */
+export function SentToClaude({
+  kept,
+  children = kept ? `Kept for ${THE_AI}` : `Sent to ${THE_AI}`,
+}: {
+  kept?: boolean;
+  children?: ReactNode;
+}) {
+  return <p className="dc-sent-to-claude">{children}</p>;
 }
 
 /** Where a question for Claude stands, under it. */
@@ -232,9 +244,9 @@ export function QuestionStatus({
     <p className="dc-question-status" role="status">
       {
         {
-          waiting: 'Waiting for Claude.',
-          seen: 'Claude has seen this.',
-          away: 'Claude is not listening now. Your question is kept until it is.',
+          waiting: `Waiting for ${THE_AI}.`,
+          seen: `${THE_AI_FIRST} has seen this.`,
+          away: `${THE_AI_FIRST} is not listening now. Your question is kept until it is. Send Claude Code any message, and it reads this first.`,
         }[state]
       }
       {children && <> {children}</>}

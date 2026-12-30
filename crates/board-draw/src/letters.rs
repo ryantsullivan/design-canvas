@@ -18,20 +18,14 @@ pub(crate) fn size_of(item: &Item, text: &str, b: &Rect, (wide, high): (f64, f64
     }
     let side = b.width.min(b.height);
     let bold = item.is_bold() || !item.bold_in().is_empty();
-    let fills = if bold { LETTERS.fills / LETTERS.bold } else { LETTERS.fills };
     let fits = |size: &&f64| {
-        let lines = lines_in(text, wide * fills / **size);
-        **size * LETTERS.share <= side
-            && lines.is_some_and(|lines| lines as f64 * line_of(**size) <= high)
+        let size = **size;
+        let fills = if bold { LETTERS.fills / LETTERS.bold } else { LETTERS.fills };
+        let lines = lines_in(text, wide * fills / size, size <= SIZE);
+        (size <= SIZE || size * LETTERS.share <= side)
+            && lines.is_some_and(|lines| lines as f64 * line_of(size) <= high)
     };
-    LETTERS
-        .sizes
-        .iter()
-        .filter(|size| **size > SIZE)
-        .take_while(fits)
-        .last()
-        .copied()
-        .unwrap_or(SIZE)
+    LETTERS.sizes.iter().take_while(fits).last().or(LETTERS.sizes.first()).copied().unwrap_or(SIZE)
 }
 
 #[cfg(test)]

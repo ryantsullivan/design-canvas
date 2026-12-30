@@ -56,6 +56,32 @@
       "$ref": "#/$defs/side",
       "description": "The artboard as suggested. Missing when it removes it."
     },
+    "with": {
+      "type": "object",
+      "description": "What goes with an artboard that is brought back, beside what is in it.",
+      "required": ["links", "tweaks"],
+      "properties": {
+        "links": {
+          "type": "array",
+          "description": "The links from it, in place of those it has, and those to it when it was gone.",
+          "items": { "$ref": "canvas.v1.schema.json#/$defs/flow" }
+        },
+        "tweaks": {
+          "type": "object",
+          "description": "The chosen tweak values, by name."
+        },
+        "states": {
+          "type": "array",
+          "description": "The artboards that were its states, when it was gone.",
+          "items": { "$ref": "canvas.v1.schema.json#/$defs/id" }
+        },
+        "earlier": {
+          "type": "array",
+          "description": "The artboards that stood before it, when it was gone.",
+          "items": { "$ref": "canvas.v1.schema.json#/$defs/id" }
+        }
+      }
+    },
     "steps": {
       "type": "array",
       "description": "The changes before the last one, oldest first, when it holds several that can be settled one by one. The last one has the suggestion's own reason and leads to its `after`.",

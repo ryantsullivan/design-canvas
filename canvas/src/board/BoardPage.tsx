@@ -29,7 +29,7 @@ import {
   Maximize,
   ScanSearch,
   Search,
-  Sparkles,
+  Navigation,
   ZoomIn,
 } from '../icons';
 import { NARROW, nextRegion, useOffer, useOver, useUnwritten } from '../shell';
@@ -758,7 +758,7 @@ function Board({ editor }: { editor: BoardEditor }) {
                 says={MODES}
                 onMode={editor.setMode}
                 view={[
-                  [{ id: 'follow', name: 'Follow AI', Icon: Sparkles, on: state.following }],
+                  [{ id: 'follow', name: 'Follow AI', Icon: Navigation, on: state.following }],
                   [
                     {
                       id: 'history',

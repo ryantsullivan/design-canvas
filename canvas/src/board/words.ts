@@ -117,7 +117,7 @@ const day = (date: string) => {
 export function footOf(item: Item): string {
   const when =
     item.date && (item.until ? `${day(item.date)} to ${day(item.until)}` : day(item.date));
-  return [item.owner, when].filter(Boolean).join(' · ');
+  return [item.owner, when].filter(Boolean).join(', ');
 }
 
 const sizes = new WeakMap<Item, { w: number; h: number; size: number }>();
@@ -204,8 +204,9 @@ export function fitted(item: Item): Item {
   const box = boxOf(item);
   const w = Math.min(MOST, Math.max(box.w, sideFor(item, 'w', NARROW), wholeWords(item)));
   const inside = room(item, { ...box, w });
-  // Words without a size of their own get smaller first.
-  const need = tallAt(item, inside.w, givenSize(item) ?? SIZE) + (footOf(item) ? FOOT : 0);
+  // Words without a size of their own get smaller first, in a note down to the smallest there is.
+  const size = givenSize(item) ?? (item.type === 'note' ? LEAST_SIZE : SIZE);
+  const need = tallAt(item, inside.w, size) + (footOf(item) ? FOOT : 0);
   // One that comes to a point has so little room for them that it would become a needle, so it gets wider before
   // it is higher than it is wide, as `fit_text` in board-layout has it.
   if (pointed(item) && sideFor(item, 'h', need) > Math.max(box.h, w) && w < MOST) {
@@ -217,6 +218,23 @@ export function fitted(item: Item): Item {
   const wide = w > box.w ? { ...item, x, width: w } : item;
   if (need <= inside.h) return wide;
   return { ...wide, height: Math.min(MOST, sideFor(item, 'h', need)) };
+}
+
+/** The widest that a note gets by itself for many words. */
+const WIDEST = 640;
+
+/** A new note for `item`, wide enough for many words to be read without coming closer. */
+export function roomy(item: Item): Item {
+  const box = boxOf(item);
+  let next = item;
+  for (let side = Math.max(box.w, box.h); side < WIDEST && sizeOf(next) < SIZE;) {
+    side += 40;
+    next = { ...item, width: side, height: side };
+  }
+  if (next === item) return fitted(item);
+  // Not much higher than they need, with a line to spare, as not every line is measured alike.
+  const need = tallAt(next, room(next, boxOf(next)).w, sizeOf(next)) + lineOf(sizeOf(next));
+  return fitted({ ...next, height: Math.min(boxOf(next).h, sideFor(next, 'h', need)) });
 }
 
 /** Words alone have no edge to see, so their box is just as high as they are. */
@@ -274,14 +292,9 @@ export function resizedBy(items: Item[], by: number, from: Point, to: Point): It
       ]);
     // The words of a note fill it, whatever its size.
     if (!holdsWords(item)) return next;
-    const note = item.type === 'note' && !givenSize(item);
-    if (note && fitted(next) === next) return next;
+    if (item.type === 'note' && !givenSize(item)) return fitted(next);
     const size = Math.round(sizeOf(item) * by * 10) / 10;
     next.fontSize = Math.min(MOST_SIZE, Math.max(LEAST_SIZE, size));
-    // The words of a small note go below the least size that they have by themselves, until all fit.
-    if (note)
-      while (next.fontSize > LEAST_SIZE && (fitted(next).height ?? 0) > next.height!)
-        next.fontSize = Math.max(LEAST_SIZE, next.fontSize - 1);
     return hugged(fitted(next));
   });
 }

@@ -1,12 +1,10 @@
 // The directions a design was saved in: what is there, and saving, comparing and bringing them back.
-import type { Flow } from './flows';
 import type { Doc } from 'yjs';
-import { putArtboard, removeArtboard, wholeOf, type Artboard, type Whole } from './design';
+import { comingBack, putWith } from './along';
+import { putArtboard, removeArtboard, wholeOf, type Whole } from './design';
 import { awayNote } from './link';
 import type { Editor } from './editor';
 import type { Beside } from './undo';
-import { boxOf } from './design';
-import { meets } from './geometry';
 import { putBack, Refused, remove, rename, tellOthers } from './home';
 import { httpStudio, type Compiled, type Direction, type Exploration, type Way } from './studio';
 
@@ -21,43 +19,6 @@ export interface ExplorationsState {
   beside: string | null;
   /** Whether something is being saved or brought back. */
   busy: boolean;
-}
-
-/** The room between an artboard that is brought back and the others. */
-const GAP = 80;
-
-/** What makes two versions of an artboard look the same. Where it stands does not count. */
-export const looks = (
-  whole: Whole,
-  kit: string,
-  tweaks: Record<string, unknown> = {},
-  flows: Partial<Flow>[] = [],
-): string => {
-  const { name, width, height, fidelity, animation } = whole.board;
-  // git may keep other line ends than the ones on disk.
-  const code = whole.source
-    .replaceAll('\r\n', '\n')
-    // The ids that comments and links write into it change nothing that shows.
-    .replace(/\s*data-dc-id="[^"]*"/g, '');
-  const links = flows
-    .filter((f) => f.from?.artboard === whole.board.id)
-    .map((f) => [f.id, f.from!.element, f.to, f.trigger, f.delay, f.transition])
-    .sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
-  const values = Object.entries(tweaks).sort(([a], [b]) => (a < b ? -1 : 1));
-  const runs = animation?.seconds ?? null;
-  return JSON.stringify([kit, name, width, height, fidelity ?? 'full', runs, code, values, links]);
-};
-
-/** Where an artboard comes back among those there are: where it is now, or was, or beside them. */
-export function placed(board: Artboard, artboards: Artboard[]): Artboard {
-  const now = artboards.find((a) => a.id === board.id);
-  const { of, ...rest } = board;
-  const kept = of && !artboards.some((a) => a.id === of) ? rest : board;
-  if (now) return { ...kept, x: now.x, y: now.y };
-  const box = boxOf(board);
-  const room = { x: box.x - GAP / 2, y: box.y - GAP / 2, w: box.w + GAP, h: box.h + GAP };
-  if (!artboards.some((a) => meets(boxOf(a), room))) return kept;
-  return { ...kept, x: Math.max(...artboards.map((a) => a.x + a.width)) + GAP };
 }
 
 /** All of a design that a direction takes the place of, to tell whether it changed. */
@@ -194,6 +155,8 @@ export class Explorations {
       await editor.saved();
       const saved = await editor.studio.exploration(id);
       const coming = saved.artboards.filter((w) => !artboards || artboards.includes(w.board.id));
+      const backs = artboards ? coming.map((w) => this.coming(saved, w.board.id)!) : [];
+      const stays = backs.flatMap((back) => back.stays ?? []).map((why) => ` ${why}`);
       const ids = new Set(coming.map((w) => w.board.id));
       if (!artboards) for (const a of editor.getState().design.artboards) ids.add(a.id);
       // Once the edits to each of them are in.
@@ -209,7 +172,9 @@ export class Explorations {
         way.files_changed.length > 0
           ? ` ${way.files_changed.join(', ')} changed since, and shows as it is now.`
           : '';
-      editor.set({ note: `${what} is back.${kept}${files} Undo takes it away again.` });
+      editor.set({
+        note: `${what} is back.${stays.join('')}${kept}${files} Undo takes it away again.`,
+      });
       if (artboards && coming[0]) editor.select({ artboards: [coming[0].board.id], keys: [] });
       else editor.fit();
       if (!artboards) this.set({ beside: null });
@@ -256,20 +221,25 @@ export class Explorations {
       if (!ready.every(same) || (all && everything(doc) !== there)) continue;
       const tag = `bring back ${++this.turns}`;
       for (const one of ready) {
-        const board = all ? one.to.board : placed(one.to.board, editor.getState().design.artboards);
+        const back = this.coming(saved, one.id)!;
+        const board = all ? one.to.board : back.whole.board;
         const { drawn, ids } = one;
-        editor.replace(one.id, { ...one.to, board }, { tag, drawn, ids }, () => {
-          const tweaks = doc.getMap('tweaks');
-          for (const key of [...tweaks.keys()])
-            if (key.startsWith(`${one.id}/`)) tweaks.delete(key);
-          for (const [name, value] of Object.entries(saved.tweaks[one.id] ?? {}))
-            tweaks.set(`${one.id}/${name}`, JSON.stringify(value));
-        });
+        // With all of them, the links and the order come once each is there.
+        const along = all ? { links: [], tweaks: back.with.tweaks } : back.with;
+        editor.replace(one.id, { ...one.to, board }, { tag, drawn, ids }, () =>
+          putWith(doc, one.id, along),
+        );
       }
       if (all) editor.person(() => this.putRest(saved), tag, Infinity);
       return way;
     }
     return failed;
+  }
+
+  /** What an artboard of a saved direction would come back as now. */
+  coming(saved: Direction, artboard: string) {
+    const { doc } = this.editor;
+    return comingBack(saved, artboard, this.editor.getState().design, (id) => wholeOf(doc, id));
   }
 
   /** Everything beside the artboards that come back, when all of a direction does. */

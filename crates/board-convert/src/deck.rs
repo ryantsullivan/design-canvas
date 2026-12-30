@@ -465,9 +465,9 @@ pub fn slides(
     let mut cover = Vec::new();
     if parts.len() > 1 {
         let more = parts.len().saturating_sub(4);
-        let mut says = parts[..parts.len() - more].join(" · ");
+        let mut says = parts[..parts.len() - more].join(", ");
         if more > 0 {
-            says += &format!(" · {more} more");
+            says += &format!(" and {more} more");
         }
         cover.push(json!({ "id": "e-lede", "zone": "lede", "type": "text", "text": plain(&says) }));
     }

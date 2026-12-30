@@ -242,7 +242,7 @@ cannot see a film, a shader or a 3D scene for itself, so look at those on the ca
 
 Press `Shift+H` for the versions of a design or a board, which are its git commits. Compare any two side by side. **Bring back**, in
 the menu of a version or beside an artboard you compare, puts one artboard as it was then on the canvas as a
-suggestion. On a board you see a picture of each version, and **Bring back** puts all of it back, which you can undo.
+suggestion, with its links, tweaks and states. On a board you see a picture of each version, and **Bring back** puts all of it back, which you can undo.
 You can also ask the AI what changed.
 
 ### Think on a whiteboard
@@ -264,7 +264,7 @@ Notes are quick to write in a row. Double-click the empty board for the first on
 the next one beside it. In a section they fill its rows, the empty notes of a template first, and the
 section grows and moves what is below it when it is full. After a
 shape, the same key adds the next one with an arrow to it. Press `Ctrl+F` to find words on the board and go from
-match to match. A few words are large in a note, and get smaller as you write more. Select a note or an arrow
+match to match. A few words are large in a note, and get smaller as you write more, so that the note keeps its size. Select a note or an arrow
 and type to go on writing in it. The bar over a selection has a text size and bold, and
 `Ctrl+B` makes only the words bold that you marked while writing. Dragging a corner of a text makes its
 words larger. With a tool on, you see what a press will put down. `R`, `O` and `L` draw a rectangle, an

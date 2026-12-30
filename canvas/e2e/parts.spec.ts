@@ -2,6 +2,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { Canvas } from './canvas';
 import { test, type Engine } from './engine';
+import { DRAWING, pasteWords } from './files';
 
 const HOSTS = `import { Avatar, Button, Card, CardContent, Heading, Row, Stack, Text } from '@kit';
 
@@ -237,4 +238,95 @@ test('words that are written in a part open where they are, whatever its look is
   await page.keyboard.type('Say hello');
   await page.keyboard.press('Escape');
   await expect.poll(() => engine.source('hosts')).toContain('>Say hello<');
+});
+
+const BINS = `import { Heading, Icon, Stack, Text } from '@kit';
+
+export default function Hosts() {
+  return (
+    <Stack gap={4} padding={7}>
+      <Icon name="mail" size="xl" />
+      <Heading level={1}>Green bins go out tonight</Heading>
+      <Text>Put them on the kerb before seven.</Text>
+    </Stack>
+  );
+}
+`;
+
+test('an icon has a color, and nothing to fill', async ({ engine, canvas, page }) => {
+  await make(engine, canvas, page, BINS);
+  const { x, y, width } = (await page.locator('iframe[title="Hosts"]').boundingBox())!;
+  const zoom = width / 900;
+  await page.keyboard.down('Control');
+  await page.mouse.click(x + 60 * zoom, y + 60 * zoom);
+  await page.keyboard.up('Control');
+  const bar = page.getByRole('toolbar', { name: 'Selection' });
+  const color = bar.getByRole('button', { name: /^Color/ });
+  await expect(color).toBeVisible();
+  await expect(color.locator('.dz-bar-fill')).toBeVisible();
+  await expect(bar.getByRole('button', { name: /^Fill/ })).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: /^Fill/ })).toHaveCount(0);
+  await color.click();
+  await page.locator('[aria-label^="Danger"]').first().click();
+  await expect.poll(() => engine.source('hosts')).toMatch(/<Icon [^>]*color: 'var\(--color-/);
+});
+
+test('what lies on a panel goes on in the layout there', async ({ engine, canvas, page }) => {
+  const panel = `<div style={{ position: 'absolute', inset: 0, right: 400, background: '#dde' }} />`;
+  const source = BINS.replace(
+    '>\n      <Icon',
+    ` style={{ position: 'relative' }}>\n      ${panel}\n      <Icon`,
+  );
+  await make(engine, canvas, page, source);
+  await canvas.label('Hosts').click();
+  await pasteWords(page, DRAWING);
+  await expect.poll(() => engine.source('hosts')).toContain('<Image');
+  await page.waitForTimeout(500);
+  expect(engine.source('hosts').match(/<Image[^>]*>/)![0]).not.toContain('absolute');
+});
+
+test('what is pasted or inserted covers nothing that lies freely there', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  const free = `<Text style={{ position: 'absolute', left: 48, top: 270 }}>Doors shut early</Text>`;
+  const source = BINS.replace('    </Stack>', `      ${free}\n    </Stack>`);
+  await make(engine, canvas, page, source);
+  const boxes = () =>
+    page
+      .frameLocator('iframe[title="Hosts"]')
+      .locator('[data-dc-id]')
+      .evaluateAll((all) =>
+        all
+          .filter((el) => !all.some((other) => other !== el && el.contains(other)))
+          .map((el) => el.getBoundingClientRect())
+          .map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })),
+      );
+  const over = async () => {
+    const all = await boxes();
+    const lie = all.some((a, i) =>
+      all.some(
+        (b, k) => k > i && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y,
+      ),
+    );
+    return [all.length, lie];
+  };
+  await expect.poll(over).toEqual([4, false]);
+  await canvas.label('Hosts').click();
+  await pasteWords(
+    page,
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="36"/></svg>',
+  );
+  await expect.poll(over).toEqual([5, false]);
+  await canvas.label('Hosts').click();
+  await page.keyboard.press('i');
+  await page.getByRole('searchbox', { name: 'Search components' }).fill('input');
+  await page.keyboard.press('Enter');
+  await expect.poll(over).toEqual([6, false]);
+  // Finding the place is no step of its own.
+  await page.keyboard.press('Control+z');
+  await expect.poll(over).toEqual([5, false]);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => engine.source('hosts')).toBe(source.replace(/\s+/g, ' '));
 });

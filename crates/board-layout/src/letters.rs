@@ -45,20 +45,35 @@ pub(crate) fn letter_width(letter: char) -> f64 {
     }
 }
 
-/// How many lines words take in a width. None when a word would have to be broken.
-pub fn lines_in(text: &str, room: f64) -> Option<usize> {
+/// How many lines words take in a width. A word longer than a line breaks if it `breaks`. None when one would have
+/// to and may not.
+pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
     let mut lines = 0;
     for line in text.split('\n') {
         lines += 1;
         let (mut used, mut gap, mut word) = (0.0, 0.0, 0.0);
+        let mut letters = Vec::new();
         for letter in line.chars().chain([' ']) {
             if !matches!(letter, ' ' | '\t' | '\r') {
+                letters.push(letter_width(letter));
                 word += letter_width(letter);
                 continue;
             }
             if word > room {
-                return None;
+                if !breaks {
+                    return None;
+                }
+                lines += usize::from(used > 0.0);
+                (used, gap, word) = (0.0, 0.0, 0.0);
+                for wide in &letters {
+                    if used > 0.0 && used + wide > room {
+                        lines += 1;
+                        used = 0.0;
+                    }
+                    used += wide;
+                }
             }
+            letters.clear();
             if word > 0.0 {
                 let more = used + gap + word;
                 let next = used > 0.0 && more > room;

@@ -1,3 +1,4 @@
+import { THE_AI } from '../ai';
 import { useRef, type FocusEvent, type FormEvent, type RefObject } from 'react';
 import { Popover } from 'radix-ui';
 import { Button } from '../components/Button';
@@ -97,7 +98,7 @@ export function NewFileForm({
       )}
       {giving && <GiveFiles {...giving} busy={busy} />}
       <Button type="submit" variant="primary" disabled={busy}>
-        {gives ? `Start the ${kind.one} and ask Claude` : `Start the ${kind.one}`}
+        {gives ? `Start the ${kind.one} and ask ${THE_AI}` : `Start the ${kind.one}`}
       </Button>
       {(untitled || refused) && (
         <p key={refused} ref={intoView} role="alert">
@@ -105,7 +106,9 @@ export function NewFileForm({
         </p>
       )}
       {made && refused && !busy && (
-        <Button onClick={() => onOpenMade(made)}>Open the {kind.one} without Claude</Button>
+        <Button onClick={() => onOpenMade(made)}>
+          Open the {kind.one} without {THE_AI}
+        </Button>
       )}
       {doing && (
         <p className="dc-give-about" role="status">

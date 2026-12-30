@@ -81,10 +81,10 @@ pub(crate) fn tap_finding(
     };
     let why = if finger { "a finger needs" } else { "it needs" };
     let size = match width.is_finite() {
-        true => format!("{} by {}px", width.round(), height.round()),
-        false => format!("{}px high", height.round()),
+        true => format!("{} by {} px", width.round(), height.round()),
+        false => format!("{} px high", height.round()),
     };
-    let message = format!("This is {size} to press, and {why} at least {least}px each way.");
+    let message = format!("This is {size} to press, and {why} at least {least} px each way.");
     Some(Finding::new("tap-target", severity, message))
 }
 
@@ -144,7 +144,7 @@ pub(crate) fn check(
 
 fn below_finding(artboard: &Artboard, below: f64) -> Finding {
     let message = format!(
-        "{}px of what it holds are below its edge. Playing scrolls to them, but pictures and exports leave them out. A height of {}px shows all of it.",
+        "{} px of what it holds are below its edge. Playing scrolls to them, but pictures and exports leave them out. A height of {} px shows all of it.",
         below.round(),
         (artboard.height + below).round()
     );

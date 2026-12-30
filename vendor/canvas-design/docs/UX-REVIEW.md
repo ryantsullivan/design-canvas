@@ -19,13 +19,13 @@ The bar is a consumer product that people choose, not a tool that they put up wi
 Build the plugin as it ships, and start from an empty project. Do these tasks with only what is on the
 screen. Write down every pause, wrong guess, surprise and ugly moment as it happens, before looking up why.
 
-1. Install it from its README, and make a first file by asking Claude.
-2. Make a second one from the home page, with no help from Claude.
+1. Install it from its README, and make a first file by asking the AI.
+2. Make a second one from the home page, with no help from the AI.
 3. Make something real of the canvas's kind, about 15 minutes of work: a two-page memo, a six-slide deck, a
    budget with a chart, a landing page, a ten-second scene.
 4. Change how it looks: text, colour, size, order.
 5. Do five of those things again with only the keyboard, then five from the right-click menu.
-6. Ask Claude for a change to one part. Watch it work, then accept one suggestion and reject another.
+6. Ask the AI for a change to one part. Watch it work, then accept one suggestion and reject another.
 7. Comment, reply, resolve, and find the comment again.
 8. Make mistakes: delete the wrong thing, paste something odd, close the tab in the middle of a word, stop
    the engine. Get everything back.
@@ -49,7 +49,11 @@ Then ask the two questions a checklist cannot:
 Go through every rule of the standard and mark it **holds**, **falls short** or **does not apply**, with
 why. "Holds" needs something seen: a picture, a test or a step that was done. Look at every state, not only
 the usual one: empty, one, many, long, loading, failed, offline, read-only, selected, several selected, and
-Claude at work.
+the AI at work.
+
+Then look at each view once more only to take things away. Cover every line of text, border, badge, icon and color in
+turn, and ask whether someone could still do what they came for. What nobody would miss is a finding (L8 to L12, X10,
+X11, C10).
 
 Look at pictures at full size, in both themes and at 1440, 1024 and 720 pixels wide. Reading code does
 not count as looking.

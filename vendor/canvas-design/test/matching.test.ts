@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matching } from '../src/matching';
+import { inName, matching } from '../src/matching';
 import sameWords from './fixtures/same-words.json';
 
 describe('matching', () => {
@@ -7,8 +7,8 @@ describe('matching', () => {
     expect(matching('New slide', 'new sl')).toBeGreaterThan(0);
     expect(matching('Zoom to 100%', '100')).toBeGreaterThan(0);
     expect(matching('Text', 'textbox', ['words', 'box'])).toBeGreaterThan(0);
-    for (const typed of ['undo claude', 'undo claudes', "undo claude's"])
-      expect(matching('Undo Claude’s last change', typed)).toBeGreaterThan(0.5);
+    for (const typed of ['undo ai', 'undo the ai', "undo ai's", 'ai change'])
+      expect(matching('Undo the AI’s last change', typed)).toBeGreaterThan(0.5);
   });
 
   it('makes no difference between letters with an accent and without, or 1,150 and 1150', () => {
@@ -33,4 +33,10 @@ describe('matching', () => {
     );
     expect(matching('Zoom to fit', 'zoom to')).toBeGreaterThan(matching('Zoom in', 'zoom to'));
   });
+});
+
+it('has every word in its name, or not', () => {
+  expect(inName('Launch poster', 'poster la')).toBe(true);
+  expect(inName('Zoom to fit', 'zoom to')).toBe(true);
+  expect(inName('Show saved directions', 'save as')).toBe(false);
 });

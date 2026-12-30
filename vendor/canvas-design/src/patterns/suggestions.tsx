@@ -1,4 +1,5 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { aiName } from '../ai';
+import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { Check, ChevronDown, ChevronUp, X } from '../icons';
 import { IconButton } from '../components/Button';
@@ -9,10 +10,20 @@ export function clipChange(text: string, max = 90): string {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
+/** One of several changes that are accepted or rejected together. */
+export interface SuggestedChange {
+  /** Where it is, such as "Sales by region", when that is not the place of the whole card. */
+  place?: string;
+  /** What it does, for a change that is not in words: "Bars become a line". */
+  says?: string;
+  deleted?: string | null;
+  inserted?: string | null;
+}
+
 export interface SuggestionCardProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /** Who suggested it, as shown: "Claude", "You", a name. */
   author: string;
-  /** Claude's suggestions are drawn in clay. */
+  /** Claude's suggestions are drawn in its colour. */
   claude?: boolean;
   /** The card beside the suggestion the person is on. */
   active?: boolean;
@@ -21,6 +32,15 @@ export interface SuggestionCardProps extends Omit<HTMLAttributes<HTMLElement>, '
   /** The text the suggestion removes, and the text it adds. */
   deleted?: string | null;
   inserted?: string | null;
+  /** Where it is, for a card that does not stand level with it. */
+  place?: string | null;
+  /** What it changes, when that is more than one thing. They are settled together. */
+  changes?: SuggestedChange[];
+  /**
+   * Why it can no longer be accepted, in a sentence, such as "The chart was changed since." Accept is off
+   * then, and Reject still works. A canvas that binds keys to Accept leaves them out too.
+   */
+  blocked?: string | null;
   /** A short description of the change for the buttons' accessible names: "Replace “x” with “y”". */
   summary: string;
   onAccept: () => void;
@@ -42,6 +62,9 @@ export const SuggestionCard = forwardRef<HTMLElement, SuggestionCardProps>(funct
     reason,
     deleted,
     inserted,
+    place,
+    changes = [],
+    blocked,
     summary,
     onAccept,
     onReject,
@@ -52,6 +75,8 @@ export const SuggestionCard = forwardRef<HTMLElement, SuggestionCardProps>(funct
   },
   ref,
 ) {
+  const why = useId();
+  const by = claude ? aiName(author) : author;
   return (
     <article
       ref={ref}
@@ -59,13 +84,14 @@ export const SuggestionCard = forwardRef<HTMLElement, SuggestionCardProps>(funct
       className={clsx('dc-suggestion-card', className)}
       data-author={claude ? 'claude' : 'person'}
       data-active={active ? '' : undefined}
-      aria-label={`Suggestion from ${author}`}
+      data-blocked={blocked ? '' : undefined}
+      aria-label={`Suggestion from ${by}${place ? `, ${place}` : ''}`}
       {...rest}
     >
       <header className="dc-suggestion-head">
         <span className="dc-suggestion-author">
           <span className="dc-suggestion-dot" aria-hidden="true" />
-          {author}
+          {by}
         </span>
         <span className="dc-suggestion-actions">
           <IconButton
@@ -74,6 +100,8 @@ export const SuggestionCard = forwardRef<HTMLElement, SuggestionCardProps>(funct
             aria-label={`Accept: ${summary}`}
             shortcut={acceptShortcut}
             className="dc-suggestion-accept"
+            disabled={!!blocked}
+            aria-describedby={blocked ? why : undefined}
             onClick={onAccept}
           >
             <Check size={16} aria-hidden="true" />
@@ -90,10 +118,29 @@ export const SuggestionCard = forwardRef<HTMLElement, SuggestionCardProps>(funct
           </IconButton>
         </span>
       </header>
+      {place && <p className="dc-suggestion-place">{place}</p>}
       {reason && <p className="dc-suggestion-reason">{reason}</p>}
-      <p className="dc-suggestion-change">
-        <ChangePreview deleted={deleted} inserted={inserted} />
-      </p>
+      {(deleted || inserted) && (
+        <p className="dc-suggestion-change">
+          <ChangePreview deleted={deleted} inserted={inserted} />
+        </p>
+      )}
+      {changes.length > 0 && (
+        <ul className="dc-suggestion-changes" aria-label="What it changes">
+          {changes.map((change, i) => (
+            <li key={i} className="dc-suggestion-change">
+              {change.place && <span className="dc-suggestion-where">{change.place}</span>}
+              {change.says && <span>{change.says} </span>}
+              <ChangePreview deleted={change.deleted} inserted={change.inserted} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {blocked && (
+        <p id={why} className="dc-suggestion-blocked">
+          This cannot be accepted. {blocked}
+        </p>
+      )}
     </article>
   );
 });

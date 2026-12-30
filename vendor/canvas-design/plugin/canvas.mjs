@@ -8,11 +8,13 @@
  *   node scripts/plugin.mjs notices        the licences of what is built in (notices.mjs)
  *   node scripts/plugin.mjs advisories     security notices for what is built in (advisories.mjs)
  *   node scripts/plugin.mjs names          names that must stay out of the repository (names.mjs)
+ *   node scripts/plugin.mjs evals          what the skills name, and the eval suite, with no model (evals.mjs)
  *   node scripts/plugin.mjs windows-tests  tests built on Linux and run on Windows (windows-tests.mjs)
  *   node scripts/plugin.mjs publish        only for the release workflow (publish.mjs)
  */
 import { resolve } from 'node:path';
 import { checkAdvisories } from './advisories.mjs';
+import { runEvalCheck } from './evals.mjs';
 import { checkNames } from './names.mjs';
 import { writeNotices } from './notices.mjs';
 import { publish } from './publish.mjs';
@@ -45,6 +47,8 @@ import * as windowsTests from './windows-tests.mjs';
  * @property {string} name of the plugin and its marketplace, such as `deck-canvas`. The programs are
  *   `<name>-engine`
  * @property {string[]} [ships] files and folders beyond those that every plugin has
+ * @property {string[]} [needs] files that ship and must not be missing, such as `LICENSE`, beyond those that every
+ *   plugin needs
  * @property {RegExp[]} [leaves] what stays behind of the folders that ship
  * @property {string[]} [pages] built pages beside `index.html` that have to be there
  * @property {[crate: string, target: string][]} builds what is built in
@@ -54,6 +58,7 @@ import * as windowsTests from './windows-tests.mjs';
  * @property {string} [noticesSay] a sentence for the top of the third-party notices
  * @property {Record<string, string>} [accepted] security notices that do not matter here, each with why
  * @property {string[]} [windowsTests] the crates with tests of what differs on Windows
+ * @property {import('./evals.mjs').EvalOptions} [evals] what differs in its eval suite
  * @property {Check} check
  */
 
@@ -91,6 +96,7 @@ export async function run(canvas, argv = process.argv.slice(2)) {
         web: path('--web'),
         build: value('--build'),
         requireBuilt: args.includes('--require-built'),
+        forWindows: args.includes('--for-windows'),
       });
       ok = problems.length === 0;
       if (ok) console.log(`Assembled the plugin in ${out}`);
@@ -112,6 +118,9 @@ export async function run(canvas, argv = process.argv.slice(2)) {
     case 'names':
       ok = checkNames(canvas.repo, args);
       break;
+    case 'evals':
+      ok = runEvalCheck(resolve(args[0] ?? canvas.repo), canvas.evals);
+      break;
     case 'windows-tests': {
       const [what, to] = args;
       if (!to || (what !== 'build' && what !== 'run')) {
@@ -123,7 +132,7 @@ export async function run(canvas, argv = process.argv.slice(2)) {
     }
     default:
       throw new Error(
-        'Say which: assemble, check, publish, notices, advisories, names or windows-tests',
+        'Say which: assemble, check, publish, notices, advisories, names, evals or windows-tests',
       );
   }
   if (!ok) process.exitCode = 1;

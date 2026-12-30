@@ -32,7 +32,7 @@ import { DARK, LIGHT, shownOn } from '../src/board/colors';
 import { dotsBeside } from '../src/board/dots';
 import { barAt } from '../src/board/bar';
 import { besideEdge, emptyAfter, hasNext, nextTo, roomFor } from '../src/board/next';
-import { fitted, kept, reset, resizedBy, scaled, sizeOf, wrapped } from '../src/board/words';
+import { fitted, kept, reset, resizedBy, roomy, scaled, sizeOf, wrapped } from '../src/board/words';
 import { simplified } from '../src/ink';
 import { contrastRatio } from '@canvas/design/kit';
 import { isOn, lies, room, touch } from '../src/board/shapes';
@@ -448,7 +448,8 @@ it('notes that are made smaller together keep all of their words', () => {
   const at = { x: 0, y: 0 };
   const [long, short] = resizedBy(items, 0.65, at, at) as [Item, Item];
   expect([long.width, long.height]).toEqual([130, 130]);
-  expect(long.fontSize).toBeLessThan(16);
+  expect(sizeOf(long)).toBeLessThan(16);
+  expect(long.fontSize).toBeUndefined();
   expect(fitted(long)).toEqual(long);
   expect(short.fontSize).toBeUndefined();
   // And larger again.
@@ -531,6 +532,53 @@ it('a shape that is written in grows around its middle, but not over the title o
   expect(besideEdge(items, step, higher).y).toBe(90);
   const words = note('n', 20, 100, { height: 100 });
   expect(besideEdge(new Map([['n', words]]), words, { ...words, height: 130 }).y).toBe(100);
+});
+
+it('what is under a note that gets lower moves down, with what is on it, and so does what is under that', () => {
+  const lower = (y: number, more: Partial<Item> = {}) => note(`n${y}`, 0, y, more);
+  const all = [lower(0), lower(220), lower(440), note('beside', 220, 220)];
+  const star = note('star', 150, 230, { type: 'sticker', width: 40, height: 40 });
+  const items = new Map([...all, star].map((i) => [i.id, i]));
+  const down = (by: number) =>
+    Object.fromEntries(
+      roomFor(items, all[0]!, { ...all[0]!, height: 200 + by }).map((i) => [i.id, i.y]),
+    );
+  expect(down(10)).toEqual({});
+  expect(down(100)).toEqual({ n220: 320, star: 330, n440: 540 });
+  // A section goes down with all that is in it.
+  const inner = [
+    note('s', -40, 440, { type: 'section', width: 300, height: 300 }),
+    note('in', 0, 500, { height: 100 }),
+  ];
+  items.delete('n440');
+  for (const i of inner) items.set(i.id, i);
+  expect(down(100)).toEqual({ n220: 320, star: 330, s: 540, in: 600 });
+  // Nothing goes over one that is locked.
+  items.set('in', { ...inner[1]!, locked: true });
+  expect(down(100)).toEqual({});
+  // And nothing leaves a section that cannot get higher.
+  const home = note('home', -40, -60, { type: 'section', width: 600, height: 500, locked: true });
+  const held = new Map([all[0]!, all[1]!, home].map((i) => [i.id, i]));
+  const longer = { ...all[0]!, height: 300 };
+  expect(roomFor(held, all[0]!, longer)).toEqual([]);
+  held.set('home', { ...home, locked: false });
+  expect(roomFor(held, all[0]!, longer).map((i) => i.id)).toEqual(['n220', 'home']);
+});
+
+it('the next one after a note that got high for its words is as high as usual', () => {
+  const words = 'Is the van large enough for all nine wheels and the slate boards? '.repeat(4);
+  const tall = note('n', 0, 0, { text: words, height: 340 });
+  expect(sizeOf(tall)).toBeLessThanOrEqual(16);
+  const { box } = nextTo(new Map([['n', tall]]), tall as Item & { type: 'note' });
+  expect(box).toMatchObject({ w: 200, h: 200 });
+});
+
+it('many words that are pasted make a larger note, to be read as they are', () => {
+  const made = roomy(note('n', 0, 0, { text: 'Mind the tram lines on Hill Street. '.repeat(20) }));
+  expect(sizeOf(made)).toBe(16);
+  expect(made.width).toBeGreaterThan(300);
+  expect(made.height).toBeLessThanOrEqual(made.width!);
+  expect(roomy(note('n', 0, 0, { text: 'Band' }))).toEqual(note('n', 0, 0, { text: 'Band' }));
 });
 
 it('the mark on what somebody worked on goes along with it', () => {
@@ -982,7 +1030,11 @@ it('a few words are large in a large note, and get smaller as more come', () => 
   expect(
     size('Ask the first team what they miss about the old form, and tell the others too'),
   ).toBe(20);
-  expect(size('word '.repeat(60))).toBe(16);
+  // So that the note keeps its size, down to the smallest there is.
+  expect(size('word '.repeat(60))).toBe(10);
+  expect(size('word '.repeat(600))).toBe(8);
+  // A long address breaks sooner than all of it gets small.
+  expect(size(`https://fair.example/${'plan'.repeat(12)}`)).toBe(16);
   expect(size('ШАШКИ '.repeat(10))).toBeLessThan(20);
   // No word is broken to be larger.
   expect(size('Internationalisation')).toBeLessThan(24);

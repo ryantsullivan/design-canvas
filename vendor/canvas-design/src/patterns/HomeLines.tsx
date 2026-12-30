@@ -1,3 +1,4 @@
+import { THE_AI } from '../ai';
 import { useId, type MouseEvent, type ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { ChevronRight } from '../icons';
@@ -80,7 +81,9 @@ export function WaitingRow({
         {kind.icon}
         <a className="dc-file-open" href={file.href} onClick={(e) => onFollow(e, file)}>
           <strong>{file.title}</strong>
-          <span>{waitingWords(file.waiting!)} from Claude</span>
+          <span>
+            {waitingWords(file.waiting!)} from {THE_AI}
+          </span>
           <span className="dc-file-path">{file.path}</span>
         </a>
       </div>

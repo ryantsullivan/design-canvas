@@ -1478,7 +1478,6 @@
     display: block;
     width: 100%;
     background: var(--color-surface-active);
-    animation: k-breathe 1.8s ease-in-out infinite;
   }
   .k-skeleton-text {
     height: 0.75em;
@@ -2471,11 +2470,6 @@
   @keyframes k-spin {
     to {
       rotate: 1turn;
-    }
-  }
-  @keyframes k-breathe {
-    50% {
-      opacity: 0.5;
     }
   }
   @keyframes k-slide {

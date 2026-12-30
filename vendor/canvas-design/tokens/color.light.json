@@ -26,10 +26,10 @@
     "accent-text": { "$value": "#ffffff" },
     "focus": { "$value": "#2b5a87" },
     "claude": {
-      "$value": "#a35230",
-      "$description": "Claude's presence: caret, label, working highlight"
+      "$value": "#7a1078",
+      "$description": "The AI's presence: caret, label, working highlight"
     },
-    "claude-soft": { "$value": "#f6e7df" },
+    "claude-soft": { "$value": "#f5e4f5" },
     "claude-text": { "$value": "#ffffff" },
     "insert": { "$value": "#1d6b3f", "$description": "Suggested insertion text" },
     "insert-soft": { "$value": "#e1f1e7" },
@@ -50,7 +50,7 @@
     "chart-1": { "$value": "#2b5a87" },
     "chart-2": { "$value": "#c0622f" },
     "chart-3": { "$value": "#2f7d5b" },
-    "chart-4": { "$value": "#7a5aa6" },
+    "chart-4": { "$value": "#7062da" },
     "chart-5": { "$value": "#b28a1e" },
     "chart-6": { "$value": "#4d4a44" },
     "syntax-comment": {

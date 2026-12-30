@@ -11,12 +11,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { compare, noticesFor } from '../plugin/advisories.mjs';
 import type { Canvas } from '../plugin/canvas.mjs';
 import { sync } from '../plugin/design-sync.mjs';
 import { Engine, settingsOf } from '../plugin/engine-client.mjs';
-import { findLines, readNames } from '../plugin/names.mjs';
+import { checkNames, findLines, readNames } from '../plugin/names.mjs';
 import { isNewer, publish } from '../plugin/publish.mjs';
 import { assemble, check } from '../plugin/tree.mjs';
 
@@ -94,9 +94,13 @@ test('says what a plugin lacks', () => {
     'web/offline.html: the page is missing',
     'scripts/fleet-canvas-engine-linux: the engine is missing',
   ]);
-  expect(check(canvas, out, { forWindows: true })).toEqual([
-    'scripts/fleet-canvas-engine.exe: the engine is missing',
-  ]);
+  const noWindows = ['scripts/fleet-canvas-engine.exe: the engine is missing'];
+  expect(check(canvas, out, { forWindows: true })).toEqual(noWindows);
+  const forLinux = { ...built(), windowsEngine: undefined, requireBuilt: true };
+  write('built/web/offline.html', '<!doctype html>');
+  expect(assemble(canvas, out, forLinux)).toEqual([]);
+  expect(assemble(canvas, out, { ...forLinux, forWindows: true })).toEqual(noWindows);
+  expect(check({ ...canvas, needs: ['LICENSE'] }, out)).toEqual(['LICENSE: missing']);
 
   rmSync(join(out, 'assets/icon.png'));
   write('plugin/.mcp.json', '{');
@@ -238,6 +242,39 @@ test('finds a name however its words are joined, and only as whole words', () =>
   expect(findLines(`To ${long}.`, readNames('', hash(long))!)).toEqual([1]);
   // A list that is not one must not pass for one that finds nothing.
   expect(() => readNames('', `\n${hash(long)}  -`)).toThrow('Line 2 of the hashed names');
+});
+
+test('finds a short name with a capital inside, and one beside capitals or digits', () => {
+  const names = readNames('zorb')!;
+  for (const text of ['ZoRb', 'ZORB', 'myZorb', 'ZORBButton', 'zorb2', '2zorb']) {
+    expect(findLines(text, names), text).toEqual([1]);
+  }
+  for (const text of ['zorbs', 'zo rb', 'zorbed2'])
+    expect(findLines(text, names), text).toEqual([]);
+});
+
+test('finds no name by chance in minified code', () => {
+  const names = readNames('larks\nzq9\nab')!;
+  const code = { code: true };
+  expect(findLines('l.ark(s)', names)).toEqual([1]);
+  expect(findLines('l.ark(s);xAb=1;ab2', names, code)).toEqual([]);
+  for (const text of ['l ark s', 'l-ark_s', 'getLarksNow', '"zq9"', 'x.ab(1)']) {
+    expect(findLines(text, names, code), text).toEqual([1]);
+  }
+});
+
+test('does not pass for want of a list of names, where one is expected', () => {
+  vi.stubEnv('FORBIDDEN_TERMS', '');
+  const said = vi.spyOn(console, 'log').mockImplementation(() => {});
+  mkdirSync(join(work, 'repo'));
+  const names = (...args: string[]) => checkNames(join(work, 'repo'), args);
+  expect(names()).toBe(true);
+  expect(said.mock.calls.join()).toContain('names were not checked');
+  expect(() => names('--require-list')).toThrow('There is no list of names');
+  write('repo/scripts/names.sha256', '# None yet\n');
+  expect(() => names()).toThrow('holds no name');
+  said.mockRestore();
+  vi.unstubAllEnvs();
 });
 
 test('knows which versions a security notice is about', () => {

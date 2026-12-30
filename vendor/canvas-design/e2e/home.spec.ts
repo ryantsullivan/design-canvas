@@ -113,7 +113,7 @@ test('every deleted file comes back, the last first', async ({ page }) => {
 test('a file that cannot be opened says why, and can only be deleted', async ({ page }) => {
   await page.goto('/home.html?few');
   await page.getByText('This deck cannot be opened.').click({ button: 'right' });
-  await expect(page.getByRole('menuitem')).toHaveText([/Copy a message for Claude/, /Delete/]);
+  await expect(page.getByRole('menuitem')).toHaveText([/Copy a message for the AI/, /Delete/]);
   await page.getByRole('menuitem', { name: 'Delete' }).click();
   await expect(page.getByText('This deck cannot be opened.')).toHaveCount(0);
   await expect(open(page, /^Team offsite/)).toBeFocused();
@@ -253,7 +253,7 @@ test.describe('with every kind', () => {
     await expect(open(page, /^Week one, Board/)).toBeFocused();
   });
 
-  test('a file whose canvas is elsewhere has its name and a message for Claude', async ({
+  test('a file whose canvas is elsewhere has its name and a message for the AI', async ({
     page,
     context,
   }) => {
@@ -261,10 +261,8 @@ test.describe('with every kind', () => {
     await page.goto('/home.html?every');
     const clip = page.getByRole('listitem').filter({ hasText: 'how-it-works' });
     await expect(clip.getByRole('link')).toHaveCount(0);
-    await clip.getByRole('button', { name: 'Ask Claude to open' }).click();
-    await expect(clip.getByRole('status')).toHaveText(
-      'Copied. Paste it where you talk with Claude.',
-    );
+    await clip.getByRole('button', { name: 'Ask AI to open' }).click();
+    await expect(clip.getByRole('status')).toHaveText('Copied. Paste it in Claude Code.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('clips/how-it');
   });
 
@@ -463,7 +461,7 @@ test.describe('where things meet', () => {
     await expect(line).toHaveAttribute('aria-expanded', 'false');
     await line.click();
     await expect(page.getByText('About this project')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Ask Claude to open/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Ask AI to open/ }).first()).toBeVisible();
     // With one kind chosen the way back to all of them is there, and many files can be searched.
     await page.goto('/home.html?nothing&readme&kind=deck');
     await only(page, 'All').click();
@@ -662,10 +660,10 @@ test.describe('where things meet', () => {
     };
     await rename('Mine');
     await page.evaluate(() => window.dispatchEvent(new Event('renamed')));
-    await expect(open(page, /^By Claude, Board/)).toBeVisible();
+    await expect(open(page, /^By AI, Board/)).toBeVisible();
     await undo(page);
-    await expect(page.getByText('“By Claude” got that title after you renamed it')).toBeVisible();
-    await expect(open(page, /^By Claude, Board/)).toBeVisible();
+    await expect(page.getByText('“By AI” got that title after you renamed it')).toBeVisible();
+    await expect(open(page, /^By AI, Board/)).toBeVisible();
     // One is deleted, and another at its path is renamed.
     await rename('First');
     await page.keyboard.press('Delete');
@@ -679,7 +677,7 @@ test.describe('where things meet', () => {
     await expect(open(page, /^Launch week, Board/)).toBeVisible();
     await expect(open(page, /^First, Board/)).toBeVisible();
     await undo(page);
-    await expect(open(page, /^By Claude, Board/)).toBeVisible();
+    await expect(open(page, /^By AI, Board/)).toBeVisible();
   });
 
   test('coming back finds a long list behind a line as it was', async ({ page }) => {
@@ -919,11 +917,11 @@ test('the command menu offers something else only once no file is called that', 
   await expect(options).toHaveText([/^Costs/]);
   await page.keyboard.press('Control+a');
   await page.keyboard.type('zebra');
-  await expect(options).toHaveText(['Ask Claude: zebra']);
+  await expect(options).toHaveText(['Ask AI: zebra']);
   // Enter that comes before it is known waits for the answer.
   await page.keyboard.type('s');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveTitle('Ask Claude: zebras');
+  await expect(page).toHaveTitle('Ask AI: zebras');
 });
 
 test.describe('a file of another program', () => {

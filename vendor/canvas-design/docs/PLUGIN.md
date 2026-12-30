@@ -12,6 +12,7 @@ way changes it here.
 | A check that Claude Code starts the assembled plugin | `node plugin/start-check.mjs <plugin folder> <claude program>` |
 | The release and check scripts                        | `plugin/canvas.mjs`, below                                     |
 | Starting an engine in a test or a script             | `Engine` in `plugin/engine-client.mjs`, below                  |
+| Whether the top bar is the shared one                | `barProblems` in `plugin/bar-check.mjs`, below                 |
 | Names that Windows refuses or takes for another      | `os::name_problem` and `os::spelled_otherwise` in the engine   |
 | The Claude process that a hook belongs to            | `canvas_engine::process::Process`, on both systems             |
 | Replacing a file that another program has open       | `docs::write_atomic` and `os::replace` in the engine           |
@@ -22,21 +23,31 @@ way changes it here.
 A canvas says what differs in one file, `scripts/plugin.mjs`, and runs all of these through it. They need Node and
 no packages. The type `Canvas` in `plugin/canvas.mjs` says what the file can hold, and sheet-canvas's is an example.
 
-| `node scripts/plugin.mjs …`             | What it does                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `assemble --out <folder>`               | Puts the installable plugin together, and says what is wrong with it                  |
-| `check <folder>`                        | Installs it with Claude Code as a person does, uses, updates and removes it. No model |
-| `notices [--check]`                     | Writes `THIRD-PARTY-NOTICES.txt`, with the parts of the compilers that are linked in  |
-| `advisories`                            | Fails when a security notice is out for a crate or package that is built in           |
-| `names [--stdin]`                       | Finds names that must stay out of the repository                                      |
-| `windows-tests build <folder>`, `run …` | Builds the tests for Windows on Linux, and runs them there                            |
-| `publish <folder> [--dry-run]`          | Makes it the next commit of the `release` branch. Only the release workflow runs it   |
+| `node scripts/plugin.mjs …`             | What it does                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `assemble --out <folder>`               | Puts the installable plugin together, and says what is wrong with it                              |
+| `check <folder>`                        | Installs it with Claude Code as a person does, uses, updates and removes it. No model             |
+| `notices [--check]`                     | Writes `THIRD-PARTY-NOTICES.txt`, with the parts of the compilers that are linked in              |
+| `advisories`                            | Fails when a security notice is out for a crate or package that is built in                       |
+| `names [--stdin]`                       | Finds names that must stay out of the repository                                                  |
+| `evals [<plugin folder>]`               | The eval suite and what the skills name, with no model: every tool, command and file has to exist |
+| `windows-tests build <folder>`, `run …` | Builds the tests for Windows on Linux, and runs them there                                        |
+| `publish <folder> [--dry-run]`          | Makes it the next commit of the `release` branch. Only the release workflow runs it               |
 
 - `advisories` belongs in the release workflow and not in the checks of every pull request, since a new notice can
   come on any day. A notice that does not matter goes into `accepted`, with the reason.
+- `notices` also takes what the crates of the engine carry, such as fonts and React, from the `THIRD-PARTY-NOTICES.txt`
+  that this repository keeps of itself (`pnpm notices`).
 - `names` reads the list from the secret `FORBIDDEN_TERMS`, or hashes of the names from `scripts/names.sha256`, for
   names of eight words at most. It never prints a name that it found.
+  It fails when that file is there and empty. Without a list it only warns, since a pull request from a fork has no
+  secret; `--require-list` makes it fail then too. `findLines` takes `code` for minified files.
 - `publish` refuses a version that is not newer than the published one.
+- A release assembles with `--require-built --for-windows`. Files that must not be missing beyond the usual ones, such
+  as `LICENSE`, go in `needs`.
+- `evals` is for a suite with mocked tools in `evals/mocks`. What differs goes in `evals` of `scripts/plugin.mjs`: the name of
+  the server when it is not `engine`, and `notTools`, words that skills put in code and that are no tools. deck-canvas and
+  sheet-canvas play their cases against the real engine, and keep their own check.
 - `scripts/design-sync.mjs` of a canvas calls `sync` in `plugin/design-sync.mjs`.
 
 A canvas that moves over deletes its own copies, and keeps the tests of what is particular to it.
@@ -47,11 +58,58 @@ A canvas that moves over deletes its own copies, and keeps the tests of what is 
 only within one project, but their notes go to the person's own state folder unless `env` names another. It calls tools (`call`, `tools`, `ask`), and ends it as Claude Code does (`stop`) or
 as a power cut does (`crash`).
 
+## The same bar in every canvas
+
+`barProblems` in `plugin/bar-check.mjs` opens the menus of the top bar on a page and says in words where it is not the
+one that all canvases share: the order and names of its buttons, the keys for suggestions, accepting before rejecting,
+the theme, and whether it fits from a wide window to a phone's. Each canvas has a browser test that calls it with the
+buttons of its own, such as `barProblems(page, { own: ['Storyline'], presents: true })`.
+
+`pnpm suite` does the same for all of them at once, with a file of each in one project. It needs every canvas checked
+out and built beside this repository, and also says when they have different versions of it. With
+`--pictures <folder>` it saves what each looks like.
+
 ## A save that stops halfway
 
 `canvas_engine::testing::Saving` stops the save of one edit at each of its steps and looks at what is left. See
 "Saving several files" in [ARCHITECTURE.md](../engine/ARCHITECTURE.md). Every canvas whose file is a folder, or that
 keeps a second file beside it, has such a test.
+
+## The documentation site
+
+`node plugin/site.mjs <plugin's repository> --out <folder>` builds the site of a plugin: an overview, how to get
+started, a guide, a reference and help. All sites share these pages and one look, with the ground of the plugin's
+icon at the top. The README stays the source: its steps, features, commands, keys, files, limits and problems come
+from there. `site/site.json` in the plugin's repository adds a short line for each feature, something to ask for,
+and the part of each picture to show, wide and on a phone. A feature that is in only one of the two stops the build.
+With `--one-page` all pages are in one file, for showing a draft in private.
+
+`.github/workflows/site.yml` here builds the site and puts it on the plugin's GitHub Pages. A plugin's repository
+calls it from `.github/workflows/site.yml` of its own:
+
+```yaml
+name: Documentation site
+on:
+  pull_request:
+    paths: [README.md, 'site/**', 'assets/**', LICENSE, .github/workflows/site.yml]
+  push:
+    branches: [main]
+    paths: [README.md, 'site/**', 'assets/**', LICENSE, .github/workflows/site.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  site:
+    uses: ryantsullivan/canvas-design-system/.github/workflows/site.yml@<full commit>
+    with:
+      builder: <the same full commit>
+```
+
+The owner turns it on once per repository: Settings, Pages, and "GitHub Actions" as the source. The site is then at
+`https://<owner>.github.io/<plugin>/`. A pull request only builds it. The commit is
+written out, so nothing that changes here changes a site before its repository takes the new commit.
 
 ## The engine
 
@@ -87,8 +145,8 @@ a change on disk can hang there and need a real Windows machine.
 Each canvas checks this list when it next vendors this repository: deck-canvas, design-canvas, doc-canvas,
 motion-canvas and sheet-canvas.
 
-- sheet-canvas pull request 88 brought the file that starts the engine, and what it says when none can run.
-- motion-canvas pull request 5 brought the build on Linux, the tests that only run on Windows and the check
+- sheet-canvas brought the file that starts the engine, and what it says when none can run.
+- motion-canvas brought the build on Linux, the tests that only run on Windows and the check
   that Claude Code starts the plugin.
 - design-canvas has a check that goes further, `scripts/start-check.mjs`: a comment that comes while the
   session is idle wakes Claude Code, on both systems. Canvases with a hook that listens can take it over.

@@ -1497,7 +1497,9 @@ export class Editor implements Ground {
         (undone?.made.length === 0
           ? selection.keys.length === 0 &&
             selection.artboards.length === 0 &&
-            this.state.references.length === 0
+            this.state.references.length === 0 &&
+            // Something was taken from another artboard since, and the person goes on there.
+            (this.takenFrom ?? id) === id
           : selection.keys.length > 0 &&
             selection.keys.every((key) => undone?.made.includes(idOf(key))));
       const again =
@@ -4856,12 +4858,67 @@ export class Editor implements Ground {
   }
 
   /**
+   * What goes after all the others in the flow can come to lie on what was placed freely there. Then it is placed
+   * freely too, below everything. `foot` is how high the artboard has to be for that.
+   */
+  private offOthers(artboard: string, put: LaidOut[], board: Box): { ops: Op[]; foot: number } {
+    const none = { ops: [], foot: 0 };
+    const nodes = this.state.layouts[artboard]?.nodes ?? [];
+    const keys = new Set(put.map((n) => n.key));
+    const near = nodes.filter((n) => n.parent === put[0]!.parent && !n.free);
+    if (!near.slice(-put.length).every((n) => keys.has(n.key))) return none;
+    const around = new Set<string>();
+    for (let key = put[0]!.parent; key; key = this.node(artboard, key)?.parent ?? null)
+      around.add(key);
+    const isIn = (n: LaidOut | undefined): boolean =>
+      !!n && (keys.has(n.key) || (!!n.parent && isIn(this.node(artboard, n.parent) ?? undefined)));
+    const others = nodes.filter((n) => !around.has(n.key) && !isIn(n));
+    const back = (b: Box) => b.w * b.h >= board.w * board.h * 0.95;
+    // What the others lie on already is there for that, such as a panel behind them.
+    const under = (b: Box) => near.some((n) => !keys.has(n.key) && meets(n.box, b));
+    const free = others
+      .filter((n) => n.free && !back(n.box) && meets(n.box, board) && !under(n.box))
+      .map((n) => n.box);
+    if (!put.some((n) => free.some((b) => meets(b, n.box)))) return none;
+    const taken = others.map((n) => n.box);
+    let foot = 0;
+    const ops = put.map((node): Op => {
+      const { box, from } = node;
+      const ends = taken.filter((b) => !back(b) && meets(b, board)).map((b) => b.y + b.h);
+      const below = { ...box, y: Math.ceil(Math.max(0, ...ends)) + APART };
+      const to = below.y + box.h <= board.h ? below : roomFor(box, board, taken, this.step * 6);
+      taken.push({ ...box, x: to.x, y: to.y });
+      if (to.y + box.h > board.h) foot = Math.max(foot, Math.ceil(to.y + box.h + APART));
+      const style = this.element(artboard, node.key)?.style;
+      return {
+        op: 'setStyle',
+        id: idOf(node.key),
+        style: {
+          position: 'absolute',
+          left: px(to.x - from.x),
+          top: px(to.y - from.y),
+          // One that is as wide as its words stays so.
+          ...(style?.alignSelf ? { alignSelf: null } : { width: Math.ceil(box.w) }),
+        },
+      };
+    });
+    return { ops, foot };
+  }
+
+  /**
    * Move what the step `tag` just put somewhere by itself to where it covers nothing. Only now that it is
    * drawn is its size known, for which it has to start where nothing makes it narrower. What was dropped at
    * `p` has its middle there from then on. It is part of that step, so nothing moves when something else was
    * done since.
    */
-  async makeRoom(artboard: string, ids: string[], tag: string, p?: Point) {
+  async makeRoom(
+    artboard: string,
+    ids: string[],
+    tag: string,
+    p?: Point,
+    /** How high each is for its width, where that is known before it is drawn. */
+    shapes: (number | null)[] = [],
+  ) {
     const rev = this.revOf(artboard);
     // In line at once, ahead of what the person does next.
     void this.inTurn(artboard, () => this.settled(artboard));
@@ -4874,6 +4931,16 @@ export class Editor implements Ground {
         const a = this.state.design.artboards.find((x) => x.id === artboard);
         if (!a || this.lastTag?.tag !== tag) return null;
         const board = { x: 0, y: 0, w: a.width, h: a.height };
+        const put = ids.flatMap((id, i): LaidOut[] => {
+          const node = this.node(artboard, this.now(artboard, id, rev) ?? '');
+          const [high, box] = [shapes[i], node?.box];
+          return node && box ? [high ? { ...node, box: { ...box, h: box.w * high } } : node] : [];
+        });
+        if (!p && put.length > 0 && put.every((n) => !n.free)) {
+          const { ops, foot } = this.offOthers(artboard, put, board);
+          high = foot;
+          return ops;
+        }
         return ids.flatMap((id): Op[] => {
           const node = this.node(artboard, this.now(artboard, id, rev) ?? '');
           if (!node?.free || !node.at) return [];
@@ -5330,7 +5397,7 @@ export class Editor implements Ground {
         rule: 'below-edge',
         severity: 'warning',
         artboard: a.id,
-        message: `${below}px of what it holds are below its edge. Playing scrolls to them, but pictures and exports leave them out. A height of ${Math.round(a.height) + below}px shows all of it.`,
+        message: `${below} px of what it holds are below its edge. Playing scrolls to them, but pictures and exports leave them out. A height of ${Math.round(a.height) + below} px shows all of it.`,
       });
     return list.length > 0 ? { list, rev: found?.rev ?? 0 } : undefined;
   }

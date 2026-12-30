@@ -73,9 +73,14 @@ const HANDLES: { name: string; sides: Sides }[] = [
   { name: 'w', sides: { left: true } },
 ];
 
-/** Whether a key begins to write: a letter or a number, or what a language builds one from. */
-const begins = (e: globalThis.KeyboardEvent): boolean =>
-  /^[\p{L}\p{N}]$/u.test(e.key) || e.key === 'Process' || e.key === 'Dead';
+/** Whether a key begins to write: any character, or what a language builds one from. Only the few signs that are
+ * shown as keys of a command do what that says. */
+const begins = (e: globalThis.KeyboardEvent): boolean => {
+  if (/^[\p{L}\p{N}]$/u.test(e.key) || e.key === 'Process' || e.key === 'Dead') return true;
+  if ('[]?'.includes(e.key) || !/^[^\s\p{C}]$/u.test(e.key)) return false;
+  // Shift with one of these shows the whole board or what is selected, or all in its own size.
+  return !(e.shiftKey && !e.getModifierState('AltGraph') && /^Digit[012]$/.test(e.code));
+};
 
 /** Whether an item has a handle there. A small one keeps its middle free, to be moved by. */
 function holds(name: string, { w, h }: Box, item: Item): boolean {

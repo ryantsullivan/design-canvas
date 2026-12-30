@@ -6,7 +6,7 @@ use std::path::Path;
 
 use board_layout::{
     Direction, Group, MADE, fit_text, flow, grid, grow_quietly, move_into, move_to, pack, place_at,
-    place_new, place_quietly, refit, slip_into, themes, timeline, tree,
+    place_new, place_quietly, refit, slip_into, stays_small, themes, timeline, tree,
 };
 use canvas_engine::docs::LiveDoc;
 use canvas_engine::tools::{arg_opt_str, arg_str};
@@ -891,7 +891,10 @@ impl DesignModule {
                 board.items.insert(id.clone(), item.clone());
                 if item.is_arrow() {
                     check_ends(board, &item)?;
-                } else if says_more && args["height"].is_null() {
+                } else if says_more
+                    && args["height"].is_null()
+                    && (args.get("height").is_some() || !stays_small(&was, &item))
+                {
                     // Nothing makes room for words that the person has yet to accept.
                     let mode = &whole.board.head.mode;
                     match landing.waits(mode, Some(&was), Some(&item))? {

@@ -765,10 +765,15 @@ test('a press on a bold word opens the text it stands in', async ({ engine, page
   const p = page.frameLocator('iframe[title="Launch poster"]').locator('p').last();
   await expect(p.locator('span')).toHaveText('cup');
   // Where it is on the page, which shows the artboard at another size.
-  const inside = await p.locator('span').evaluate((el) => {
-    const { x, y, width, height } = el.getBoundingClientRect();
-    return [(x + width / 2) / innerWidth, (y + height / 2) / innerHeight] as const;
-  });
+  let inside: readonly [number, number] = [0, 0];
+  await expect(async () => {
+    inside = await p.locator('span').evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [(x + width / 2) / innerWidth, (y + height / 2) / innerHeight] as const;
+    });
+    // One that was just drawn anew has no place any more.
+    expect(inside[0]).toBeGreaterThan(0);
+  }).toPass();
   const frame = (await page.locator('iframe[title="Launch poster"]').boundingBox())!;
   await page.keyboard.press('Escape');
   await page.mouse.dblclick(frame.x + inside[0] * frame.width, frame.y + inside[1] * frame.height);
@@ -867,6 +872,11 @@ test('a text with one word in another weight says so, and can be made alike', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('treeitem', { name: was })).toHaveCount(1);
   await page.getByRole('treeitem', { name: was }).click();
+  // On a slow computer a menu goes on closing while the next key is pressed.
+  await page.addStyleTag({
+    content:
+      '@keyframes slow { to { opacity: 0.9 } } [role=menu][data-state=closed] { animation: slow 1s !important }',
+  });
   const panel = page.getByRole('complementary', { name: 'Properties' });
   // The button for bold says so too, and makes all of it bold first.
   const bold = panel.getByRole('button', { name: 'Bold', exact: true });

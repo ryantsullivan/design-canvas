@@ -1,4 +1,4 @@
-// Starting a new file from files that Claude works from.
+// Starting a new file from files that the AI works from.
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -8,9 +8,9 @@ const text = (name: string, content = 'words') => ({
   buffer: Buffer.from(content),
 });
 const form = (page: Page) => page.locator('form.dc-new-file');
-const list = (page: Page) => page.getByRole('list', { name: 'Files for Claude' });
+const list = (page: Page) => page.getByRole('list', { name: 'Files for the AI' });
 const chosen = (page: Page) => page.locator('.dc-give input[type="file"]');
-const line = (page: Page) => page.getByRole('textbox', { name: 'What Claude should make of them' });
+const line = (page: Page) => page.getByRole('textbox', { name: 'What the AI should make of them' });
 const start = (page: Page) => page.getByRole('button', { name: /^Start the/ });
 const named = (page: Page) => page.getByRole('combobox', { name: 'A file in this project' });
 
@@ -87,9 +87,12 @@ test('it starts a file from what was chosen and named, with the keys alone', asy
   await expect(page.getByText('copies that Git leaves out')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Keep in the project' }).press('Space');
   await expect(page.getByText('the folder “sources”')).toBeVisible();
-  await expect(start(page)).toHaveText('Start the deck and ask Claude');
+  await expect(start(page)).toHaveText('Start the deck and ask the AI');
   const { violations } = await new AxeBuilder({ page }).include('.dc-new-file-menu').analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  await line(page).press('Control+Alt+Enter');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => location.hash)).toBe('');
   await line(page).press('Control+Enter');
   const what = [
     'Q3 plan',
@@ -112,25 +115,25 @@ test('everything stays when the start fails, and the file that was made opens', 
   await line(page).fill('Ten slides');
   await start(page).click();
   await expect(page.getByText('Storing “Brief.pdf”…')).toBeVisible();
-  await expect(form(page).getByRole('alert')).toContainText('was made, but Claude was not asked.');
+  await expect(form(page).getByRole('alert')).toContainText('was made, but the AI was not asked.');
   await expect(list(page)).toContainText('Brief.pdf');
   // It stays also while the form is closed.
   await page.keyboard.press('Escape');
   await expect(form(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'New file' }).click();
   await expect(line(page)).toHaveValue('Ten slides');
-  await page.getByRole('button', { name: 'Open the document without Claude' }).click();
+  await page.getByRole('button', { name: 'Open the document without the AI' }).click();
   await expect(page).toHaveURL(/\?halfway$/);
 });
 
-test('a drop in the form is for Claude, and elsewhere it opens the file', async ({ page }) => {
+test('a drop in the form is for the AI, and elsewhere it opens the file', async ({ page }) => {
   await openForm(page, 'every&gives&brings');
   await drag(page, 'dragenter', '.dc-give', 'Costs.xlsx');
-  await expect(page.getByText('Drop them for Claude to work from')).toBeVisible();
+  await expect(page.getByText('Drop them for the AI to work from')).toBeVisible();
   await expect(page.locator('.dc-home-drop')).toHaveCount(0);
   await drag(page, 'dragenter', 'main', 'Costs.xlsx');
   await expect(page.locator('.dc-home-drop')).toHaveText(
-    'Drop an Excel file to open it as a workbook. Drop files in the form for Claude to work from them.',
+    'Drop an Excel file to open it as a workbook. Drop files in the form for the AI to work from them.',
   );
   await drag(page, 'drop', '.dc-give', 'Costs.xlsx', 'a.txt');
   await expect(list(page).getByRole('listitem')).toHaveCount(2);
@@ -166,7 +169,7 @@ test('what is too large or too much is said and not added', async ({ page }) => 
       .dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
   });
   await expect(form(page).getByRole('alert')).toHaveText(
-    '“film.txt” was not added. It is larger than 50 MB. Claude gets up to 20 files at once, so not all were added.',
+    '“film.txt” was not added. It is larger than 50 MB. The AI gets up to 20 files at once, so not all were added.',
   );
   await expect(list(page).getByRole('listitem')).toHaveCount(20);
   await chosen(page).setInputFiles([text('nothing.txt', '')]);
@@ -180,7 +183,7 @@ test('what is too large or too much is said and not added', async ({ page }) => 
     await named(page).press('Enter');
   }
   await expect(form(page).getByRole('alert')).toHaveText(
-    'Claude gets up to 20 files at once, so not all were added.',
+    'The AI gets up to 20 files at once, so not all were added.',
   );
   await expect(list(page).getByRole('listitem')).toHaveCount(20);
 });
@@ -207,7 +210,7 @@ test('one kind alone has the form beside its title', async ({ page }) => {
   await expect(page).not.toHaveURL(/#/);
 });
 
-test('the page of the new file says how Claude stands', async ({ page }) => {
+test('the page of the new file says how the AI stands', async ({ page }) => {
   const ask = {
     id: 'a',
     text: 'Ten slides',
@@ -224,9 +227,9 @@ test('the page of the new file says how Claude stands', async ({ page }) => {
   });
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/home.html?begun&deck=deck:plan.deck');
-  const card = page.getByRole('region', { name: 'First version by Claude' });
+  const card = page.getByRole('region', { name: 'First version by the AI' });
   await expect(card).toContainText('A first version from 2 files');
-  await expect(card).toContainText('Claude is not listening now.');
+  await expect(card).toContainText('The AI is not listening now.');
   await card.getByRole('button', { name: 'Copy' }).click();
   await expect(card).toContainText('Copied.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -240,10 +243,10 @@ test('the page of the new file says how Claude stands', async ({ page }) => {
   await expect(card.getByRole('button', { name: 'Ask again' })).toBeVisible();
   now = [{ ...ask, state: 'waiting' }];
   await card.getByRole('button', { name: 'Ask again' }).click();
-  await expect(card).toContainText('Waiting for Claude.');
+  await expect(card).toContainText('Waiting for the AI.');
   expect(posted).toHaveLength(1);
   now = [{ ...ask, state: 'answered', answer: 'It has ten slides.' }];
-  await expect(card).toContainText('Claude It has ten slides.');
+  await expect(card).toContainText('AI It has ten slides.');
   await card.getByRole('button', { name: 'Close' }).click();
   await expect(card).toHaveCount(0);
   // Another file has no such card.

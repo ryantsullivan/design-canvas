@@ -14,11 +14,13 @@ use canvas_engine::yrs::{Doc, Map, ReadTxn, Transact, TransactionMut, WriteTxn};
 use serde_json::Value;
 
 use crate::boards::live::{BOARD, ITEMS};
+use crate::code;
 use crate::live::{
     self, ARTBOARDS, CANVAS, FLOWS, NOTES, REFERENCES, SOURCES, SUGGESTIONS, TWEAKS,
 };
 use crate::store::id_of;
 use crate::suggest::{merge_source, with_ids_of};
+use crate::words::{said, tidy};
 
 /// What a request can change. Comments and the review state are records, so they stay.
 const CONTENT: [&str; 10] =
@@ -111,6 +113,8 @@ pub(crate) enum Step {
         went: Counts,
         came: Counts,
         kept: usize,
+        /// What was there before and after, in sentences: which of it is as it was.
+        back: Vec<String>,
     },
     /// The person changed the same in all that the last request did, so it stays.
     Kept,
@@ -203,9 +207,10 @@ impl Claudes {
             THINGS.map(|(_, map)| changes.iter().filter(|((m, _), c)| *m == map && is(c)).count())
         };
         let (went, came) = (count(|c| c.after.is_none()), count(|c| c.before.is_none()));
+        let back = as_before(&changes, &now);
         let at = if again { Instant::now() } else { request.at };
         to.push(Request { changes, at, kept: Texts::new() });
-        Step::Done { went, came, kept: kept.len() }
+        Step::Done { went, came, kept: kept.len(), back }
     }
 }
 
@@ -269,6 +274,91 @@ impl Turn<'_> {
 pub(crate) const THINGS: [(&str, &str); 4] =
     [("artboards", ARTBOARDS), ("items", ITEMS), ("notes", NOTES), ("suggestions", SUGGESTIONS)];
 pub(crate) type Counts = [usize; THINGS.len()];
+
+/// More artboards than this are only counted.
+const NAMED: usize = 3;
+/// Longer words are not said again.
+const SHORT: usize = 60;
+
+/// What a step gave back to the artboards and the items that stay, in sentences for people.
+fn as_before(changes: &BTreeMap<Name, Change>, now: &Texts) -> Vec<String> {
+    let read = |text: &str| serde_json::from_str::<Value>(text).unwrap_or_default();
+    let both = |change: &Change| Some((change.before.clone()?, change.after.clone()?));
+    let one = |map: &'static str, id: &str| changes.get(&(map, id.to_string())).and_then(both);
+    let ids = |maps: &[&str]| -> BTreeSet<&String> {
+        let stays = |(_, c): &(&Name, &Change)| both(c).is_some();
+        let on = changes.iter().filter(stays).filter(|((map, _), _)| maps.contains(map));
+        on.map(|((_, id), _)| id).collect()
+    };
+    let name_of = |board: &Value, id: &str| match board["name"].as_str() {
+        Some(name) if !name.is_empty() => name.to_string(),
+        _ => id.to_string(),
+    };
+
+    let boards = ids(&[ARTBOARDS, SOURCES]);
+    let mut all = Vec::new();
+    if boards.len() > NAMED {
+        all.push(format!("{} artboards are as they were.", boards.len()));
+    }
+    for id in boards.into_iter().take(if all.is_empty() { NAMED } else { 0 }) {
+        let is = now.get(&(ARTBOARDS, id.clone())).map(|text| read(text)).unwrap_or_default();
+        let mut parts = Vec::new();
+        let mut name = name_of(&is, id);
+        if let Some((was, to)) = one(ARTBOARDS, id).map(|(a, b)| (read(&a), read(&b))) {
+            let (old, new) = (name_of(&was, id), name_of(&to, id));
+            if old != new {
+                all.push(format!("“{old}” is called “{new}” again."));
+            }
+            name = new;
+            let moved = |keys: [&str; 2]| keys.iter().any(|key| was[key] != to[key]);
+            parts.extend(moved(["width", "height"]).then_some("size"));
+            parts.extend(moved(["x", "y"]).then_some("place"));
+        }
+        if let Some((was, to)) = one(SOURCES, id) {
+            let words = |code: &str| code::read(id, code).map(|r| tidy(said(&r)));
+            match (words(&was), words(&to)) {
+                (Some(was), Some(to)) if was == to => parts.push("look"),
+                (Some(was), Some(to)) => {
+                    let gone = was.iter().filter(|w| !to.contains(w)).count();
+                    let back: Vec<_> = to.iter().filter(|w| !was.contains(w)).collect();
+                    match back[..] {
+                        [words] if gone <= 1 && words.chars().count() <= SHORT => {
+                            all.push(format!("“{name}” says “{words}” again."));
+                        }
+                        _ => parts.push("words"),
+                    }
+                }
+                _ => parts.push("content"),
+            }
+        }
+        if let Some((last, first)) = parts.split_last() {
+            let list = if first.is_empty() {
+                last.to_string()
+            } else {
+                format!("{} and {last}", first.join(", "))
+            };
+            all.push(format!("“{name}” has its old {list} back."));
+        }
+    }
+
+    let items = ids(&[ITEMS]);
+    let text =
+        |id: &str| one(ITEMS, id).and_then(|(_, to)| Some(read(&to)["text"].as_str()?.to_string()));
+    match items.iter().collect::<Vec<_>>()[..] {
+        [] => {}
+        [id] => all.push(
+            match text(id).filter(|t| !t.trim().is_empty() && t.chars().count() <= SHORT) {
+                Some(text) => format!(
+                    "“{}” is as it was.",
+                    text.split_whitespace().collect::<Vec<_>>().join(" ")
+                ),
+                None => "1 item is as it was.".into(),
+            },
+        ),
+        ref more => all.push(format!("{} items are as they were.", more.len())),
+    }
+    all
+}
 
 /// All that a request can change, as it is now.
 fn texts(txn: &impl ReadTxn) -> Texts {

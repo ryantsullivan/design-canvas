@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 export interface Command {
   id: string;
   title: string;
+  /** What it is, in a few words under its name, for one that is called after a thing in the file. */
+  about?: string;
   group:
     | 'File'
     | 'Insert'
@@ -131,7 +133,8 @@ export function useCommandKeys(commands: Command[], off?: () => void) {
       const at = e.target instanceof Element ? e.target : null;
       // One that covers the page keeps every key from it, wherever the keyboard is.
       const modal = document.querySelector('dialog:modal');
-      const own = at?.closest('[role="menu"], [role="dialog"]') ?? modal;
+      // A menu that is closing still has the keyboard for a moment, and nothing left to do with it.
+      const own = at?.closest('[role="menu"]:not([data-state="closed"]), [role="dialog"]') ?? modal;
       // It can name commands that work in it as well.
       if (modal) {
         const names = modal.getAttribute('data-commands')?.split(' ') ?? [];

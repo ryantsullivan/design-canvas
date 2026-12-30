@@ -121,6 +121,21 @@ test('the command menu knows the words people type', async ({ canvas, page }) =>
   await expect(canvas.properties.getByRole('textbox', { name: 'Width' })).toBeFocused();
 });
 
+test('an artboard is found by its name, before what mentions it', async ({ canvas, page }) => {
+  const search = page.getByRole('combobox');
+  const options = page.getByRole('option');
+  await page.keyboard.press('Control+k');
+  await search.fill('launch');
+  await expect(options.first()).toContainText('Launch poster');
+  await expect(options.first()).toContainText('Artboard in this design');
+  await page.keyboard.press('Enter');
+  await expect(canvas.label('Launch poster')).toHaveAttribute('aria-pressed', 'true');
+  // A command that is only found by another word is no nearer than that.
+  await page.keyboard.press('Control+k');
+  await search.fill('poster');
+  await expect(options.first()).toContainText('Launch poster');
+});
+
 test('Ctrl+B makes words bold and back', async ({ canvas, page }) => {
   const before = canvas.source('poster');
   await canvas.click('Launch poster', 100, 125);
@@ -203,7 +218,7 @@ test('a comment that names Claude says where it goes', async ({ canvas, page }) 
   const goes = page.getByRole('checkbox', { name: 'Send to AI' });
   await expect(goes).toBeVisible();
   await page.keyboard.type('@ai is this too large?');
-  await expect(page.getByText(/^(AI|Claude) will be asked to answer this\.$/)).toBeVisible();
+  await expect(page.getByText('The AI will be asked to answer this.')).toBeVisible();
   await expect(goes).toHaveCount(0);
 });
 

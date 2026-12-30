@@ -231,6 +231,8 @@ export type ToFrame =
   | { type: 'letter'; what: Lettering }
   /** Tab was pressed in the last cell, so nothing opens for what was typed after it. */
   | { type: 'stay' }
+  /** The keyboard went elsewhere on the page. The browser says so too, but maybe before `retype` came. */
+  | { type: 'left' }
   /** Put back the words that could not be written. `key` says which, when others may be open. */
   | { type: 'unretype'; key?: string }
   /**

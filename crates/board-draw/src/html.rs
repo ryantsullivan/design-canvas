@@ -132,7 +132,7 @@ pub fn foot(item: &Item) -> String {
         None => day(from),
     });
     let owner = item.owner.clone().filter(|owner| !owner.is_empty());
-    owner.into_iter().chain(when).collect::<Vec<_>>().join(" · ")
+    owner.into_iter().chain(when).collect::<Vec<_>>().join(", ")
 }
 
 /// Whether `text` reads from right to left, which its first letter says.
@@ -652,7 +652,7 @@ mod tests {
         for bad in ["<script>", "<b>", "<i>", "a\"b", "\" onerror"] {
             assert!(!html.contains(bad), "{bad} in {html}");
         }
-        assert!(html.contains("&lt;/div&gt;") && html.contains("&lt;b&gt; · Mar 9"));
+        assert!(html.contains("&lt;/div&gt;") && html.contains("&lt;b&gt;, Mar 9"));
     }
 
     #[test]

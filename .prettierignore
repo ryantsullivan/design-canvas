@@ -1,0 +1,18 @@
+vendor/
+target/
+out/
+dist/
+Cargo.lock
+pnpm-lock.yaml
+playwright-report/
+test-results/
+# Answers of the engine, word for word: code inside them must keep its spaces.
+evals/**/mocks/
+starter-kit/kit/components/icons.generated.ts
+# As the engine writes it, one value a line.
+examples/**/canvas.json
+starter-kit/kit/components/catalog.json
+# Made by a test, one board or note a line.
+crates/board-layout/letters.json
+crates/board-draw/tests/lines.json
+crates/board-draw/tests/sizes.json

@@ -1,0 +1,13 @@
+[package]
+name = "board-draw"
+description = "What a board looks like: the lines of its arrows, and all of it as HTML to draw with no page open. No I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+board-layout = { path = "../board-layout" }
+design-model = { path = "../design-model" }
+serde.workspace = true
+serde_json.workspace = true

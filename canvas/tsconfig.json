@@ -1,0 +1,22 @@
+{
+  "extends": "../vendor/canvas-design/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src",
+    "copy",
+    "frame",
+    "libs",
+    "stand-in",
+    "test",
+    "e2e",
+    "readme/*.ts",
+    "vite.config.ts",
+    "vite.copy.config.ts",
+    "vite.frame.config.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": ["stand-in/sample", "e2e/media"]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The studio sends the same policy as a header, with the sandbox. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; form-action 'none'"
+    />
+    <title>Artboard</title>
+    <style>
+      %LINKS%
+    </style>
+    <style id="app"></style>
+    <style id="kit"></style>
+    <style id="trial"></style>
+    <style>
+      %CSS%
+    </style>
+    <!-- Only for the frame, and not for the pictures or the code that is handed off. What goes over the side of
+      an artboard is cut off. A longer screen still scrolls, and no bar takes some of its width. -->
+    <style>
+      html {
+        scrollbar-width: none;
+      }
+      #artboard {
+        overflow-x: clip;
+      }
+      /* Without words there is no line for the caret to stand on. It stands where the first letter will be. */
+      dc-words:empty {
+        display: inline-block;
+        min-width: 1px;
+        height: 1lh;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="artboard"></div>
+    <script>
+      %SCRIPT%
+    </script>
+  </body>
+</html>

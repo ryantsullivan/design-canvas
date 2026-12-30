@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "imports": {
+    "allow": ["@kit", "react", "../assets/*"]
+  },
+  "palette": {
+    "locked": true,
+    "allow": ["transparent", "currentColor", "inherit", "none"]
+  },
+  "scales": {
+    "space": {
+      "tokens": "space",
+      "properties": ["gap", "margin", "padding"],
+      "allow": ["0", "auto"]
+    },
+    "size": { "tokens": "size", "properties": ["font-size"] },
+    "font": { "tokens": "font", "properties": ["font-family"] },
+    "weight": { "tokens": "weight", "properties": ["font-weight"] },
+    "radius": { "tokens": "radius", "properties": ["border-radius"], "allow": ["0", "50%"] },
+    "shadow": { "tokens": "shadow", "properties": ["box-shadow"], "allow": ["none"] }
+  },
+  "contrast": {
+    "text": 4.5,
+    "largeText": 3,
+    "nonText": 3,
+    "pairs": [
+      ["text", "canvas", 4.5],
+      ["text", "surface-raised", 4.5],
+      ["text", "surface-hover", 4.5],
+      ["text", "surface-active", 4.5],
+      ["text-muted", "surface-sunken", 4.5],
+      ["text-muted", "surface-hover", 4.5],
+      ["text-muted", "surface-active", 4.5],
+      ["text-muted", "accent-soft", 4.5],
+      ["text-faint", "canvas", 4.5],
+      ["accent", "canvas", 4.5],
+      ["accent", "surface-raised", 4.5],
+      ["accent", "accent-soft", 4.5],
+      ["accent-text", "accent-hover", 4.5],
+      ["danger", "canvas", 4.5],
+      ["danger", "surface-raised", 4.5],
+      ["danger", "danger-soft", 4.5],
+      ["danger-text", "danger", 4.5],
+      ["danger-text", "danger-hover", 4.5],
+      ["warning", "warning-soft", 4.5],
+      ["success", "success-soft", 4.5],
+      ["success", "surface", 4.5],
+      ["success", "canvas", 4.5],
+      ["text", "warning-soft", 4.5],
+      ["text", "success-soft", 4.5],
+      ["text", "danger-soft", 4.5],
+      ["surface", "warning", 4.5],
+      ["surface", "success", 4.5],
+      ["surface", "text-muted", 4.5],
+      ["control-border", "surface", 3],
+      ["control-border", "canvas", 3],
+      ["control-border", "surface-raised", 3],
+      ["focus", "surface-raised", 3],
+      ["chart-1", "surface", 3],
+      ["chart-2", "surface", 3],
+      ["chart-3", "surface", 3],
+      ["chart-4", "surface", 3],
+      ["chart-5", "surface", 3],
+      ["chart-6", "surface", 3],
+      ["wire-ink", "wire-paper", 4.5],
+      ["wire-ink", "wire-fill", 4.5],
+      ["wire-note", "wire-paper", 4.5],
+      ["wire-note", "wire-fill", 4.5],
+      ["wire-line", "wire-paper", 3]
+    ]
+  },
+  "tapTarget": {
+    "minimum": 24,
+    "touch": 44,
+    "touchBelowWidth": 600
+  },
+  "states": {
+    "screen": ["empty", "loading", "error"],
+    "optional": ["overflow"]
+  },
+  "banned": [
+    {
+      "id": "gradient",
+      "properties": ["background", "background-image"],
+      "pattern": "gradient\\(",
+      "severity": "warning",
+      "message": "The kit has no gradients. Use one of its background colors."
+    },
+    {
+      "id": "gradient-text",
+      "properties": ["background-clip", "-webkit-background-clip"],
+      "pattern": "text",
+      "severity": "error",
+      "message": "Text takes a color from the kit, never a gradient."
+    },
+    {
+      "id": "blur",
+      "properties": ["backdrop-filter"],
+      "pattern": "blur\\(",
+      "severity": "warning",
+      "message": "The kit has no frosted panels. Use surface-raised with a shadow."
+    },
+    {
+      "id": "text-shadow",
+      "properties": ["text-shadow"],
+      "pattern": "\\d",
+      "severity": "error",
+      "message": "Text has no shadow. If it is hard to read, change what is behind it."
+    },
+    {
+      "id": "all-caps",
+      "properties": ["text-transform"],
+      "pattern": "uppercase",
+      "severity": "warning",
+      "message": "Labels are in sentence case."
+    },
+    {
+      "id": "side-stripe",
+      "properties": ["border-left", "border-inline-start"],
+      "pattern": "\\b([3-9]|\\d\\d+)px\\b",
+      "severity": "warning",
+      "message": "Mark a state with a Badge or an Alert, not a thick colored edge."
+    }
+  ],
+  "components": {
+    "prefer": [
+      { "element": "button", "use": ["Button", "IconButton"] },
+      { "element": "input", "use": ["Input", "Checkbox", "Switch", "Slider"] },
+      { "element": "select", "use": ["Select", "Combobox"] },
+      { "element": "textarea", "use": ["Textarea"] },
+      { "element": "table", "use": ["Table"] },
+      { "element": "a", "use": ["Link", "NavItem"] },
+      { "element": "img", "use": ["Image"] },
+      { "element": "hr", "use": ["Separator"] }
+    ],
+    "limits": [
+      {
+        "component": "Button",
+        "when": { "variant": "primary" },
+        "perScreen": 1,
+        "severity": "warning",
+        "message": "One primary button leads a screen. Make the others secondary or ghost."
+      }
+    ]
+  },
+  "charts": {
+    "maxSeries": 6
+  }
+}

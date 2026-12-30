@@ -1,0 +1,16 @@
+{
+  "motion/react": { "file": "motion-react.js", "needs": [] },
+  "three": { "file": "three.js", "needs": [] },
+  "three/addons/controls/OrbitControls.js": {
+    "file": "three-orbit-controls.js",
+    "needs": ["three"]
+  },
+  "three/addons/environments/RoomEnvironment.js": {
+    "file": "three-room-environment.js",
+    "needs": ["three"]
+  },
+  "three/addons/geometries/RoundedBoxGeometry.js": {
+    "file": "three-rounded-box-geometry.js",
+    "needs": ["three"]
+  }
+}

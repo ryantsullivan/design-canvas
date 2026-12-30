@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "anchor": {
+    "artboard": "inbox",
+    "at": { "x": 640, "y": 40 }
+  },
+  "status": "open",
+  "comments": [
+    {
+      "id": "c-1",
+      "author": { "kind": "person", "name": "Sam Ito" },
+      "body": "I would look for the filters on this side.",
+      "createdAt": "2026-12-22T11:02:00.000Z",
+      "via": "copy"
+    }
+  ]
+}

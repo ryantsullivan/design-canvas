@@ -1,0 +1,5605 @@
+/* The design canvas's own layout on top of @canvas/design. Classes start with `dz-`. */
+
+/* What is selected or pointed at in the content. The content may be light or dark in either theme, so
+   it is not the accent: this one blue shows on both. */
+:root {
+  --dz-mark: var(--selection-mark, #3478d4);
+}
+
+/* The page fills the window: the canvas pans on its own, and the panels scroll. */
+.dc-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.dz-top,
+.dz-bottom {
+  flex: none;
+  position: relative;
+  z-index: 20;
+}
+
+.dz-top {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dz-bottom {
+  border-top: 1px solid var(--color-border);
+}
+
+.dz-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.dz-body[data-layers] {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.dz-body[data-properties] {
+  grid-template-columns: minmax(0, 1fr) 264px;
+}
+
+.dz-body[data-layers][data-properties] {
+  grid-template-columns: 240px minmax(0, 1fr) 264px;
+}
+
+/* The card of a first draft is over the tools, in the middle of the canvas and not of the window. */
+.dc-shell:has(.dz-body[data-layers]) .dc-first-version {
+  left: calc(50% + 120px);
+}
+
+.dc-shell:has(.dz-body[data-properties]) .dc-first-version {
+  left: calc(50% - 132px);
+}
+
+.dc-shell:has(.dz-body[data-layers][data-properties]) .dc-first-version {
+  left: calc(50% - 12px);
+}
+
+/* Beside a panel that lies over the canvas there is less room, as `--dz-center` says for the tools. */
+.dc-shell:has(.dz-side[data-over]) .dc-first-version {
+  --over: max(0px, min(300px, 100vw - 232px));
+  left: calc(50% - var(--over) / 2);
+  width: min(28rem, calc(100vw - var(--over) - 2 * var(--space-3)));
+}
+
+.dc-shell:has(.dz-side[data-over]:first-child) .dc-first-version {
+  left: calc(50% + var(--over) / 2);
+}
+
+.dc-shell:has(.dz-body[data-layers] > .dz-side[data-over]) .dc-first-version {
+  left: calc(50% + 120px - var(--over) / 2);
+  width: min(28rem, calc(100vw - 240px - var(--over) - 2 * var(--space-3)));
+}
+
+/* A panel's place takes no room of its own, unless the panel lies over the canvas. */
+.dz-side {
+  display: contents;
+}
+
+/* The canvas stays put, whichever panels are there. */
+.dz-body {
+  position: relative;
+}
+
+.dz-side[data-over] {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: min(300px, 100% - 48px);
+  box-shadow: var(--shadow-lg);
+  animation: dc-panel-in var(--duration-base) var(--easing-standard);
+}
+
+.dz-side[data-over]:first-child {
+  right: auto;
+  left: 0;
+  animation: dc-fade-in var(--duration-base) var(--easing-standard);
+}
+
+/* It gets the keyboard as it opens, and what is in it shows where that goes next. */
+.dz-side[data-over] > [tabindex='-1']:focus-visible,
+.dz-threads:focus-visible {
+  outline: none;
+}
+
+.dz-side-close {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: var(--space-2);
+}
+
+.dz-side[data-over][data-closes] .dz-layers-head,
+.dz-side[data-over][data-closes] .dz-properties > h2,
+.dz-side[data-over][data-closes] .dz-kit-head {
+  padding-right: 44px;
+}
+
+/* The top bar. The title takes the room that is left, and `useFolds` says what goes to make some. */
+
+.dz-top .dc-topbar > :first-child:not(.dc-topbar-actions),
+.dz-top .dc-breadcrumb {
+  min-width: 0;
+}
+
+.dz-top .dc-topbar-actions {
+  flex: none;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.dz-top .dc-breadcrumb-home,
+.dz-top .dc-connection {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dz-top .dc-connection {
+  /* "Saving" is wider than "Saved", and nothing moves or folds between the two. */
+  min-width: 58px;
+  margin-left: var(--space-2);
+}
+
+.dz-views,
+.dz-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dc-topbar:not([data-fold~='views']) .dz-top-more,
+.dc-topbar[data-fold~='words'] .dz-word,
+.dc-topbar[data-fold~='views'] .dz-views,
+.dc-topbar[data-fold~='home'] .dz-home-word,
+.dc-topbar:not([data-fold~='home']) .dz-home-short,
+.dc-topbar[data-fold~='share'] .dz-split {
+  display: none;
+}
+
+.dc-topbar[data-fold~='saved'] .dc-connection {
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  margin-left: 0;
+}
+
+.dc-topbar[data-fold~='saved'] .dz-saved-word {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.dz-worded {
+  gap: 6px;
+  width: auto;
+  padding: 0 var(--space-2);
+  font-size: var(--size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dz-top .dc-icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dz-top .dc-icon-button[data-state='open'][aria-haspopup] {
+  background: var(--color-surface-active);
+  color: var(--color-text);
+}
+
+.dc-claude-mode > svg {
+  color: var(--color-claude);
+}
+
+/* A tick has a column of its own, so the names line up. */
+.dc-menu-check > span {
+  display: inline-flex;
+}
+
+.dc-menu-icon:has(> .dc-menu-check) {
+  width: auto;
+  gap: var(--space-2);
+}
+
+.dc-menu-icon > .dc-menu-check + svg {
+  margin: 0 1px;
+}
+
+.dz-top-menu {
+  box-sizing: border-box;
+  width: 288px;
+}
+
+.dz-split {
+  display: inline-flex;
+}
+
+.dz-split-more {
+  width: 24px;
+  margin-left: -4px;
+}
+
+@media (width < 600px) {
+  .dz-top .dc-topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+
+  .dz-top .dz-back {
+    overflow: hidden;
+    margin-left: 0;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+
+  .dz-top .dc-breadcrumb {
+    overflow: hidden;
+  }
+
+  /* One below the other, and never most of the screen. */
+  .dc-shell > .dz-explorations {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    max-height: 40%;
+    overflow-y: auto;
+  }
+
+  .dc-shell > .dz-explorations > .dz-explore-save {
+    width: auto;
+    padding-right: 40px;
+  }
+
+  .dc-shell > .dz-explorations > .dc-icon-button:last-child {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-3);
+  }
+}
+
+.dz-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  max-width: 26rem;
+  margin: auto;
+  color: var(--color-text-muted);
+  text-align: center;
+  pointer-events: none;
+}
+
+.dz-empty button {
+  justify-self: center;
+  margin-top: var(--space-2);
+  pointer-events: auto;
+}
+
+/* The way back while nothing is in view. */
+.dz-away {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+}
+
+.dz-away button {
+  pointer-events: auto;
+}
+
+/* What an empty canvas offers to begin with. Only its buttons take a press. */
+.dz-start {
+  position: absolute;
+  inset: 0 0 5rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 46rem;
+  height: fit-content;
+  max-height: calc(100% - 5rem);
+  margin: auto;
+  padding: var(--space-4);
+  overflow-y: auto;
+  color: var(--color-text-muted);
+  font-size: var(--size-md);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+.dz-start h2,
+.dz-start p {
+  margin: 0;
+}
+
+.dz-start h2 {
+  color: var(--color-text);
+  font-size: var(--size-h4);
+  font-weight: 600;
+}
+
+.dz-start button,
+.dz-start textarea,
+.dz-start li {
+  pointer-events: auto;
+}
+
+.dz-start-files {
+  top: auto;
+  max-width: 34rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+}
+
+/* The card that says how the request stands is at the foot. */
+.dz-asked.dz-start-files {
+  top: var(--space-4);
+  bottom: auto;
+}
+
+.dz-asked blockquote {
+  display: -webkit-box;
+  max-width: 34rem;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* What an empty canvas is for, in the person's words. */
+.dz-brief {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: min(34rem, 100%);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  text-align: start;
+  text-wrap: wrap;
+}
+
+.dz-start-files .dz-brief {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.dz-brief textarea {
+  field-sizing: content;
+  box-sizing: border-box;
+  width: 100%;
+  /* As high with one word as with the example. */
+  min-height: calc(2lh + 2 * var(--space-1));
+  max-height: 10rem;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  resize: none;
+}
+
+.dz-brief textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dz-brief textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.dz-brief > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dz-brief ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-height: 6rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dz-brief li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding-inline-start: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-size: var(--size-sm);
+}
+
+.dz-brief li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-brief [role='alert'] {
+  color: var(--color-danger);
+  font-size: var(--size-sm);
+}
+
+/* In a low window, as at 200% zoom, it is smaller, so that all of it shows. */
+@media (height < 640px) {
+  .dz-start {
+    inset: 0 0 4rem;
+    gap: var(--space-2);
+    max-height: calc(100% - 4rem);
+    padding: var(--space-2) 44px;
+    font-size: var(--size-sm);
+  }
+
+  .dz-start h2 {
+    font-size: var(--size-md);
+  }
+
+  .dz-brief {
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+
+  .dz-brief textarea {
+    min-height: 2lh;
+    padding: 0 var(--space-1);
+  }
+
+  .dz-start-choices .dz-start-with {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .dz-start-choices .dz-start-look {
+    height: 3rem;
+    margin-bottom: var(--space-1);
+  }
+
+  .dz-start-look > * {
+    zoom: 0.67;
+  }
+}
+
+.dz-start-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.dz-start-choices {
+  display: flex;
+  align-self: stretch;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.dz-start-with {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 5.5rem;
+  align-items: center;
+  max-width: 8rem;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+  transition: border-color var(--duration-fast) var(--easing-standard);
+}
+
+.dz-start-with:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.dz-start-with:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dz-start-look {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 4.5rem;
+  margin-bottom: var(--space-2);
+}
+
+.dz-start-look svg {
+  display: block;
+  width: 6rem;
+  max-width: 100%;
+  height: 4.5rem;
+}
+
+.dz-start-screen {
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 3px;
+  background: var(--color-surface);
+}
+
+.dz-start-name {
+  font-weight: 600;
+}
+
+.dz-start-detail {
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-quiet {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+/* The canvas */
+
+.dz-middle {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  /* What a panel over the canvas takes of its width, and on which side, for what stays beside it. As in
+     `besidePanel` in Side.tsx. */
+  --dz-left: 0px;
+  --dz-right: 0px;
+  --dz-center: calc(50% + (var(--dz-left) - var(--dz-right)) / 2);
+  --dz-free: calc(100% - var(--dz-left) - var(--dz-right));
+}
+
+.dz-body:has(> .dz-side[data-over]) > .dz-middle {
+  --dz-right: max(0px, min(300px, 100% - 232px));
+}
+
+.dz-body:has(> .dz-side[data-over]:first-child) > .dz-middle {
+  --dz-left: max(0px, min(300px, 100% - 232px));
+  --dz-right: 0px;
+}
+
+.dz-stage {
+  position: absolute;
+  inset: 0;
+  /* Not `hidden`: the browser would scroll it to what takes the keyboard in an artboard. */
+  overflow: clip;
+  background: var(--color-surface-sunken);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Over what lies on the canvas, which can fill all of it. */
+.dz-stage:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+.dz-stage[data-space] {
+  cursor: grab;
+}
+
+.dz-stage[data-press='pan'] {
+  cursor: grabbing;
+}
+
+.dz-stage[data-press='move'],
+.dz-stage[data-press='reorder'],
+.dz-stage[data-press='artboards'] {
+  cursor: default;
+}
+
+.dz-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.dz-artboard {
+  position: absolute;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.dz-frame {
+  display: block;
+  border: 0;
+  /* The canvas has the pointer; an artboard gets it while it is typed in or tried out. */
+  pointer-events: none;
+}
+
+.dz-artboard[data-live] .dz-frame {
+  pointer-events: auto;
+}
+
+/* Over all but the words that are typed. */
+.dz-around {
+  position: absolute;
+  inset: 0;
+}
+
+.dz-note {
+  position: absolute;
+  overflow: hidden;
+  padding: var(--space-3);
+  cursor: default;
+  background: var(--color-comment);
+  color: #1f1e1c;
+  font-size: var(--size-md);
+  white-space: pre-wrap;
+}
+
+.dz-note:focus {
+  outline: 2px solid var(--dz-mark);
+}
+
+.dz-note textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.dz-note textarea::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.dz-note-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+}
+
+.dz-note:focus .dz-note-corner,
+.dz-note:hover .dz-note-corner {
+  background: linear-gradient(135deg, transparent 50%, rgb(31 30 28 / 40%) 50%);
+}
+
+/* The dock */
+
+.dz-dock {
+  position: absolute;
+  bottom: var(--space-4);
+  left: var(--dz-center);
+  z-index: 6;
+  transform: translateX(-50%);
+}
+
+.dz-dock .dc-bubble-bar {
+  padding: var(--space-1);
+  box-shadow: var(--shadow-lg);
+}
+
+.dz-dock .dc-bubble-button {
+  min-width: 36px;
+  height: 36px;
+}
+
+.dz-dock-tool {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dz-dock .dz-dock-more {
+  min-width: 24px;
+  margin-left: -4px;
+}
+
+.dz-stage[data-copies] * {
+  cursor: copy;
+}
+
+/* A board sets its own cursors. */
+.dz-stage:not(.dz-board)[data-tool],
+.dz-stage:not(.dz-board)[data-tool] * {
+  cursor: crosshair;
+}
+
+.dz-stage:not(.dz-board)[data-tool='hand'],
+.dz-stage:not(.dz-board)[data-tool='hand'] * {
+  cursor: grab;
+}
+
+.dz-stage:not(.dz-board)[data-tool='hand'][data-press='pan'] * {
+  cursor: grabbing;
+}
+
+.dz-stage:not(.dz-board)[data-tool='text'],
+.dz-stage:not(.dz-board)[data-tool='text'] * {
+  cursor: text;
+}
+
+.dz-stage:not(.dz-board)[data-tool='note'],
+.dz-stage:not(.dz-board)[data-tool='note'] * {
+  cursor: copy;
+}
+
+.dz-sketch {
+  position: absolute;
+  border: 1px solid var(--dz-mark);
+  background: color-mix(in srgb, var(--dz-mark) 12%, transparent);
+}
+
+.dz-sketch[data-tool='ellipse'] {
+  border-radius: 50%;
+}
+
+.dz-sketch-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--dz-mark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* What the design is drawn from. Cards are under the artboards, wherever they are in the page. */
+.dz-references {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.dz-reference {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  align-content: center;
+  overflow: hidden;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+  text-align: left;
+  transform-origin: 0 0;
+  cursor: default;
+}
+
+.dz-reference svg {
+  grid-row: span 2;
+  color: var(--color-text-muted);
+}
+
+.dz-reference[data-kind='picture'] {
+  display: block;
+  padding: 0;
+}
+
+.dz-reference img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dz-reference[data-on],
+.dz-reference:focus-visible {
+  outline: 2px solid var(--dz-mark);
+  outline-offset: 0;
+}
+
+.dz-reference-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dz-reference-kind {
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-reference-does {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dz-takens {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dz-taken {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.dz-taken:hover {
+  background: var(--color-surface-active);
+}
+
+/* Files over the canvas */
+
+.dz-dropping {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  outline: 2px solid var(--dz-mark);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+.dz-dropping > div {
+  position: absolute;
+  outline-width: 2px;
+}
+
+.dz-dropping > p {
+  position: absolute;
+  top: var(--space-4);
+  left: 50%;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-size: var(--size-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.dz-columns {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+
+.dz-columns span {
+  background: color-mix(in srgb, var(--dz-mark) 12%, transparent);
+}
+
+.dz-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 24px;
+  margin-top: -26px;
+  font-size: var(--size-xs);
+  white-space: nowrap;
+  /* The name comes first. What does not fit beside it goes to a next line, which is cut off. */
+  flex-wrap: wrap;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  container-type: inline-size;
+}
+
+/* Where the canvas is so small that the names would lie on other artboards, they show on a pick. */
+.dz-label[data-crowded]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Close under another artboard, a name is as small as the room above its own. */
+.dz-label[data-tight] {
+  height: var(--dz-row);
+  margin-top: calc(-1 * var(--dz-row));
+  font-size: min(var(--size-xs), calc(var(--dz-row) - 3px));
+  overflow-clip-margin: 0px;
+}
+
+.dz-label[data-tight] :is(.dz-label-name, .dz-findings, .dz-variant) {
+  height: var(--dz-row);
+  font-size: inherit;
+  line-height: 1;
+}
+
+/* All around the name nothing is left for it. */
+.dz-label[data-tight] .dz-label-name:focus-visible {
+  outline-offset: -2px;
+}
+
+.dz-label[data-tight] .dz-label-play {
+  display: none;
+}
+
+/* A new name can be longer than the artboard is wide, and then lies over what is beside it. */
+.dz-label:has(.dz-rename) {
+  z-index: 6;
+  overflow: visible;
+}
+
+/* What is wrong with the code always has its sign beside the name. */
+.dz-label[data-broken] {
+  flex-wrap: nowrap;
+}
+
+.dz-label[data-broken] .dz-label-name {
+  flex-shrink: 1;
+}
+
+/* The words have a line of their own when they do not fit beside the sign, and that line is cut off. */
+.dz-label > .dz-problem-at,
+.dz-label > .dz-problem {
+  flex: 1 1 0;
+  min-width: 24px;
+  max-width: max-content;
+}
+
+.dz-label .dz-problem {
+  flex-wrap: wrap;
+  overflow: hidden;
+  max-width: 100%;
+  height: 24px;
+  line-height: 24px;
+}
+
+/* What the check found stays beside the name, as a dot where there is little room. */
+.dz-label:has(.dz-findings) .dz-label-name {
+  max-width: calc(100% - 52px);
+}
+
+.dz-label-name {
+  flex: none;
+  overflow: hidden;
+  min-width: 24px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.dz-label-name:hover {
+  color: var(--color-text);
+}
+
+.dz-label-name[data-on] {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.dz-label-name:focus-visible {
+  outline-offset: 0;
+}
+
+/* The number of a variant, which people say to Claude. */
+.dz-variant {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-active);
+  color: var(--color-text);
+  font-size: var(--size-xs);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-mixes {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--size-sm);
+}
+
+/* What is picked shows where the person is; the ring is for the keyboard on the artboard itself. */
+.dz-label-name[data-inside]:focus-visible,
+.dz-stage[data-pointer] .dz-label-name:focus-visible,
+.dz-stage[data-pointer]:focus-visible::after {
+  outline: none;
+}
+
+.dz-findings {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
+  color: var(--color-warning);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.dz-findings:hover,
+.dz-findings[data-state='open'] {
+  background: color-mix(in srgb, var(--color-warning) 22%, var(--color-surface));
+}
+
+.dz-findings[data-quiet],
+.dz-findings[data-quiet][data-state='open'] {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.dz-findings[data-wrong] {
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+  color: var(--color-danger);
+}
+
+.dz-findings[data-wrong]:hover,
+.dz-findings[data-wrong][data-state='open'] {
+  background: color-mix(in srgb, var(--color-danger) 20%, var(--color-surface));
+}
+
+@container (max-width: 120px) {
+  .dz-label:has(.dz-findings) .dz-label-name {
+    max-width: calc(100% - 17px);
+  }
+
+  .dz-label .dz-findings {
+    justify-content: center;
+    width: 16px;
+    margin-left: calc(-1 * var(--space-2));
+    padding: 0;
+    background: none;
+  }
+
+  .dz-label .dz-findings > * {
+    display: none;
+  }
+
+  .dz-label .dz-findings::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: currentcolor;
+    content: '';
+  }
+}
+
+/* With less room than that, the name is worth more than the dot. */
+@container (max-width: 96px) {
+  .dz-label .dz-findings:not([data-state='open']) {
+    display: none;
+  }
+
+  .dz-label:has(.dz-findings) .dz-label-name {
+    max-width: 100%;
+  }
+}
+
+/* The state at the end of a name is what tells it from the names beside it. */
+.dz-label-both {
+  display: inline-flex;
+  vertical-align: top;
+  max-width: 100%;
+  white-space: pre;
+}
+
+.dz-label-both > span {
+  /* Only its end is cut off, not what hangs below the line. */
+  overflow: clip visible;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.dz-label-both > :first-child {
+  flex: 0 1 auto;
+}
+
+.dz-label-both > :last-child {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+/* A number says more than the number and one letter. */
+@container (max-width: 56px) {
+  .dz-variant ~ .dz-label-words {
+    display: none;
+  }
+}
+
+.dz-findings-list {
+  overflow-y: auto;
+  width: 22rem;
+  max-height: min(24rem, var(--radix-dropdown-menu-content-available-height));
+}
+
+.dz-findings-lacking {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-finding {
+  align-items: flex-start;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+}
+
+.dz-finding > svg {
+  flex: none;
+  margin-top: 6px;
+  color: var(--color-warning);
+}
+
+.dz-finding[data-wrong] > svg {
+  color: var(--color-danger);
+}
+
+.dz-finding .dc-menu-option {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-finding code {
+  font-size: 0.95em;
+}
+
+.dz-rename {
+  width: 12rem;
+  height: 22px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--dz-mark);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font: inherit;
+  user-select: text;
+}
+
+.dz-layer-said .dz-rename {
+  flex: 1;
+  width: 9rem;
+  max-width: 100%;
+  margin-block: 3px;
+}
+
+.dz-problem-at {
+  display: flex;
+}
+
+.dz-problem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--color-danger);
+}
+
+.dz-problem > span {
+  overflow: hidden;
+  max-width: 24rem;
+  text-overflow: ellipsis;
+}
+
+button.dz-problem {
+  height: 24px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.dz-problem:hover,
+button.dz-problem[data-state='open'] {
+  background: var(--color-surface-hover);
+}
+
+/* On an artboard that has nothing to show. Only the card itself takes a press. */
+.dz-broken-place {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dz-label .dz-problem > svg {
+  height: 24px;
+}
+
+/* From afar there is only room to say that something is wrong. */
+.dz-broken-far {
+  align-content: center;
+  gap: var(--space-1);
+  color: var(--color-danger);
+  font-size: var(--size-xs);
+}
+
+.dz-broken {
+  box-sizing: border-box;
+  width: 300px;
+  max-width: 100%;
+  padding: var(--space-4);
+  color: var(--color-text);
+  font-size: var(--size-sm);
+  line-height: 1.5;
+}
+
+.dz-broken-place > .dz-broken {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  pointer-events: auto;
+}
+
+.dz-broken p {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.dz-broken-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.dz-broken-exact {
+  overflow: auto;
+  max-height: 8rem;
+  margin: var(--space-1) 0 0;
+  padding: 0 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+/* What is drawn over the artboards, in screen pixels, so lines stay one pixel at every zoom. */
+
+.dz-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dz-overlay > * {
+  position: absolute;
+}
+
+.dz-picked {
+  outline: 1.5px solid var(--dz-mark);
+}
+
+/* It stays where it is, so it has no handles and a mark of its own. */
+.dz-picked[data-locked] {
+  outline-style: dashed;
+  outline-offset: 3px;
+}
+
+.dz-hovered {
+  outline: 1px solid var(--dz-mark);
+  opacity: 0.7;
+}
+
+/* Close around it, off the words that stand right beside it. */
+.dz-claude {
+  outline: 2px solid var(--color-claude);
+  outline-offset: 0;
+  animation: dz-breathe 2.4s ease-in-out infinite;
+}
+
+/* A name tag hanging from the corner, as another person's pointer has. */
+.dz-claude-name {
+  position: absolute;
+  padding: 1px var(--space-2);
+  border-radius: 3px var(--radius-md) var(--radius-md);
+  background: var(--color-claude);
+  color: var(--color-claude-text);
+  font-size: var(--size-xs);
+  font-weight: 600;
+}
+
+.dz-claude-name[data-moved] {
+  border-radius: var(--radius-md);
+}
+
+/* Claude is on the left of the status bar, and the counts on the right. */
+.dz-status-start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-right: auto;
+}
+
+.dz-at-work {
+  display: flex;
+  min-width: 0;
+  height: 24px;
+  margin-right: auto;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dz-at-work:hover {
+  background: var(--color-surface-hover);
+}
+
+@keyframes dz-breathe {
+  50% {
+    outline-color: color-mix(in srgb, var(--color-claude) 45%, transparent);
+  }
+}
+
+/* What a suggestion changes. */
+.dz-change {
+  outline: 1.5px dashed var(--color-claude);
+  outline-offset: 0;
+}
+
+/* One that a person made has the color of what is selected, since clay is Claude's. */
+.dz-change[data-author='person'] {
+  outline-color: var(--dz-mark);
+}
+
+.dz-change[data-change='added'] {
+  outline-color: var(--color-insert);
+}
+
+.dz-change[data-change='removed'] {
+  outline-color: var(--color-delete);
+}
+
+/* Comments: the pins, the card of the open thread and the list of them all. */
+.dz-comments {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.dz-comments > * {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.dz-stage[data-aiming],
+.dz-stage[data-aiming] * {
+  cursor: crosshair;
+}
+
+.dz-comments > .dz-commented {
+  outline: 2px solid var(--color-comment-active);
+  outline-offset: 0;
+  pointer-events: none;
+}
+
+/* The tail is at the bottom left, on the point the comment is about. */
+.dz-pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -30px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 15px 15px 15px 3px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  box-shadow: var(--shadow-md);
+}
+
+.dz-pin:is(:hover, [data-active], [data-draft]) {
+  z-index: 5;
+  border-color: var(--color-comment-active);
+}
+
+.dz-pin:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dz-pin[data-draft] {
+  pointer-events: none;
+}
+
+/* Words of your own that are not sent. */
+.dz-pin[data-kept] {
+  border-style: dashed;
+  border-color: var(--color-comment-active);
+}
+
+.dz-pin[data-unread]::after {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--color-surface-raised);
+  border-radius: var(--radius-full);
+  background: var(--color-claude);
+  content: '';
+}
+
+.dz-comments > .dz-thread {
+  z-index: 7;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  outline: none;
+  overscroll-behavior: contain;
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+}
+
+.dz-thread:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+/* The field that is typed in has the one ring. The clay edge says that Claude is in it. */
+.dz-thread .dc-thread {
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.dz-thread .dc-thread[data-claude] {
+  border-left-color: var(--color-claude);
+}
+
+.dz-thread .dc-comment-body {
+  white-space: pre-wrap;
+}
+
+.dz-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  margin-bottom: var(--space-2);
+}
+
+.dz-thread-name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-thread-waits {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.dz-thread-waits:empty {
+  display: none;
+}
+
+.dz-thread-gone {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-thread-ask {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.dz-thread-ask p {
+  width: 100%;
+  margin: 0;
+}
+
+/* The tick box stands at the foot of the field, where the shared one shows its key. */
+.dc-thread-comments + .dz-write {
+  margin-top: var(--space-3);
+}
+
+.dz-to-claude {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-to-claude input:checked {
+  border-color: var(--color-claude);
+  background: var(--color-claude);
+}
+
+.dz-comments > .dz-threads {
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 6;
+  box-sizing: border-box;
+  max-height: calc(100% - 2 * var(--space-2));
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
+}
+
+/* Over the canvas it is a card, which its heading goes across, to stay while the rest goes under it. */
+.dz-comments > .dz-threads > .dz-kit-head {
+  top: calc(-1 * var(--space-2));
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  background: inherit;
+}
+
+.dz-threads > .dc-mode-switch {
+  justify-self: start;
+  width: max-content;
+  margin: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+.dz-properties.dz-threads > ul {
+  padding: 0 var(--space-1);
+}
+
+.dz-threads ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dz-threads .dz-quiet {
+  padding: var(--space-2);
+}
+
+.dz-thread-item {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+  text-align: left;
+}
+
+.dz-thread-item:is(:hover, [aria-current]) {
+  background: var(--color-surface-hover);
+}
+
+.dz-thread-item[data-unread] .dz-thread-words {
+  font-weight: 600;
+}
+
+.dz-thread-what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dz-thread-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dz-thread-where {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An artboard as suggested, over the one there is. */
+.dz-suggested-artboard {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  visibility: hidden;
+}
+
+.dz-suggested-artboard[data-on] {
+  visibility: visible;
+}
+
+.dz-going {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-surface-sunken) 80%, transparent);
+}
+
+/* The cards and the review bar lie over the canvas, which has the pointer everywhere else. */
+.dz-suggestions {
+  position: absolute;
+  inset: 0;
+  /* Over the pins of comments. */
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dz-suggestions > * {
+  pointer-events: auto;
+}
+
+/* What is dragged can go where a card is. */
+.dz-stage:is(
+    [data-press='move'],
+    [data-press='reorder'],
+    [data-press='resize'],
+    [data-press='artboards'],
+    [data-press='artboard-size']
+  )
+  ~ .dz-suggestions
+  > * {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dz-suggestions .dz-label-name {
+  color: var(--color-claude);
+}
+
+.dz-suggestions .dz-label-name[data-author='person'] {
+  color: var(--color-accent);
+}
+
+.dz-suggestion-at {
+  position: absolute;
+  /* Over the marks of the others. */
+  z-index: 1;
+}
+
+.dz-suggestion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+}
+
+.dz-suggestion[data-active] {
+  border-color: var(--color-border-strong);
+}
+
+.dz-suggestion[data-author='claude'][data-active] {
+  border-color: color-mix(in srgb, var(--color-claude) 55%, var(--color-border));
+}
+
+.dz-suggestion p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-suggestion-reason {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dz-suggestion-reason .dc-suggestion-dot {
+  flex: none;
+  margin-top: 5px;
+}
+
+.dz-suggestion-reason small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.dz-suggestion-reason b {
+  font-weight: 600;
+}
+
+.dz-suggestion[data-author='claude'] :is(b, .dc-suggestion-dot) {
+  color: var(--color-claude);
+}
+
+.dz-suggestion[data-author='claude'] .dc-suggestion-dot {
+  background: var(--color-claude);
+}
+
+.dz-suggestion-aside {
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.dz-suggestion-blocked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-warning);
+}
+
+.dz-suggestion-blocked p {
+  flex: 1;
+}
+
+.dz-suggestion-blocked button {
+  flex: none;
+}
+
+.dz-suggestion-blocked button:not(:disabled) {
+  color: var(--color-claude);
+}
+
+.dz-suggestion-changes {
+  display: grid;
+  overflow-y: auto;
+  max-height: 168px;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 0;
+  list-style: none;
+}
+
+.dz-suggestion-changes li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.dz-suggestion-changes li:is(:hover, :focus-within) {
+  background: var(--color-surface-sunken);
+}
+
+.dz-suggestion-changes li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-suggestion-changes small {
+  margin-left: var(--space-2);
+  color: var(--color-warning);
+  font-size: var(--size-xs);
+  white-space: nowrap;
+}
+
+.dz-suggestion-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+/* What it does is never cut: it takes a line of its own where it does not fit beside the others. */
+.dz-suggestion-says {
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-suggestion-answers {
+  display: flex;
+  flex: none;
+  gap: inherit;
+  margin-left: auto;
+}
+
+.dz-suggestion-says[data-all] {
+  text-align: end;
+}
+
+/* Accept and Reject are words where the card has room for them, and a tick and a cross where not. */
+.dz-suggestion {
+  container-type: inline-size;
+}
+
+.dz-suggestion-answers > .dc-icon-button > span {
+  display: none;
+}
+
+@container (width >= 300px) {
+  .dz-suggestion-answers > .dc-icon-button {
+    width: auto;
+    padding: 0 var(--space-2);
+    font-size: var(--size-sm);
+    font-weight: 500;
+  }
+
+  .dz-suggestion-answers > .dc-icon-button:not(:hover) {
+    color: var(--color-text);
+  }
+
+  .dz-suggestion-answers > .dc-suggestion-accept {
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  }
+
+  .dz-suggestion-answers > .dc-icon-button > svg {
+    display: none;
+  }
+
+  .dz-suggestion-answers > .dc-icon-button > span {
+    display: inline;
+  }
+
+  /* The buttons say it themselves. */
+  .dz-suggestion-says[data-all] {
+    display: none;
+  }
+}
+
+.dz-suggestion-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-claude);
+  color: var(--color-claude-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.dz-suggestion-mark[data-author='person'] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.dz-suggestions .dc-review-bar {
+  position: absolute;
+  bottom: 72px;
+  left: var(--dz-center);
+  max-width: calc(var(--dz-free) - 2 * var(--space-2));
+}
+
+/* In a narrow window it stays one short row. How many there are is on its buttons too. */
+.dz-suggestions[data-tight] .dc-review-bar {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  width: max-content;
+  margin: 0;
+  padding-left: var(--space-1);
+  transform: translateX(-50%);
+}
+
+.dz-suggestions[data-tight] .dc-review-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 720px) and (max-height: 360px) {
+  .dz-suggestions .dc-review-bar {
+    position: absolute;
+    width: max-content;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+
+  /* So low a window has room for one bar: the tools make way for what is done with the selection. */
+  .dz-body:has(.dz-floating) .dz-dock {
+    display: none;
+  }
+}
+
+/* On a board that low, the bar has only the way to the suggestions, whose cards have the buttons. */
+.dz-on-board .dz-suggestions[data-short] .dc-review-bar {
+  top: var(--space-2);
+  right: var(--space-2);
+  bottom: auto;
+  left: auto;
+  padding: 0;
+  transform: none;
+}
+
+body:has(.dz-find) .dz-suggestions[data-short] .dc-review-bar {
+  display: none;
+}
+
+.dz-suggestions[data-short] .dc-review-nav {
+  padding: 0;
+  border: 0;
+}
+
+.dz-suggestions[data-short] .dc-review-nav ~ * {
+  display: none;
+}
+
+@media (max-width: 720px) and (max-height: 360px) {
+  .dz-body:has(.dz-aiming) .dz-dock {
+    display: none;
+  }
+
+  .dz-middle .dz-aiming {
+    bottom: var(--space-2);
+    width: max-content;
+    max-width: calc(100% - 2 * var(--space-2));
+    box-sizing: border-box;
+  }
+
+  .dz-away {
+    place-content: start center;
+    padding-top: var(--space-3);
+  }
+}
+
+/* All bars make way for the suggestion that the person is at, so that its change can be seen over its card. */
+.dz-body:has(.dz-suggestions[data-low]) :is(.dz-dock, .dz-floating) {
+  display: none;
+}
+
+.dz-suggestions[data-low] .dz-suggestion-changes {
+  max-height: 56px;
+}
+
+/* The cards of suggestions are at the bottom, and what it says may be about one of them. */
+.dz-suggestions ~ .dz-notes {
+  top: var(--space-3);
+  bottom: auto;
+}
+
+/* That the canvas has stopped is said there too, and the bar to find words with is there. They stand one under
+   the other. */
+body:has(.dz-find) .dz-suggestions ~ .dz-notes,
+body:has(.dc-connection-banner) .dz-suggestions ~ .dz-notes {
+  top: 60px;
+}
+
+body:has(.dc-connection-banner):has(.dz-find) .dz-suggestions ~ .dz-notes {
+  top: 104px;
+}
+
+.dz-layers li > .dz-suggested {
+  color: var(--color-claude);
+}
+
+.dz-layers li > .dz-suggested[data-author='person'] {
+  color: var(--color-accent);
+}
+
+.dz-marquee {
+  border: 1px solid var(--dz-mark);
+  background: color-mix(in srgb, var(--dz-mark) 10%, transparent);
+}
+
+.dz-mishap {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  height: 100vh;
+}
+
+/* A long menu, such as every colour of the kit, scrolls inside the window. */
+.dc-menu {
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+
+/* The menu of a right click has groups that may be empty, and then no line around them. */
+.dz-context > .dc-menu-separator:first-child,
+.dz-context > .dc-menu-separator:last-child,
+.dz-context > .dc-menu-separator:has(+ .dc-menu-separator) {
+  display: none;
+}
+
+.dz-ask,
+.dz-unsaved .dz-unsaved-ways .dz-ask {
+  color: var(--color-claude);
+}
+
+.dz-context-at {
+  position: fixed;
+  /* The menu is placed as soon as this has moved. With reduced motion everything has a transition of an
+     instant, which would leave it in the corner. */
+  transition: none;
+  pointer-events: none;
+}
+
+/* In a menu that is higher than the window the other choices go under it, so it shows that there are more. */
+.dc-menu:has(.dz-by-hand) {
+  scroll-padding-bottom: 40px;
+}
+
+.dc-menu-item:has(.dz-by-hand) {
+  position: sticky;
+  bottom: 0;
+  box-shadow:
+    0 -1px 0 var(--color-border),
+    0 var(--space-1) 0 var(--color-surface-raised);
+}
+
+.dc-menu-item:has(.dz-by-hand):not([data-highlighted]) {
+  border-radius: 0;
+  background: var(--color-surface-raised);
+}
+
+/* Where the artboard ends, while it shows what is below that. */
+.dz-edge {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed var(--dz-mark);
+  pointer-events: none;
+}
+
+.dz-into {
+  outline: 1.5px dashed var(--dz-mark);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.dz-carried {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--dz-mark) 16%, transparent);
+}
+
+.dz-drop {
+  outline: 1.5px solid var(--dz-mark);
+  border-radius: 1px;
+}
+
+.dz-handle {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border: 1.5px solid var(--dz-mark);
+  border-radius: 2px;
+  background: #fff;
+  pointer-events: auto;
+}
+
+/* Easier to catch than it looks. */
+.dz-handle::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+
+.dz-handle[data-handle='nw'],
+.dz-handle[data-handle='se'] {
+  cursor: nwse-resize;
+}
+
+.dz-handle[data-handle='ne'],
+.dz-handle[data-handle='sw'] {
+  cursor: nesw-resize;
+}
+
+.dz-handle[data-handle='n'],
+.dz-handle[data-handle='s'] {
+  cursor: ns-resize;
+}
+
+.dz-handle[data-handle='e'],
+.dz-handle[data-handle='w'] {
+  cursor: ew-resize;
+}
+
+.dz-handle[data-handle='end'] {
+  border-radius: 50%;
+  cursor: move;
+}
+
+.dz-guide {
+  color: var(--color-danger);
+}
+
+.dz-guide[data-axis='x'][data-kind='line'],
+.dz-guide[data-axis='y'][data-kind='gap'] {
+  border-left: 1px solid currentcolor;
+}
+
+.dz-guide[data-axis='y'][data-kind='line'],
+.dz-guide[data-axis='x'][data-kind='gap'] {
+  border-top: 1px solid currentcolor;
+}
+
+.dz-guide b,
+.dz-said {
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.dz-guide b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.dz-said {
+  transform: translateX(-50%);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.dz-floating {
+  position: absolute;
+  /* Over the cards of suggestions. */
+  z-index: 6;
+  width: max-content;
+}
+
+/* Beside a panel in a narrow window it has as many rows as it needs. */
+.dz-floating .dc-bubble-bar {
+  flex-wrap: wrap;
+}
+
+.dz-floating .dc-bubble-button svg + * {
+  margin-left: var(--space-1);
+}
+
+/* States */
+
+.dz-section > .dz-link {
+  justify-self: start;
+}
+
+.dz-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.dz-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-xs);
+  cursor: pointer;
+}
+
+.dz-state:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.dz-state[aria-pressed='true'] {
+  border-color: var(--color-accent);
+}
+
+.dz-state[data-missing] {
+  border-style: dashed;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.dz-playbar .dz-playbar-select {
+  width: min(10rem, 28vw);
+}
+
+/* Links */
+
+.dz-links,
+.dz-links > svg,
+.dz-overlay > svg.dz-connector {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dz-connector {
+  fill: none;
+  stroke: var(--dz-mark);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+
+.dz-connector[data-on],
+.dz-connector:hover {
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+.dz-connector[data-waits] path:not(.dz-connector-head) {
+  stroke-dasharray: 6 5;
+}
+
+.dz-connector rect {
+  stroke-width: 1;
+}
+
+.dz-connector circle {
+  fill: var(--dz-mark);
+  stroke: none;
+}
+
+.dz-connector .dz-connector-hit {
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.dz-link-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--dz-mark);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.dz-link-label:is(:hover, :focus-visible, [data-on]) {
+  z-index: 1;
+}
+
+/* With no room for its words it is an icon, until somebody is at it. */
+.dz-link-label[data-small]:not(:hover, :focus-visible, [data-on]) {
+  padding: 0;
+}
+
+.dz-link-label[data-small]:not(:hover, :focus-visible, [data-on]) span {
+  display: none;
+}
+
+.dz-link-label[data-on] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.dz-port,
+.dz-link-end {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-surface-raised);
+  border-radius: 50%;
+  background: var(--dz-mark);
+  box-shadow: var(--shadow-md);
+  cursor: crosshair;
+  pointer-events: auto;
+  touch-action: none;
+  transform: translate(-50%, -50%);
+}
+/* A press just beside the dot means it too. */
+.dz-link-end::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+
+/* The end of a short link stays in reach beside its words. */
+.dz-link-end {
+  z-index: 2;
+}
+
+.dz-target {
+  outline: 3px solid var(--dz-mark);
+}
+
+.dz-link-fields {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dz-link-buttons {
+  display: flex;
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+
+/* Playing */
+
+.dz-label-play {
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  opacity: 0;
+  cursor: default;
+}
+
+.dz-label-play[data-on],
+.dz-label:hover .dz-label-play {
+  opacity: 1;
+}
+
+.dz-label-play:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dz-label[data-played] {
+  visibility: hidden;
+}
+
+/* Still drawn, so that it is there at once when playing ends. */
+.dz-artboard[data-played] {
+  opacity: 0;
+}
+
+.dz-playing {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 8px 40px rgb(0 0 0 / 0.28);
+}
+
+.dz-screens {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* A screen that waits runs unseen, so it is there at once when it is needed. */
+.dz-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #fff;
+  visibility: hidden;
+}
+
+.dz-screen[data-shows] {
+  visibility: visible;
+}
+
+.dz-screen[data-shows='now'] {
+  z-index: 1;
+}
+
+.dz-screens[data-under] .dz-screen[data-shows='going'] {
+  z-index: 2;
+}
+
+.dz-screen[data-shows='now'] .dz-frame {
+  pointer-events: auto;
+}
+
+.dz-screen-broken {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: var(--space-6);
+  color: #5a5a5a;
+  text-align: center;
+}
+
+.dz-hints {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dz-hints:not([data-stay]) {
+  opacity: 0;
+  animation: dz-hint 1.1s ease-out;
+}
+
+.dz-hints span {
+  position: absolute;
+  border-radius: calc(2 * var(--dz-line));
+  background: color-mix(in srgb, var(--dz-mark) 16%, transparent);
+  box-shadow: inset 0 0 0 var(--dz-line) var(--dz-mark);
+}
+
+@keyframes dz-hint {
+  0%,
+  60% {
+    opacity: 1;
+  }
+}
+
+.dz-playbar {
+  position: absolute;
+  bottom: var(--space-4);
+  left: var(--dz-center, 50%);
+  z-index: 7;
+  width: max-content;
+  max-width: calc(var(--dz-free, 100%) - 2 * var(--space-4));
+  transform: translateX(-50%);
+}
+
+.dz-playbar-name {
+  min-width: 4rem;
+  overflow: hidden;
+  max-width: 16rem;
+  padding: 0 var(--space-2);
+  font-size: var(--size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-playbar-waiting {
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--color-surface-sunken);
+  outline: none;
+}
+
+.dz-cover .dz-playbar {
+  position: relative;
+  bottom: auto;
+  left: auto;
+  flex: none;
+  margin-top: var(--space-2);
+  transform: none;
+}
+
+.dz-present-room {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  min-height: 0;
+}
+
+.dz-device {
+  transform-origin: 0 0;
+}
+
+.dz-device:not([data-device='none']) {
+  border-radius: 20px;
+  background: #1c1c1e;
+  box-shadow: var(--shadow-lg);
+}
+
+.dz-device-screen {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+}
+
+.dz-device[data-device='phone'] {
+  border-radius: 54px;
+}
+
+.dz-device[data-device='phone'] .dz-device-screen {
+  border-radius: 42px;
+}
+
+.dz-device[data-device='tablet'] {
+  border-radius: 34px;
+}
+
+.dz-device[data-device='tablet'] .dz-device-screen {
+  border-radius: 16px;
+}
+
+.dz-device[data-device='desktop'] .dz-device-screen {
+  border-radius: 10px;
+}
+
+.dz-widths {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+  justify-content: safe center;
+  gap: 24px;
+  overflow: auto;
+  min-height: 0;
+  padding: var(--space-4) 24px;
+}
+
+.dz-widths section {
+  flex: none;
+}
+
+.dz-widths h2 {
+  overflow: hidden;
+  margin: 0 0 var(--space-2);
+  font-size: var(--size-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-widths h2 span {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-width {
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.dz-width .dz-frame {
+  pointer-events: auto;
+}
+
+.dz-width > div {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.dz-aiming {
+  position: absolute;
+  /* It only says something, and what is under it can still be pressed. */
+  pointer-events: none;
+  bottom: 72px;
+  left: 50%;
+  z-index: 5;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--size-sm);
+  transform: translateX(-50%);
+}
+
+.dz-no-links {
+  max-width: calc(100% - 2 * var(--space-3));
+  margin: 0;
+  box-sizing: border-box;
+  width: max-content;
+}
+
+.dz-notes {
+  position: absolute;
+  bottom: 72px;
+  left: var(--dz-center);
+  z-index: 6;
+  max-width: calc(var(--dz-free) - 2 * var(--space-2));
+  transform: translateX(-50%);
+}
+
+.dz-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--size-sm);
+}
+
+/* What is said at the top stands one under the other. */
+.dc-connection-banner-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.dc-connection-banner-slot > * {
+  pointer-events: auto;
+}
+
+/* The bar that finds words can be at the same place, in a narrow window or beside a panel. */
+body:has(.dz-find) .dc-connection-banner-slot {
+  top: 108px;
+}
+
+.dc-connection-banner:has(.dz-unsaved) {
+  align-items: start;
+  width: max-content;
+  max-width: min(560px, 100%);
+  border-radius: var(--radius-lg);
+}
+
+.dz-unsaved {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dz-unsaved-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Panels */
+
+.dz-layers,
+.dz-properties {
+  overflow: hidden auto;
+  background: var(--color-canvas);
+  font-size: var(--size-sm);
+  scrollbar-width: thin;
+}
+
+.dz-layers {
+  /* A row that is brought into view is not under the heading. */
+  scroll-padding-top: 44px;
+  border-right: 1px solid var(--color-border);
+}
+
+.dz-properties {
+  border-left: 1px solid var(--color-border);
+}
+
+.dz-layers-head > h2,
+.dz-properties > h2 {
+  overflow: hidden;
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-below {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.dz-layers > .dz-quiet,
+.dz-properties > .dz-quiet {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.dz-layers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* In reach however far the list is scrolled. */
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-right: var(--space-2);
+  background: var(--color-canvas);
+}
+
+.dz-layers ul {
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-4);
+  list-style: none;
+}
+
+.dz-layers li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--space-1) 0 var(--dz-in);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.dz-layers li[data-hovered],
+.dz-layers li:hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-layers li[aria-selected='true'] {
+  background: var(--color-accent-soft);
+}
+
+/* Dragged rows, and where they would go. */
+
+.dz-layers ul[data-dragging] li {
+  cursor: grabbing;
+}
+
+.dz-layers ul[data-dragging] li:not([aria-selected='true']) {
+  background: none;
+}
+
+.dz-layers li[data-moving] {
+  opacity: 0.5;
+}
+
+.dz-layers li[data-drop='inside'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.dz-layers li:is([data-drop='before'], [data-drop='after'], [data-drop='first'])::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px var(--dz-in);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent);
+}
+
+.dz-layers li[data-drop='before']::after {
+  inset: -1px 0 auto var(--dz-in);
+}
+
+.dz-layers li[data-drop='first']::after {
+  left: calc(var(--dz-in) + 12px);
+}
+
+.dz-layers ul[data-dragging='artboards'] li::after {
+  left: 4px;
+}
+
+.dz-layers li[aria-level='1'] {
+  font-weight: 500;
+}
+
+.dz-layers li:focus-visible {
+  outline-offset: -2px;
+}
+
+.dz-layers li > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.dz-layers li > .dz-warn {
+  color: var(--color-danger);
+}
+
+.dz-fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 100%;
+  color: var(--color-text-muted);
+}
+
+.dz-fold svg {
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+.dz-fold[data-open] svg {
+  transform: rotate(90deg);
+}
+
+/* What something is, and that it repeats, stands beside its words where there is room for all of it. Otherwise it goes to a next
+   line, which is cut off. */
+.dz-layer-said {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  overflow: hidden;
+  min-width: 0;
+  height: 28px;
+  line-height: 28px;
+}
+
+.dz-layer-name {
+  overflow: hidden;
+  text-align: left;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.dz-layer-kind {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.dz-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dz-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--size-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dz-link-claude {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dz-link:hover {
+  color: var(--color-text);
+}
+
+/* The name and the number on one line, and the slider under both. */
+.dz-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  /* The ring of the slider stays off the field above it. */
+  gap: 6px var(--space-2);
+}
+
+.dz-slider input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  accent-color: var(--color-accent);
+}
+
+.dz-slider input[type='range']:focus-visible {
+  outline-offset: 1px;
+}
+
+.dz-section h3 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 600;
+}
+
+/* The one tooltip for all that has no other, over everything. */
+.dz-hint {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 16px));
+  margin: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-align {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -4px;
+}
+
+.dz-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.dz-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.dz-number:focus-within {
+  border-color: var(--color-focus);
+  outline: 1px solid var(--color-focus);
+}
+
+.dz-number > span {
+  flex: none;
+  min-width: 12px;
+  color: var(--color-text-muted);
+}
+
+.dz-number input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.dz-number input::placeholder,
+.dz-text::placeholder {
+  color: var(--color-text-faint);
+  opacity: 1;
+}
+
+.dz-day {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.dz-day > input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  padding: 0 28px 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.dz-day > input::placeholder {
+  color: var(--color-text-faint);
+  opacity: 1;
+}
+
+.dz-day[data-wrong] > input {
+  border-color: var(--color-danger);
+}
+
+.dz-day-open {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.dz-day-open:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dz-day-wrong {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--size-sm);
+}
+
+.dc-menu.dz-days {
+  min-width: 0;
+  padding: var(--space-2);
+}
+
+.dz-days-head,
+.dz-days-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dz-days-head > span {
+  font-weight: 600;
+}
+
+.dz-days table {
+  margin: var(--space-1) 0;
+  border-collapse: collapse;
+}
+
+.dz-days th {
+  height: 24px;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 500;
+}
+
+.dz-days td {
+  padding: 1px;
+}
+
+.dz-days td button {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-days td button:hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-days td button[data-outside] {
+  color: var(--color-text-muted);
+}
+
+.dz-days td button[data-today] {
+  border-color: var(--color-border-strong);
+}
+
+.dz-days td[aria-selected='true'] button {
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.dz-property {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dz-property-label {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+}
+
+.dz-choice,
+.dz-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+
+.dz-choice:hover {
+  border-color: var(--color-border-strong);
+}
+
+.dz-choice > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.dz-choice[data-unset] .dz-choice-text {
+  color: var(--color-text-muted);
+}
+
+.dz-choice-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dc-menu-label > .dz-swatch {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  vertical-align: -2px;
+}
+
+.dz-swatch {
+  flex: none;
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.45);
+}
+
+.dz-off {
+  flex: none;
+  color: var(--color-warning);
+  font-size: 11px;
+}
+
+.dz-more {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0 var(--space-2) 0 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+}
+
+.dz-more:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dz-more-fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The kit's colors in a menu */
+
+.dz-anchor {
+  display: contents;
+}
+
+.dz-another {
+  display: grid;
+  gap: var(--space-2);
+  width: 232px;
+  padding: var(--space-3);
+}
+
+.dz-another p {
+  margin: 0;
+}
+
+/* Choosing a color that the kit does not have. */
+.dz-mixer {
+  display: grid;
+  gap: var(--space-3);
+  width: 232px;
+  padding: var(--space-3);
+}
+
+.dz-mixer p {
+  margin: 0;
+}
+
+.dz-mixer-area {
+  position: relative;
+  height: 132px;
+  border-radius: var(--radius-sm);
+  background-image:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.45);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.dz-mixer-area span,
+.dz-mixer-hue::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.dz-mixer-area span {
+  position: absolute;
+  box-sizing: border-box;
+  margin: -8px 0 0 -8px;
+  pointer-events: none;
+}
+
+.dz-mixer-hue {
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  border-radius: 6px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  appearance: none;
+}
+
+.dz-mixer-hue::-webkit-slider-thumb {
+  background: transparent;
+  appearance: none;
+}
+
+.dz-mixer-hue::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.dz-mixer-code {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dz-mixer-code .dz-swatch {
+  width: 24px;
+  height: 24px;
+}
+
+.dz-mixer-code input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dz-swatches {
+  width: 19.5rem;
+  padding: var(--space-1) var(--space-2);
+}
+
+.dz-swatch-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+
+/* In the kit the swatch is what opens the mixer. */
+button.dz-swatch {
+  padding: 0;
+  border: 0;
+  cursor: default;
+}
+
+button.dz-swatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dz-swatch-title {
+  line-height: 28px;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-swatch-line {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.dz-swatch-item {
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  outline: none;
+  cursor: default;
+}
+
+.dz-swatch-item .dz-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+.dz-swatch-item[data-highlighted],
+.dz-swatch-item:focus {
+  background: color-mix(in srgb, var(--color-text) 12%, var(--color-surface-raised));
+}
+
+.dz-swatch-item[data-state='checked'] .dz-swatch {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.dz-swatch-name {
+  overflow: hidden;
+  margin: var(--space-2) calc(-1 * var(--space-2)) 0;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-swatch-name b {
+  font-weight: 600;
+}
+
+.dz-swatch-name span {
+  color: var(--color-text-muted);
+}
+
+.dz-swatch-name b + span {
+  margin-left: var(--space-1);
+}
+
+/* On the bar over a selection */
+
+.dz-bar-size {
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-bar-fill {
+  width: 16px;
+  height: 16px;
+}
+
+.dz-bar-color {
+  position: relative;
+  display: grid;
+}
+
+/* The line under the letter has the color of the words. */
+.dz-bar-color > span {
+  position: absolute;
+  right: 1px;
+  bottom: -2px;
+  left: 1px;
+  height: 4px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+
+/* How much a size is lines up on the right. */
+.dc-menu-label:has(> .dz-token-size) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+/* The system's colors leave out the backgrounds that say what is chosen. */
+@media (forced-colors: active) {
+  .dz-artboard {
+    outline: 1px solid CanvasText;
+  }
+
+  .dz-layers li[aria-selected='true'] :is(svg, .dz-layer-kind) {
+    color: HighlightText;
+  }
+
+  :is(button, [role='option'], [role='treeitem'], li):is(
+    [aria-pressed='true'],
+    [aria-selected='true'],
+    [data-on]
+  ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .dz-picked,
+  .dz-hovered,
+  .dz-into,
+  .dz-drop,
+  .dz-handle {
+    forced-color-adjust: none;
+  }
+
+  .dz-swatch,
+  .dz-bar-color > span {
+    forced-color-adjust: none;
+  }
+
+  .dz-swatch-item:focus {
+    outline: 2px solid;
+  }
+}
+
+.dz-token-size {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-segments {
+  display: flex;
+  gap: 2px;
+}
+
+.dz-errors {
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-delete-soft);
+}
+
+.dz-errors p {
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+/* What is on it is text too, and quieter words would be too faint there. */
+.dz-errors .dz-disclosure {
+  color: inherit;
+}
+
+.dz-shortcuts {
+  display: flex;
+  flex-direction: column;
+  max-height: 76vh;
+}
+
+.dz-shortcut-list {
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-5) var(--space-5);
+  font-size: var(--size-sm);
+}
+
+.dz-shortcut-list:focus-visible {
+  outline-offset: -2px;
+}
+
+.dz-shortcut-list h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 600;
+}
+
+.dz-shortcut-list dl,
+.dz-shortcut-list dd {
+  margin: 0;
+}
+
+.dz-shortcut-list dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+
+.dz-shortcut-list dd {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-claude {
+    animation: none;
+  }
+}
+
+/* The kit */
+
+/* What takes a change back stays in sight however long the kit is. */
+.dz-kit-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  background: var(--color-canvas);
+}
+
+.dz-kit-head h2 {
+  flex: 1;
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--size-sm);
+  font-weight: 600;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-kit-name {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  font-size: var(--size-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dz-kit-about {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: 0 var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.dz-kit-about p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-kit-theme {
+  position: sticky;
+  top: 40px;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-canvas);
+}
+
+.dz-kit-theme button {
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+}
+
+.dz-kit-theme button:hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-kit-theme button[aria-pressed='true'] {
+  background: var(--color-surface-active);
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.dz-kit-group {
+  border-top: 1px solid var(--color-border);
+}
+
+.dz-kit-group summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  list-style: none;
+  cursor: default;
+}
+
+.dz-kit-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.dz-kit-group summary:focus-visible {
+  outline-offset: -2px;
+}
+
+.dz-kit-group summary svg {
+  flex: none;
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+.dz-kit-group[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.dz-kit-group h3 {
+  margin: 0;
+  font-size: var(--size-xs);
+  font-weight: 600;
+}
+
+.dz-kit-group > div {
+  display: grid;
+  gap: 6px;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.dz-kit-wrong {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.dz-kit-token {
+  grid-template-columns: minmax(0, 1fr) 8.25rem;
+}
+
+.dz-kit-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dz-kit-value .dz-text:read-only {
+  border-color: transparent;
+  background: none;
+}
+
+.dz-kit-value .dz-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+}
+
+/* Explorations */
+
+.dz-explorations {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-4);
+  position: relative;
+  z-index: 15;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--size-sm);
+}
+
+.dz-explorations > .dc-icon-button:last-child {
+  flex: none;
+  margin-left: auto;
+}
+
+.dz-explore-save {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  width: 232px;
+}
+
+.dz-explore-save label {
+  color: var(--color-text-muted);
+}
+
+.dz-explore-save > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dz-explore-save input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.dz-explore-save input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.dz-explore-save input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dz-explore-save p {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.dz-explore-none {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.dz-explore-list {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.dz-explore-card {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+}
+
+.dz-explore-thumb {
+  position: relative;
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  cursor: pointer;
+}
+
+.dz-explore-thumb:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dz-explore-about {
+  display: grid;
+  align-content: start;
+  max-width: 180px;
+}
+
+.dz-explore-about b {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-explore-about > input {
+  width: 100%;
+  height: 24px;
+}
+
+.dz-explore-about span {
+  color: var(--color-text-muted);
+}
+
+.dz-explore-about > div {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.dz-still {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  pointer-events: none;
+}
+
+.dz-still > div {
+  transform-origin: 0 0;
+}
+
+.dz-compare {
+  width: calc(100vw - 2 * var(--space-6));
+  max-width: none;
+  height: calc(100vh - 2 * var(--space-6));
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-size: var(--size-sm);
+}
+
+.dz-compare[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dz-compare::backdrop {
+  background: color-mix(in srgb, var(--color-canvas) 55%, transparent);
+}
+
+.dz-compare > header {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.dz-compare > header > * {
+  padding: 0 20px;
+}
+
+.dz-compare > header > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dz-compare h2,
+.dz-compare h3 {
+  margin: 0;
+  font-size: var(--size-md);
+  font-weight: var(--weight-semibold);
+}
+
+.dz-compare header div h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-compare-said {
+  flex: none;
+  background: var(--color-surface);
+}
+
+.dz-compare-said:not(:empty) {
+  padding: var(--space-2) 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dz-compare-rows {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) 0;
+  overflow: auto;
+}
+
+.dz-compare-rows > .dz-explore-none {
+  padding: 0 20px;
+}
+
+.dz-compare-rows > section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: var(--space-6);
+}
+
+.dz-compare-rows > section > div {
+  min-width: 0;
+  padding: 0 20px;
+}
+
+.dz-compare h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  font-size: var(--size-sm);
+}
+
+.dz-compare-same {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.dz-compare-none {
+  display: grid;
+  place-content: center;
+  min-height: 160px;
+  margin: 0;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.dz-back {
+  margin-left: var(--space-3);
+  color: var(--color-accent);
+  font-size: var(--size-sm);
+  white-space: nowrap;
+}
+
+/* Review */
+
+.dz-review-states {
+  display: grid;
+  gap: 2px;
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.dz-review-states button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dz-review-states button:not(:disabled):hover,
+.dz-review-states button[aria-pressed='true'] {
+  background: var(--color-surface-hover);
+}
+
+.dz-review-states button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.dz-review-states button > span:nth-child(2) {
+  display: grid;
+}
+
+.dz-review-states b {
+  font-weight: 600;
+}
+
+.dz-review-states b + span,
+.dz-review-note,
+.dz-review-log div > p {
+  color: var(--color-text-muted);
+}
+
+.dz-review-log li > p {
+  color: var(--color-text);
+}
+
+.dc-review-state[aria-pressed='true'] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dz-review-note {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.dz-review-say {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.dz-review-say label,
+.dz-review-title {
+  margin: 0;
+  font-size: var(--size-sm);
+  font-weight: 600;
+}
+
+.dz-review-say textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  /* It grows with its words, so it needs no grip of the browser's own. */
+  field-sizing: content;
+  min-height: 56px;
+  max-height: 200px;
+  resize: none;
+}
+
+.dz-review-say textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.dz-review-say textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dz-review-title {
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.dz-review-log {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-4);
+  list-style: none;
+}
+
+.dz-review-log li {
+  position: relative;
+  padding-left: var(--space-4);
+}
+
+.dz-review-log li > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+}
+
+.dz-review-log li > div > p {
+  flex: 1;
+  min-width: 0;
+}
+
+.dz-review-log li:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dz-review-log .dz-review-say {
+  padding: 0 0 var(--space-1);
+  border: 0;
+}
+
+.dz-review-ways {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dz-review-log .dc-review-state-dot {
+  position: absolute;
+  top: 6px;
+  left: 0;
+}
+
+.dz-review-log p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Versions */
+
+.dz-version-now {
+  display: grid;
+  margin: 0;
+  padding: var(--space-1) var(--space-3) var(--space-3);
+}
+
+.dz-version-now span,
+.dz-version-about > span {
+  color: var(--color-text-muted);
+}
+
+.dz-version-now b,
+.dz-version-about b {
+  font-weight: var(--weight-semibold);
+}
+
+.dz-versions {
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.dz-versions li {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dz-versions li > .dc-icon-button {
+  flex: none;
+  margin-top: 4px;
+}
+
+.dz-version {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dz-version:not(:disabled):hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-version:disabled {
+  cursor: default;
+}
+
+.dz-version:focus-visible,
+.dz-version-all:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.dz-version-thumb {
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.dz-board-thumb {
+  width: 72px;
+  height: 54px;
+}
+
+.dz-board-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dz-compare-boards .dz-compare-none {
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.dz-compare-boards img[data-waits] {
+  height: 0;
+}
+
+.dz-compare-boards img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 180px);
+  height: auto;
+  margin: 0 auto;
+}
+
+.dz-version-about {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-version-about b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dz-version-all {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dz-compare h2 .dz-choice {
+  max-width: 420px;
+}
+
+.dz-version-list {
+  overflow-y: auto;
+  max-width: calc(100vw - 2 * var(--space-6));
+  max-height: min(24rem, var(--radix-dropdown-menu-content-available-height));
+}
+
+.dz-export {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+.dz-export-form {
+  /* So that what only a screen reader says scrolls along, and adds no room under it. */
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+}
+
+.dz-export-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dz-export-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--space-2);
+}
+
+.dz-export-kind {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.dz-export-kind:hover:not(:has(:disabled)) {
+  background: var(--color-surface-hover);
+}
+
+.dz-export-kind:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.dz-export-kind:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dz-export-kind input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  outline: none;
+}
+
+.dz-export-kind strong,
+.dz-export-kind span {
+  display: block;
+  font-weight: 500;
+}
+
+.dz-export-kind:has(:disabled) strong {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.dz-export-kind strong + span {
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  font-weight: 400;
+}
+
+.dz-export-options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dz-export-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dz-export-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.dz-export-option .dz-choice {
+  width: auto;
+  min-width: 170px;
+}
+
+.dz-export-waiting,
+.dz-export-cut {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.dz-export-said {
+  overflow-wrap: anywhere;
+}
+
+.dz-export-said:empty {
+  display: none;
+}
+
+.dz-export-said p {
+  margin: 0;
+}
+
+.dz-export-said ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.dz-export-said summary::-webkit-details-marker {
+  display: none;
+}
+
+.dz-export-said summary svg {
+  flex: none;
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+.dz-export-said [open] summary svg {
+  transform: rotate(90deg);
+}
+
+.dz-export-said summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.dz-export-film {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dz-export-film progress,
+.dz-recording progress {
+  flex: 1;
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+/* An animation as it is recorded */
+
+.dz-recording {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + 32px);
+  z-index: 7;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  width: 272px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--size-sm);
+}
+
+.dz-recording p {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-recording p > span {
+  flex: none;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-recording-screen {
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.dz-recording-screen > div {
+  transform-origin: 0 0;
+}
+
+.dz-export-wrong {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-export-form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* The title */
+
+.dz-title {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.dz-home-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+}
+
+.dz-title-name,
+.dz-title-field {
+  min-width: 0;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 26px;
+}
+
+.dz-title-name {
+  overflow: hidden;
+  margin-left: calc(-1 * var(--space-1));
+  background: transparent;
+  cursor: text;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-title-name:hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-title-name:focus-visible {
+  outline-offset: -2px;
+}
+
+.dz-title-name[aria-disabled] {
+  background: transparent;
+  cursor: default;
+}
+
+/* As wide as what is typed, and never wider than its place. */
+.dz-title-field {
+  display: grid;
+  overflow: hidden;
+  margin-left: calc(-1 * var(--space-1));
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+
+.dz-title-field::after,
+.dz-title-field input {
+  grid-area: 1 / 1;
+  min-width: 2rem;
+}
+
+.dz-title-field::after {
+  content: attr(data-text) ' ';
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+
+.dz-title-field input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* Something folded away behind its name. */
+.dz-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  margin-left: calc(-1 * var(--space-1));
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dz-disclosure:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dz-disclosure svg {
+  transition: transform 120ms;
+}
+
+.dz-disclosure[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* The browser's own sign, which has one of ours in its place. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* What a link shows when its design or board cannot be opened. */
+.dz-unopened {
+  box-sizing: border-box;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 20vh var(--space-5) var(--space-7);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--size-md);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* As the engine's own page for a link that leads nowhere. */
+.dz-unopened[data-card] {
+  max-width: 28.75rem;
+  margin: 20vh auto var(--space-7);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+@media (width < 32rem) {
+  .dz-unopened[data-card] {
+    margin-inline: var(--space-4);
+  }
+}
+
+.dz-unopened-icon {
+  box-sizing: content-box;
+  margin-bottom: var(--space-4);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.dz-unopened h1 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--size-h2);
+  font-weight: 600;
+}
+
+.dz-unopened p {
+  margin: 0 0 var(--space-3);
+}
+
+.dz-unopened-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.dz-unopened-failed {
+  color: var(--color-danger);
+}
+
+/* Home */
+
+.dz-home {
+  box-sizing: border-box;
+  max-width: 1120px;
+  margin: 0 auto;
+  /* Below the last card is room for what is said there. */
+  padding: var(--space-7) var(--space-5) calc(2 * var(--space-7));
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--size-md);
+}
+
+.dz-home header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.dz-home-back {
+  flex: 1 0 100%;
+  color: var(--color-text-muted);
+}
+
+.dz-home h1 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--size-h2);
+  font-weight: 600;
+}
+
+.dz-home form {
+  display: flex;
+  position: relative;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dz-home-field {
+  box-sizing: border-box;
+  width: 16rem;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.dz-home-field::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.dz-home-field:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dz-home-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.dz-home-search {
+  position: relative;
+  color: var(--color-text-muted);
+}
+
+.dz-home-search svg {
+  position: absolute;
+  top: 8px;
+  left: var(--space-2);
+  pointer-events: none;
+}
+
+.dz-home-search input {
+  padding-right: 32px;
+  padding-left: calc(var(--space-2) + 16px + var(--space-2));
+}
+
+.dz-home-search .dz-clear {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+}
+
+.dz-home-search .dz-clear svg {
+  position: static;
+}
+
+.dz-home-note {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text);
+}
+
+/* Under its field, and what is below stays where it is. */
+.dz-home-problem {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  left: 0;
+  color: var(--color-danger);
+  font-size: var(--size-sm);
+  line-height: 1.4;
+}
+
+.dz-home-problem p {
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+}
+
+/* What was done last, with the way to take it back. */
+.dz-home-said {
+  position: fixed;
+  bottom: var(--space-5);
+  left: 50%;
+  z-index: 6;
+  width: max-content;
+  max-width: min(36rem, calc(100% - 2 * var(--space-4)));
+  transform: translateX(-50%);
+}
+
+/* A long title takes more lines, and the buttons stay whole. */
+.dz-notice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-notice > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dz-home-bin {
+  margin-top: var(--space-7);
+  color: var(--color-text-muted);
+}
+
+.dz-home .dz-home-bin ul {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.dz-home-bin li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dz-home-bin li > svg {
+  flex: none;
+}
+
+.dz-home-bin li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dz-home-bin strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.dz-home-none {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+/* With nothing to list, the way to begin is what the page shows. */
+.dz-home[data-empty] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dz-home[data-empty] header {
+  position: relative;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  min-height: 70vh;
+  margin: 0;
+  text-align: center;
+}
+
+.dz-home[data-empty] h1 {
+  flex: none;
+  font-size: var(--size-h1);
+}
+
+.dz-home[data-empty] header .dc-icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.dz-home[data-empty] header form {
+  flex: none;
+  justify-content: center;
+  max-width: 100%;
+  margin-top: var(--space-4);
+}
+
+.dz-home[data-empty] form .dz-home-field {
+  width: 22rem;
+  height: 40px;
+}
+
+.dz-home[data-empty] form .dc-button {
+  height: 40px;
+}
+
+/* What went wrong with the address comes first, and the way to begin after it. */
+.dz-home[data-empty] > [role='status']:first-of-type {
+  order: -1;
+}
+
+.dz-home[data-empty] .dz-home-note {
+  text-align: center;
+}
+
+.dz-home-say {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 32rem;
+  margin: var(--space-5) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  line-height: 1.5;
+  text-align: left;
+}
+
+.dz-home-say svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.dz-home-say q {
+  color: var(--color-text);
+}
+
+.dz-beginnings {
+  max-width: 100%;
+  margin-bottom: var(--space-2);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dz-beginnings .paper {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-border-strong);
+}
+
+.dz-beginnings .edge {
+  stroke: var(--color-border);
+}
+
+.dz-beginnings .dot {
+  fill: var(--color-border-strong);
+}
+
+.dz-beginnings .ink {
+  stroke: var(--color-text-faint);
+  stroke-width: 2.5;
+  opacity: 0.55;
+}
+
+.dz-beginnings .line {
+  stroke: var(--color-accent);
+  stroke-width: 1.75;
+}
+
+.dz-beginnings .title {
+  fill: var(--color-text);
+}
+
+.dz-beginnings .button {
+  fill: var(--color-accent);
+}
+
+.dz-beginnings .picture,
+.dz-beginnings .note-a {
+  fill: var(--color-accent-soft);
+}
+
+.dz-beginnings .sun {
+  fill: var(--color-claude);
+}
+
+.dz-beginnings .note-b {
+  fill: var(--color-claude-soft);
+}
+
+.dz-beginnings .note-c {
+  fill: var(--color-surface-active);
+}
+
+.dz-home-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dz-home ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-6) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dz-home li {
+  min-width: 0;
+}
+
+.dz-card {
+  display: grid;
+  gap: 2px;
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.dz-card-place {
+  position: relative;
+}
+
+.dz-card-repair {
+  margin-top: var(--space-2);
+}
+
+.dz-card .dz-title-field {
+  margin-left: calc(-1 * var(--space-2));
+  font-size: var(--size-md);
+  font-weight: 600;
+}
+
+/* What can be done with it: there for the pointer and the keyboard, and always for a finger. */
+.dz-card-place > .dz-card-more {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+}
+
+.dz-card-place:hover > .dz-card-more,
+.dz-card-place:focus-within > .dz-card-more,
+.dz-card-place[data-open] > .dz-card-more {
+  opacity: 1;
+}
+
+@media (any-pointer: coarse) {
+  .dz-card-place > .dz-card-more {
+    opacity: 1;
+  }
+}
+
+.dz-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.dz-card strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--size-md);
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dz-card-about {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dz-card-about svg {
+  flex: none;
+}
+
+.dz-card-path {
+  overflow: hidden;
+  font-size: var(--size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-card-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  box-shadow: 0 0 0 1px var(--color-border);
+  color: var(--color-text-faint);
+  transition: box-shadow var(--duration-fast) var(--easing-standard);
+}
+
+.dz-card:hover .dz-card-cover {
+  box-shadow:
+    0 0 0 1px var(--color-border-strong),
+    var(--shadow-md);
+}
+
+.dz-card[data-problem] .dz-card-cover {
+  box-shadow: 0 0 0 1px var(--color-border);
+  color: var(--color-warning);
+}
+
+.dz-card-cover[data-drawn] svg {
+  visibility: hidden;
+}
+
+.dz-card-cover > span {
+  position: absolute;
+  inset: 0;
+}
+
+/* An artboard lies on the canvas, and a board fills the card. */
+.dz-card-cover img {
+  --dz-inset: var(--space-4);
+  position: absolute;
+  inset: 0;
+  max-width: calc(100% - 2 * var(--dz-inset));
+  max-height: calc(100% - 2 * var(--dz-inset));
+  margin: auto;
+  border-radius: 2px;
+  box-shadow: var(--shadow-md);
+}
+
+.dz-card-cover[data-kind='board'] img {
+  --dz-inset: var(--space-2);
+  box-shadow: none;
+}
+
+.dz-card-cover img[data-waiting] {
+  opacity: 0;
+}
+
+/* The shape of what is coming, only when it takes a while. */
+.dz-card[data-waiting] {
+  animation: dz-wait var(--duration-base) 330ms both;
+}
+
+@keyframes dz-wait {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .dz-home {
+    padding: var(--space-5) var(--space-4) calc(2 * var(--space-7));
+  }
+
+  .dz-home form,
+  .dz-home-search {
+    flex: 1 1 100%;
+  }
+
+  .dz-home-field {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .dz-home form button {
+    flex: 1;
+  }
+}
+
+/* The Insert panel: what can be put on an artboard, as pictures. */
+.dz-insert {
+  display: flex;
+  width: min(420px, calc(100vw - 16px));
+  max-width: none;
+  max-height: min(640px, var(--radix-popover-content-available-height));
+  padding: 0;
+  overflow: hidden;
+}
+
+.dz-insert > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* While something is dragged out of it. It is still there, since the drag would end without it. */
+.dz-insert[data-away] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* What places it is as large as it is, and would take the drop. */
+div:has(> .dz-insert[data-away]) {
+  pointer-events: none;
+}
+
+/* The button beside it is the one that empties it. */
+.dz-insert .dc-command-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.dz-insert-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--space-2) var(--space-3) var(--space-4);
+}
+
+.dz-insert-list h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 600;
+}
+
+.dz-insert-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dz-insert-file small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.dz-insert-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.dz-piece {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-xs);
+  text-align: center;
+  cursor: grab;
+}
+
+.dz-piece:hover,
+.dz-insert-file:hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-piece-picture {
+  aspect-ratio: 320 / 200;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-canvas);
+  background-repeat: no-repeat;
+}
+
+.dz-insert-back,
+.dz-icon-none {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--size-sm);
+}
+
+.dz-insert-back {
+  align-self: start;
+  margin: var(--space-2) var(--space-2) 0;
+}
+
+.dz-icon-none {
+  margin: var(--space-1) 0;
+}
+
+.dz-insert-back:hover,
+.dz-icon-none:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+/* The icons of the kit */
+.dz-icon-choice {
+  display: flex;
+  width: 304px;
+  max-height: min(400px, var(--radix-popover-content-available-height));
+  padding: 0;
+  overflow: hidden;
+}
+
+.dz-icons {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dz-icons .dc-command-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.dz-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 2px;
+}
+
+.dz-icon {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-xs);
+}
+
+.dz-icon:hover {
+  background: var(--color-surface-hover);
+}
+
+.dz-icon[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.dz-icon-picture {
+  flex: none;
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+span.dz-icon-picture {
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.dz-choice .dz-icon-picture {
+  width: 14px;
+  height: 14px;
+}
+
+/* A list as a table to type in */
+.dz-data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(560px, calc(100vw - 16px));
+  max-height: min(480px, var(--radix-popover-content-available-height));
+  padding: var(--space-3);
+}
+
+.dz-data p {
+  margin: 0;
+}
+
+.dz-data-scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.dz-data table {
+  border-collapse: collapse;
+}
+
+.dz-data th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 600;
+  line-height: 16px;
+  text-align: left;
+}
+
+.dz-data th > span {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+}
+
+.dz-data th > .dz-data-series {
+  padding: 0;
+}
+
+.dz-data td:not(:last-child) {
+  border: 1px solid var(--color-border);
+  padding: 0;
+}
+
+/* With room for the whole ring of its button. */
+.dz-data td:last-child {
+  padding: 4px 4px 0 var(--space-1);
+}
+
+.dz-data table .dz-day > input {
+  padding-right: 28px;
+}
+
+.dz-data table input {
+  width: 100%;
+  min-width: 96px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+}
+
+.dz-data th input {
+  color: inherit;
+  font-size: var(--size-xs);
+  font-weight: 600;
+  line-height: 16px;
+  /* So that its words stand on one line with a heading that is not a field. */
+  padding-bottom: 2px;
+}
+
+.dz-data td input[data-number] {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dz-data table input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.dz-data-more {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Cards that are dragged go over the artboards, and let the place under them show. */
+.dz-references[data-dragged] {
+  z-index: 2;
+}
+
+.dz-references[data-aimed] {
+  opacity: 0.6;
+}
+
+.dz-reference-put {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+/* As large as it draws and on the page, since a browser does not lay out what is nowhere to be seen. */
+.dz-pieces-frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.02);
+  transform-origin: 0 0;
+}
+
+.dz-find {
+  position: absolute;
+  top: var(--space-3);
+  right: calc(var(--space-3) + var(--dz-right));
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 320px;
+  max-width: calc(var(--dz-free) - 2 * var(--space-3));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+}
+
+.dz-find:focus-within {
+  border-color: var(--color-accent);
+}
+
+.dz-find > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.dz-find input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--space-1);
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+}
+
+.dz-find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.dz-find-says {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.dz-find-up {
+  transform: rotate(-90deg);
+}
+
+/* Around the words that were gone to. */
+.dz-found {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.dz-found > div {
+  position: absolute;
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-warning);
+  outline-offset: 2px;
+}
+
+/* A tool that does nothing while the canvas is away. A press on it says why. */
+.dz-dock .dz-idle {
+  opacity: 0.45;
+}
+
+.dz-kit-refused {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--size-xs);
+}
+
+.dz-kit-token .dz-text[aria-invalid] {
+  border-color: var(--color-danger);
+}
+
+.dz-finding-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How the first draft stands is said above the tools, which can be used meanwhile. */
+.dc-shell:has(.dz-dock) .dc-first-version {
+  bottom: 6.75rem;
+}

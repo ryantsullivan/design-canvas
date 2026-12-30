@@ -1,0 +1,19 @@
+{"type":"board","version":1,"title":"Roadmap","kit":"starter","mode":"auto"}
+{"id":"later","type":"section","x":1200,"y":0,"width":520,"height":628,"text":"Later","color":"grey","by":"claude"}
+{"id":"later-1","type":"note","x":1240,"y":148,"width":200,"height":200,"color":"grey","by":"claude"}
+{"id":"later-2","type":"note","x":1480,"y":148,"width":200,"height":200,"color":"grey","by":"claude"}
+{"id":"later-3","type":"note","x":1240,"y":388,"width":200,"height":200,"color":"grey","by":"claude"}
+{"id":"later-4","type":"note","x":1480,"y":388,"width":200,"height":200,"color":"grey","by":"claude"}
+{"id":"later-hint","type":"text","x":1240,"y":80,"width":440,"height":48,"text":"What we want, without a date yet.","by":"claude"}
+{"id":"next","type":"section","x":600,"y":0,"width":520,"height":628,"text":"Next","color":"blue","by":"claude"}
+{"id":"next-1","type":"note","x":640,"y":148,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"next-2","type":"note","x":880,"y":148,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"next-3","type":"note","x":640,"y":388,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"next-4","type":"note","x":880,"y":388,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"next-hint","type":"text","x":640,"y":80,"width":440,"height":48,"text":"What comes after that, and what it waits for.","by":"claude"}
+{"id":"now","type":"section","x":0,"y":0,"width":520,"height":628,"text":"Now","color":"green","by":"claude"}
+{"id":"now-1","type":"note","x":40,"y":148,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"now-2","type":"note","x":280,"y":148,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"now-3","type":"note","x":40,"y":388,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"now-4","type":"note","x":280,"y":388,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"now-hint","type":"text","x":40,"y":80,"width":440,"height":48,"text":"What we are working on. Give each an owner and a date.","by":"claude"}

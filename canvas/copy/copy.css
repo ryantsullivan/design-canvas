@@ -1,0 +1,116 @@
+/* What only the page of an export has. */
+.dz-page {
+  display: grid;
+  place-content: safe center;
+  overflow: auto;
+  height: 100dvh;
+}
+
+.dz-page-artboard {
+  position: relative;
+  overflow: hidden;
+}
+
+/* What only the page for a reviewer has. */
+.dz-copy-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.dz-copy-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dz-copy-kind {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.dz-welcome {
+  box-sizing: border-box;
+  width: min(26rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-size: var(--size-sm);
+}
+
+.dz-welcome::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.dz-welcome form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dz-welcome h2,
+.dz-welcome p {
+  margin: 0;
+}
+
+.dz-welcome h2 {
+  font-size: var(--size-md);
+}
+
+.dz-welcome label {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.dz-welcome input {
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: inherit;
+  font: inherit;
+}
+
+.dz-welcome input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.dz-welcome [role='alert'] {
+  color: var(--color-danger);
+}
+
+.dz-welcome-ways {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.dz-who {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a phone there is room for what a reviewer needs, not for what the page is. */
+@media (max-width: 640px) {
+  .dz-copy-kind,
+  .dz-who {
+    display: none;
+  }
+}
+
+/* Its file has only the font of the page. */
+.dc-thread-quote {
+  font-family: var(--font-sans);
+}

@@ -1,0 +1,96 @@
+{
+  "Stack": {
+    "group": "Layout",
+    "description": "Puts what is in it one under another.",
+    "props": {
+      "gap": {
+        "type": "number",
+        "options": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        "default": 0,
+        "token": "space"
+      },
+      "padding": {
+        "type": "number",
+        "options": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        "default": 0,
+        "token": "space"
+      },
+      "align": {
+        "type": "string",
+        "options": ["start", "center", "end", "stretch"],
+        "default": "stretch"
+      },
+      "justify": {
+        "type": "string",
+        "options": ["start", "center", "end", "between"],
+        "default": "start"
+      }
+    },
+    "insert": {
+      "code": "<Stack gap={2}>\n  <Button>First</Button>\n  <Button>Second</Button>\n</Stack>",
+      "width": 240
+    }
+  },
+  "Row": {
+    "group": "Layout",
+    "description": "Puts what is in it side by side.",
+    "props": {
+      "gap": {
+        "type": "number",
+        "options": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        "default": 0,
+        "token": "space"
+      },
+      "padding": {
+        "type": "number",
+        "options": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        "default": 0,
+        "token": "space"
+      },
+      "align": {
+        "type": "string",
+        "options": ["start", "center", "end", "stretch"],
+        "default": "stretch"
+      },
+      "justify": {
+        "type": "string",
+        "options": ["start", "center", "end", "between"],
+        "default": "start"
+      }
+    },
+    "insert": {
+      "code": "<Row gap={2}>\n  <Button>First</Button>\n  <Button>Second</Button>\n</Row>"
+    }
+  },
+  "Button": {
+    "group": "Actions",
+    "description": "Starts something when it is pressed.",
+    "props": {
+      "variant": {
+        "type": "string",
+        "options": ["primary", "secondary"],
+        "default": "primary"
+      },
+      "disabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "asChild": {
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "insert": {
+      "code": "<Button>Save changes</Button>"
+    }
+  },
+  "Card": {
+    "group": "Content",
+    "description": "Holds things that belong together.",
+    "props": {},
+    "insert": {
+      "code": "<Card style={{ width: '100%' }}>\n  <Row gap={2}>\n    <Button>Open</Button>\n  </Row>\n</Card>",
+      "width": 320
+    }
+  }
+}

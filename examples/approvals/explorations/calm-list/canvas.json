@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "Calm list",
+  "kit": "starter",
+  "mode": "auto",
+  "artboards": [
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "kind": "screen",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "savedAt": "2026-01-12T09:30:00.000Z"
+}

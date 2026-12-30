@@ -1,0 +1,12 @@
+{"type":"board","version":1,"title":"Onboarding plan","kit":"starter","mode":"auto"}
+{"id":"agree","type":"sticker","x":230,"y":500,"width":56,"height":56,"sticker":"thumbs-up","z":1,"group":"who-helps"}
+{"id":"invite","type":"shape","x":60,"y":120,"width":200,"height":100,"text":"Send the invitation","color":"white","shape":"rounded","by":"claude"}
+{"id":"invite-to-setup","type":"arrow","text":"accepted","from":{"item":"invite","side":"right"},"to":{"item":"setup"},"by":"claude"}
+{"id":"mark","type":"stroke","x":300,"y":560,"width":120,"height":40,"color":"red","points":[[0,40],[60,0],[120,40]]}
+{"id":"plan","type":"section","x":0,"y":0,"width":1040,"height":360,"text":"First week","color":"blue"}
+{"id":"questions","type":"section","x":0,"y":440,"width":1040,"height":360,"text":"Open questions","color":"yellow"}
+{"id":"ready","type":"shape","x":780,"y":110,"width":200,"height":120,"text":"Ready to work?","color":"green","shape":"diamond","by":"claude"}
+{"id":"setup","type":"shape","x":420,"y":120,"width":200,"height":100,"text":"Set up the workspace","color":"white","shape":"rectangle","owner":"Dana","date":"2027-01-11","until":"2027-01-12","by":"claude"}
+{"id":"setup-to-ready","type":"arrow","from":{"item":"setup"},"to":{"item":"ready"},"route":"straight","by":"claude"}
+{"id":"title","type":"text","x":0,"y":-90,"width":480,"height":54,"text":"Your first week","fontSize":40,"bold":true,"locked":true}
+{"id":"who-helps","type":"note","x":60,"y":520,"width":200,"height":200,"text":"Who helps on day one when Dana is away?","color":"yellow","boldWords":[{"words":"day one"}],"group":"who-helps"}

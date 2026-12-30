@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "anchor": {
+    "artboard": "inbox",
+    "elements": ["first-request"],
+    "quote": "Waiting 3 days",
+    "at": { "x": 420, "y": 128 },
+    "within": { "x": 300, "y": 24 }
+  },
+  "status": "open",
+  "comments": [
+    {
+      "id": "c-1",
+      "author": { "kind": "person", "name": "Dana" },
+      "body": "Can this stand out more once a request has waited over two days?",
+      "createdAt": "2026-12-22T09:14:00.000Z",
+      "toClaude": true
+    },
+    {
+      "id": "c-2",
+      "author": { "kind": "claude", "name": "AI" },
+      "body": "I can use the warning badge for it. Should it start at two days for every kind of request?",
+      "createdAt": "2026-12-22T09:15:20.000Z"
+    }
+  ]
+}

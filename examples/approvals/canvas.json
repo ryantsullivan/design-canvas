@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "title": "Approvals inbox",
+  "kit": "starter",
+  "mode": "auto",
+  "artboards": [
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "kind": "screen",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 800,
+      "cites": [
+        {
+          "reference": "queue-sketch",
+          "used": "The list beside the navigation, with a button on each row"
+        },
+        {
+          "reference": "interview-notes",
+          "at": "Second point",
+          "used": "The oldest request comes first"
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "name": "Request",
+      "kind": "screen",
+      "x": 1360,
+      "y": 0,
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "id": "inbox-empty",
+      "name": "Inbox, empty",
+      "kind": "state",
+      "x": 0,
+      "y": 900,
+      "width": 1280,
+      "height": 800,
+      "of": "inbox",
+      "state": "empty",
+      "cites": [
+        {
+          "reference": "interview-notes",
+          "at": "Last point",
+          "used": "Says that nothing waits"
+        }
+      ]
+    },
+    {
+      "id": "inbox-beside",
+      "name": "Inbox beside the request",
+      "kind": "variant",
+      "x": 0,
+      "y": 1780,
+      "width": 1280,
+      "height": 800,
+      "of": "inbox",
+      "mixes": [
+        "inbox",
+        "request"
+      ]
+    },
+    {
+      "id": "approved",
+      "name": "Approved",
+      "kind": "visual",
+      "x": 1360,
+      "y": 1780,
+      "width": 1080,
+      "height": 1080,
+      "animation": {
+        "seconds": 3
+      }
+    }
+  ],
+  "flows": [
+    {
+      "id": "open-request",
+      "from": {
+        "artboard": "inbox",
+        "element": "first-request"
+      },
+      "to": "request",
+      "trigger": "click",
+      "transition": "push"
+    }
+  ],
+  "notes": [
+    {
+      "id": "who",
+      "x": 0,
+      "y": -220,
+      "width": 280,
+      "height": 140,
+      "text": "Team leads open this between meetings, so the oldest request comes first."
+    }
+  ],
+  "references": [
+    {
+      "id": "queue-sketch",
+      "name": "Queue sketch.svg",
+      "kind": "picture",
+      "file": "references/queue-sketch/original.svg",
+      "x": -440,
+      "y": 0,
+      "width": 360,
+      "height": 240
+    },
+    {
+      "id": "interview-notes",
+      "name": "Interview notes.md",
+      "kind": "text",
+      "file": "references/interview-notes/original.md",
+      "x": -440,
+      "y": 280,
+      "width": 280,
+      "height": 88
+    }
+  ],
+  "tweaks": {
+    "inbox": {
+      "rowPadding": 12
+    }
+  }
+}

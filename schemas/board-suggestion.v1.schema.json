@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "board-suggestion.v1.schema.json",
+  "title": "suggestions/<id>.json of a board",
+  "description": "One open suggestion: a change to one item of a board that waits for the person. Its id is the name of the file. Fields that are not listed are allowed and kept.",
+  "type": "object",
+  "required": ["version", "author", "createdAt", "reason", "item"],
+  "anyOf": [
+    {
+      "required": ["before"]
+    },
+    {
+      "required": ["after"]
+    }
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "author": {
+      "type": "object",
+      "required": ["kind", "name"],
+      "properties": {
+        "kind": {
+          "enum": ["person", "claude"]
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "RFC 3339, in UTC."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why, in a sentence for the person."
+    },
+    "batch": {
+      "type": "string",
+      "description": "The same for suggestions that belong together."
+    },
+    "item": {
+      "$ref": "canvas.v1.schema.json#/$defs/id"
+    },
+    "before": {
+      "$ref": "board.v1.schema.json#/$defs/item",
+      "description": "The item it was made for. Missing when it adds one."
+    },
+    "after": {
+      "$ref": "board.v1.schema.json#/$defs/item",
+      "description": "The item as suggested. Missing when it removes it."
+    },
+    "section": {
+      "type": "object",
+      "description": "The section the item is in, as large as it has to be to hold it. It grows to this when the suggestion is accepted.",
+      "required": ["id", "x", "y", "width", "height"],
+      "properties": {
+        "id": {
+          "$ref": "canvas.v1.schema.json#/$defs/id"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

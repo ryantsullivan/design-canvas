@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "board.v1.schema.json",
+  "title": "A line of board.jsonl",
+  "description": "The first line is the board and each other line one item, sorted by id. Fields that are not listed are allowed and kept.",
+  "type": "object",
+  "required": ["type"],
+  "if": {
+    "properties": {
+      "type": {
+        "const": "board"
+      }
+    }
+  },
+  "then": {
+    "$ref": "#/$defs/board"
+  },
+  "else": {
+    "$ref": "#/$defs/item"
+  },
+  "$defs": {
+    "board": {
+      "type": "object",
+      "required": ["type", "version", "title"],
+      "properties": {
+        "type": {
+          "const": "board"
+        },
+        "version": {
+          "const": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "kit": {
+          "type": "string",
+          "default": "starter",
+          "description": "The id of the kit whose colours and type it is drawn with."
+        },
+        "mode": {
+          "enum": ["auto", "suggest", "direct"],
+          "default": "auto",
+          "description": "How Claude's changes land."
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": {
+          "$ref": "canvas.v1.schema.json#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "note",
+            "shape",
+            "text",
+            "arrow",
+            "section",
+            "image",
+            "video",
+            "stroke",
+            "sticker"
+          ]
+        },
+        "x": {
+          "type": "number",
+          "description": "The left edge, in CSS pixels. Everything but an arrow has a place and a size."
+        },
+        "y": {
+          "type": "number",
+          "description": "The top edge."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "text": {
+          "type": "string",
+          "description": "The words in it, the title of a section or the label of an arrow."
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 512,
+          "description": "On a note, a shape or words alone: how large the words are. Without it, the words of a note fill it, and others are 16."
+        },
+        "bold": {
+          "type": "boolean",
+          "description": "Whether the words of a note, a shape or words alone are bold."
+        },
+        "boldWords": {
+          "type": "array",
+          "description": "When not all of those words are bold: the ones that are.",
+          "items": {
+            "type": "object",
+            "required": ["words"],
+            "properties": {
+              "words": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nth": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Which of the places in the text the words are in. The first when missing."
+              }
+            }
+          }
+        },
+        "color": {
+          "enum": [
+            "yellow",
+            "orange",
+            "red",
+            "pink",
+            "purple",
+            "blue",
+            "teal",
+            "green",
+            "grey",
+            "white"
+          ]
+        },
+        "shape": {
+          "enum": [
+            "rectangle",
+            "rounded",
+            "ellipse",
+            "diamond",
+            "triangle",
+            "parallelogram",
+            "hexagon",
+            "cylinder"
+          ],
+          "default": "rectangle",
+          "description": "For a shape: its outline."
+        },
+        "from": {
+          "$ref": "#/$defs/end"
+        },
+        "to": {
+          "$ref": "#/$defs/end"
+        },
+        "route": {
+          "enum": ["elbow", "straight", "curved"],
+          "default": "elbow",
+          "description": "For an arrow: how it runs."
+        },
+        "heads": {
+          "enum": ["end", "both", "none"],
+          "default": "end",
+          "description": "For an arrow: which ends have a head."
+        },
+        "dashed": {
+          "type": "boolean",
+          "default": false
+        },
+        "src": {
+          "type": "string",
+          "pattern": "^assets(/[^./\\\\][^/\\\\]*)+$",
+          "description": "For an image or a video: its file in the board's folder."
+        },
+        "alt": {
+          "type": "string",
+          "description": "For an image or a video: what it shows, in words."
+        },
+        "points": {
+          "type": "array",
+          "description": "For a stroke: its points, measured from its top left corner.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "sticker": {
+          "type": "string",
+          "description": "For a sticker: which one, such as `thumbs-up`."
+        },
+        "group": {
+          "type": "string",
+          "description": "The same on items that are picked and moved together."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Whether a person locked it, so that nothing changes it until they unlock it."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Who does it, on a plan."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "When it starts or is due."
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "When it ends, for one that takes more than a day."
+        },
+        "z": {
+          "type": "number",
+          "description": "Items with a higher one are drawn over the others of their layer. 0 when missing."
+        },
+        "by": {
+          "type": "string",
+          "description": "`claude` on an item that Claude made and nobody has rewritten since."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "arrow"
+              }
+            }
+          },
+          "then": {
+            "required": ["from", "to"]
+          },
+          "else": {
+            "required": ["x", "y", "width", "height"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["image", "video"]
+              }
+            }
+          },
+          "then": {
+            "required": ["src"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stroke"
+              }
+            }
+          },
+          "then": {
+            "required": ["points"]
+          },
+          "else": {
+            "properties": {
+              "width": {
+                "$ref": "canvas.v1.schema.json#/$defs/side"
+              },
+              "height": {
+                "$ref": "canvas.v1.schema.json#/$defs/side"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sticker"
+              }
+            }
+          },
+          "then": {
+            "required": ["sticker"]
+          }
+        }
+      ]
+    },
+    "end": {
+      "type": "object",
+      "description": "One end of an arrow: on an item, which it then follows, or at a place on the board.",
+      "anyOf": [
+        {
+          "required": ["item"]
+        },
+        {
+          "required": ["x", "y"]
+        }
+      ],
+      "properties": {
+        "item": {
+          "$ref": "canvas.v1.schema.json#/$defs/id"
+        },
+        "side": {
+          "enum": ["top", "right", "bottom", "left"],
+          "description": "The side of the item it stays on. The nearest one when missing."
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

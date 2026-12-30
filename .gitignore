@@ -1,0 +1,10 @@
+target/
+node_modules/
+dist/
+out/
+.design-canvas/
+.canvas-engine/
+*.log
+.DS_Store
+playwright-report/
+test-results/

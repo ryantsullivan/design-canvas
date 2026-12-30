@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "author": {
+    "kind": "claude",
+    "name": "AI"
+  },
+  "createdAt": "2026-12-22T09:15:19.000Z",
+  "reason": "The next thing to do is easy to find.",
+  "batch": "late-requests",
+  "artboard": "inbox",
+  "before": {
+    "board": {
+      "id": "inbox",
+      "name": "Inbox",
+      "kind": "screen",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 800
+    },
+    "source": "import { Badge, Button, Heading, Row, Stack, Text } from '@kit';\n\nexport const tweaks = {\n  rowPadding: { type: 'slider', label: 'Row padding', min: 4, max: 24, step: 4, value: 8 },\n};\n\nexport default function Inbox({ rowPadding = 8 }) {\n  return (\n    <Stack gap={5} padding={6}>\n      <Heading level={1} size=\"h3\">\n        Waiting for you\n      </Heading>\n      <Stack gap={2}>\n        <Row data-dc-id=\"first-request\" gap={4} style={{ paddingBlock: rowPadding }}>\n          <Text>New laptop for Sam</Text>\n          <Badge>Equipment</Badge>\n          <Text tone=\"muted\">Waiting 3 days</Text>\n          <Button variant=\"secondary\">Review</Button>\n        </Row>\n        <Row gap={4} style={{ paddingBlock: rowPadding }}>\n          <Text>Conference in May</Text>\n          <Badge>Travel</Badge>\n          <Text tone=\"muted\">Waiting 1 day</Text>\n          <Button variant=\"secondary\">Review</Button>\n        </Row>\n      </Stack>\n    </Stack>\n  );\n}\n"
+  },
+  "after": {
+    "board": {
+      "id": "inbox",
+      "name": "Inbox",
+      "kind": "screen",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 800
+    },
+    "source": "import { Badge, Button, Heading, Row, Stack, Text } from '@kit';\n\nexport const tweaks = {\n  rowPadding: { type: 'slider', label: 'Row padding', min: 4, max: 24, step: 4, value: 8 },\n};\n\nexport default function Inbox({ rowPadding = 8 }) {\n  return (\n    <Stack gap={5} padding={6}>\n      <Heading level={1} size=\"h3\">\n        Waiting for you\n      </Heading>\n      <Stack gap={2}>\n        <Row data-dc-id=\"first-request\" gap={4} style={{ paddingBlock: rowPadding }}>\n          <Text>New laptop for Sam</Text>\n          <Badge>Equipment</Badge>\n          <Badge tone=\"warning\">Waiting 3 days</Badge>\n          <Button>Review</Button>\n        </Row>\n        <Row gap={4} style={{ paddingBlock: rowPadding }}>\n          <Text>Conference in May</Text>\n          <Badge>Travel</Badge>\n          <Text tone=\"muted\">Waiting 1 day</Text>\n          <Button variant=\"secondary\">Review</Button>\n        </Row>\n      </Stack>\n    </Stack>\n  );\n}\n"
+  },
+  "steps": [
+    {
+      "reason": "A request that has waited over two days stands out.",
+      "after": {
+        "board": {
+          "id": "inbox",
+          "name": "Inbox",
+          "kind": "screen",
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 800
+        },
+        "source": "import { Badge, Button, Heading, Row, Stack, Text } from '@kit';\n\nexport const tweaks = {\n  rowPadding: { type: 'slider', label: 'Row padding', min: 4, max: 24, step: 4, value: 8 },\n};\n\nexport default function Inbox({ rowPadding = 8 }) {\n  return (\n    <Stack gap={5} padding={6}>\n      <Heading level={1} size=\"h3\">\n        Waiting for you\n      </Heading>\n      <Stack gap={2}>\n        <Row data-dc-id=\"first-request\" gap={4} style={{ paddingBlock: rowPadding }}>\n          <Text>New laptop for Sam</Text>\n          <Badge>Equipment</Badge>\n          <Badge tone=\"warning\">Waiting 3 days</Badge>\n          <Button variant=\"secondary\">Review</Button>\n        </Row>\n        <Row gap={4} style={{ paddingBlock: rowPadding }}>\n          <Text>Conference in May</Text>\n          <Badge>Travel</Badge>\n          <Text tone=\"muted\">Waiting 1 day</Text>\n          <Button variant=\"secondary\">Review</Button>\n        </Row>\n      </Stack>\n    </Stack>\n  );\n}\n"
+      }
+    }
+  ]
+}

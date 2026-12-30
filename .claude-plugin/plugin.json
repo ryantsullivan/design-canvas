@@ -1,0 +1,12 @@
+{
+  "name": "design-canvas",
+  "displayName": "design-canvas",
+  "version": "0.1.0",
+  "description": "Design screens, flows and prototypes with AI in a live canvas. Every artboard is a real React component in the repo, so a design never has to be translated into code.",
+  "icon": "./assets/icon.png",
+  "author": { "name": "ryantsullivan", "url": "https://github.com/ryantsullivan" },
+  "repository": "https://github.com/ryantsullivan/design-canvas",
+  "license": "MIT",
+  "keywords": ["design", "prototypes", "wireframes", "react", "design systems", "co-editing"],
+  "network": { "hosts": [] }
+}

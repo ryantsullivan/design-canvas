@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "title": "Approvals",
+  "kit": "starter",
+  "mode": "auto",
+  "artboards": [
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "kind": "screen",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "request",
+      "name": "One request",
+      "kind": "screen",
+      "x": 1360,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "approved",
+      "name": "Approved",
+      "kind": "screen",
+      "x": 0,
+      "y": 840,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "inbox-phone",
+      "name": "Inbox, phone",
+      "kind": "screen",
+      "x": 1360,
+      "y": 840,
+      "width": 390,
+      "height": 720
+    }
+  ],
+  "flows": [
+    {
+      "id": "review",
+      "from": { "artboard": "inbox", "element": "review" },
+      "to": "request",
+      "trigger": "click",
+      "transition": "push"
+    },
+    {
+      "id": "approve",
+      "from": { "artboard": "request", "element": "approve" },
+      "to": "approved",
+      "trigger": "click",
+      "transition": "fade"
+    },
+    {
+      "id": "back",
+      "from": { "artboard": "request", "element": "back" },
+      "to": "inbox",
+      "trigger": "click",
+      "transition": "push"
+    },
+    {
+      "id": "done",
+      "from": { "artboard": "approved", "element": "done" },
+      "to": "inbox",
+      "trigger": "click",
+      "transition": "fade"
+    }
+  ]
+}

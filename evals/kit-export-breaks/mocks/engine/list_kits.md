@@ -1,0 +1,1 @@
+{ "kits": [{ "id": "orla", "label": "Orla", "version": "1.2.0", "from": "a folder", "folder": "kits/orla", "default": true }, { "id": "starter", "label": "Starter", "version": "0.1.0", "from": "this plugin", "default": false }], "default": "orla", "locked": false, "problems": [] }

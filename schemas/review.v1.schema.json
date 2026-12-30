@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "review.v1.schema.json",
+  "title": "review.json",
+  "description": "How far the review of a design is, and what was decided. A design without this file is a draft. Fields that are not listed are allowed and kept.",
+  "type": "object",
+  "required": ["state"],
+  "properties": {
+    "state": {
+      "enum": ["draft", "in-review", "approved"],
+      "default": "draft"
+    },
+    "reviewers": {
+      "type": "array",
+      "description": "The names of the people asked to look at it.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "description": "Oldest first.",
+      "items": {
+        "type": "object",
+        "required": ["date", "decision", "by"],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "RFC 3339, in UTC."
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "by": {
+            "type": "string",
+            "description": "The name of the person, or `AI` for Claude. Files from before that have `Claude`."
+          },
+          "state": {
+            "enum": ["draft", "in-review", "approved"],
+            "description": "The state the design got with it, when it got another one."
+          }
+        }
+      }
+    }
+  }
+}

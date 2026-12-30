@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comment.v1.schema.json",
+  "title": "comments/<id>.json",
+  "description": "One comment thread. Its id is the name of the file. Fields that are not listed are allowed and kept.",
+  "type": "object",
+  "required": ["version", "comments"],
+  "properties": {
+    "version": { "const": 1 },
+    "anchor": {
+      "type": "object",
+      "description": "What the thread is about: the whole design when it names no artboard.",
+      "properties": {
+        "artboard": { "$ref": "#/$defs/id" },
+        "artboards": {
+          "type": "array",
+          "description": "All of them when the thread is about several artboards. `artboard` is the first.",
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "elements": {
+          "type": "array",
+          "description": "The data-dc-id of each element it is on. None for the artboard as a whole. On a board, the ids of the items.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "copies": {
+          "type": "array",
+          "description": "For elements that a loop draws several times: which of them it is on.",
+          "examples": [
+            [{ "element": "state", "n": 4, "of": 6, "words": "Late", "row": "Grey Heron B4 Late" }]
+          ],
+          "items": {
+            "type": "object",
+            "required": ["element", "n", "of"],
+            "properties": {
+              "element": { "type": "string", "minLength": 1 },
+              "n": { "type": "integer", "minimum": 1, "description": "Which one it is, from 1." },
+              "of": { "type": "integer", "minimum": 1, "description": "How many there are." },
+              "words": { "type": "string", "description": "The words in it." },
+              "row": { "type": "string", "description": "The words of the row that it is in." }
+            }
+          }
+        },
+        "quote": { "type": "string", "description": "The words it is on." },
+        "at": {
+          "type": "object",
+          "description": "Where its pin is, on the artboard or else on the canvas.",
+          "required": ["x", "y"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        },
+        "within": {
+          "type": "object",
+          "description": "Where in the first element its pin is, from the top left corner of that. Without it the pin is at the top right corner of what the thread is on.",
+          "required": ["x", "y"],
+          "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+        },
+        "area": {
+          "type": "object",
+          "description": "On a board: the area the thread is about.",
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "minimum": 0 },
+            "height": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "status": { "enum": ["open", "resolved"], "default": "open" },
+    "comments": {
+      "type": "array",
+      "description": "Oldest first.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "author", "body", "createdAt"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "author": {
+            "type": "object",
+            "required": ["kind", "name"],
+            "properties": {
+              "kind": { "enum": ["person", "claude"] },
+              "name": { "type": "string" }
+            }
+          },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string", "description": "RFC 3339, in UTC." },
+          "toClaude": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sent to Claude, so it waits on Claude whatever it says."
+          },
+          "via": {
+            "enum": ["copy"],
+            "description": "How it got here when it was not written in the project: from an exported copy for review. It does not wait on Claude, whatever it says."
+          },
+          "editedAt": {
+            "type": "string",
+            "description": "When it was last worded differently. RFC 3339, in UTC."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "author": {
+    "kind": "claude",
+    "name": "AI"
+  },
+  "createdAt": "2026-12-22T09:15:19.000Z",
+  "reason": "The plan does not say who approves the equipment.",
+  "batch": "gaps",
+  "item": "who-pays",
+  "after": {
+    "id": "who-pays",
+    "type": "note",
+    "x": 860,
+    "y": 520,
+    "width": 200,
+    "height": 200,
+    "text": "Who approves the equipment?",
+    "color": "orange",
+    "by": "claude"
+  },
+  "section": {
+    "id": "questions",
+    "x": 0,
+    "y": 440,
+    "width": 1100,
+    "height": 360
+  }
+}

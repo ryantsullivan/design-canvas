@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "title": "Approvals",
+  "kit": "starter",
+  "mode": "direct",
+  "artboards": [
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "kind": "screen",
+      "x": 0,
+      "y": 0,
+      "width": 960,
+      "height": 640
+    },
+    {
+      "id": "inbox-phone",
+      "name": "Inbox, phone",
+      "kind": "screen",
+      "x": 1040,
+      "y": 0,
+      "width": 375,
+      "height": 640
+    },
+    {
+      "id": "poster",
+      "name": "Launch poster",
+      "kind": "visual",
+      "x": 0,
+      "y": 740,
+      "width": 640,
+      "height": 480
+    }
+  ]
+}

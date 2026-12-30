@@ -1,0 +1,4176 @@
+{
+  "version": 1,
+  "import": "@kit",
+  "note": "Written by scripts/build.mjs from the components. Every component with an element also takes className, style, ref and the HTML attributes of its element.",
+  "components": [
+    {
+      "name": "Icon",
+      "group": "Icons",
+      "description": "One of the kit's icons, in the color of the text around it.",
+      "props": {
+        "name": {
+          "type": "icon",
+          "required": true,
+          "description": "Which icon to draw, from the kit's icons folder."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "default": "md"
+        },
+        "label": {
+          "type": "string",
+          "description": "Says what the icon means when nothing beside it does. Leave it out for decoration."
+        }
+      },
+      "example": "examples/icon.tsx",
+      "insert": {
+        "code": "<Icon name=\"star\" size=\"lg\" />",
+        "says": "One of the kit's icons, in the color of the text around it."
+      }
+    },
+    {
+      "name": "Checkbox",
+      "group": "Forms",
+      "description": "A choice that is on, off or partly on.",
+      "props": {
+        "checked": {
+          "type": "enum",
+          "options": [
+            true,
+            false,
+            "indeterminate"
+          ],
+          "description": "Whether it is on. With it, keep the state yourself."
+        },
+        "defaultChecked": {
+          "type": "enum",
+          "options": [
+            true,
+            false,
+            "indeterminate"
+          ],
+          "description": "Whether it is on at first."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "onCheckedChange": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/choice.tsx",
+      "insert": {
+        "code": "<Checkbox aria-label=\"Choice\" defaultChecked />"
+      }
+    },
+    {
+      "name": "CodeInput",
+      "group": "Forms",
+      "description": "A one-time code, one box per digit. Paste and autofill work.",
+      "props": {
+        "length": {
+          "type": "number",
+          "default": 6,
+          "description": "How many digits."
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "The digits already filled in."
+        },
+        "label": {
+          "type": "string",
+          "description": "What the code is for, for screen readers. A FieldLabel does the same."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "onValueChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/input.tsx",
+      "insert": {
+        "code": "<CodeInput defaultValue=\"4071\" />"
+      }
+    },
+    {
+      "name": "Dropzone",
+      "group": "Forms",
+      "description": "A place to drop files, or press to choose them.",
+      "props": {
+        "title": {
+          "type": "content",
+          "default": "Drop files here or choose from your computer"
+        },
+        "hint": {
+          "type": "content",
+          "description": "Which files, such as \"PDF or PNG, up to 10 MB\"."
+        },
+        "accept": {
+          "type": "string",
+          "description": "The file types it takes, such as \".pdf,image/*\"."
+        },
+        "multiple": {
+          "type": "boolean",
+          "default": false
+        },
+        "onFiles": {
+          "type": "function"
+        }
+      },
+      "example": "examples/dropzone.tsx",
+      "insert": {
+        "code": "<Dropzone hint=\"PDF or PNG, up to 10 MB\" />",
+        "width": 400
+      }
+    },
+    {
+      "name": "Field",
+      "group": "Forms",
+      "description": "One control with its label, help and error. It connects them for screen readers.",
+      "props": {
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ],
+          "default": "vertical",
+          "description": "Vertical puts the label above; horizontal puts it beside, as for a Checkbox or Switch."
+        },
+        "invalid": {
+          "type": "boolean",
+          "default": false,
+          "description": "Marks the control as wrong. Say why in a FieldError."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "example": "examples/field.tsx",
+      "insert": {
+        "code": "<Field>\n  <FieldLabel>Name</FieldLabel>\n  <Input placeholder=\"First and last name\" />\n  <FieldDescription>As it is written on the invoice.</FieldDescription>\n</Field>",
+        "says": "One thing to fill in, with its label, help and error.",
+        "width": 320
+      }
+    },
+    {
+      "name": "FieldContent",
+      "group": "Forms",
+      "partOf": "Field",
+      "description": "The label and help beside a Checkbox or Switch in a horizontal Field.",
+      "props": {},
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "FieldDescription",
+      "group": "Forms",
+      "partOf": "Field",
+      "description": "Help below a control.",
+      "props": {},
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "FieldError",
+      "group": "Forms",
+      "partOf": "Field",
+      "description": "What is wrong and how to fix it, below the control. Shown while the Field is invalid.",
+      "props": {},
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "FieldLabel",
+      "group": "Forms",
+      "partOf": "Field",
+      "description": "The label of a Field.",
+      "props": {
+        "optional": {
+          "type": "boolean",
+          "default": false,
+          "description": "Adds \"Optional\" after the label."
+        }
+      },
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "FieldLegend",
+      "group": "Forms",
+      "partOf": "Field",
+      "description": "The title of a FieldSet.",
+      "props": {},
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "FieldSet",
+      "group": "Forms",
+      "partOf": "Field",
+      "description": "Several fields that belong together, under one FieldLegend.",
+      "props": {},
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "Input",
+      "group": "Forms",
+      "description": "One line of text.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "What is picked or typed at first."
+        },
+        "type": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Shown until there is a value."
+        },
+        "required": {
+          "type": "boolean"
+        }
+      },
+      "example": "examples/input.tsx",
+      "insert": {
+        "code": "<Input placeholder=\"Name\" />",
+        "says": "One line to type in.",
+        "width": 280
+      }
+    },
+    {
+      "name": "InputGroup",
+      "group": "Forms",
+      "description": "An Input with an icon, a unit or a button inside its edge.",
+      "props": {},
+      "example": "examples/field.tsx",
+      "insert": {
+        "code": "<InputGroup>\n  <InputGroupAddon>\n    <Icon name=\"search\" />\n  </InputGroupAddon>\n  <Input aria-label=\"Search\" placeholder=\"Search\" />\n</InputGroup>",
+        "says": "A field with an icon, a unit or a button inside its edge.",
+        "width": 320
+      }
+    },
+    {
+      "name": "InputGroupAddon",
+      "group": "Forms",
+      "partOf": "InputGroup",
+      "description": "What sits beside the Input in an InputGroup.",
+      "props": {},
+      "example": "examples/field.tsx"
+    },
+    {
+      "name": "Label",
+      "group": "Forms",
+      "description": "A label on its own, for a control outside a Field.",
+      "props": {},
+      "example": "examples/field.tsx",
+      "insert": {
+        "code": "<Label>Label</Label>",
+        "says": "A label on its own, for something without one."
+      }
+    },
+    {
+      "name": "RadioGroup",
+      "group": "Forms",
+      "description": "A list where one choice is picked.",
+      "props": {
+        "required": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "What is picked or typed at first."
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "onValueChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/choice.tsx",
+      "insert": {
+        "code": "<RadioGroup defaultValue=\"one\" aria-label=\"Choice\">\n  <RadioGroupItem value=\"one\">First choice</RadioGroupItem>\n  <RadioGroupItem value=\"two\">Second choice</RadioGroupItem>\n</RadioGroup>"
+      }
+    },
+    {
+      "name": "RadioGroupItem",
+      "group": "Forms",
+      "partOf": "RadioGroup",
+      "description": "One choice in a RadioGroup, with its label as children.",
+      "props": {
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "What the group's value becomes when this is picked."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "card": {
+          "type": "boolean",
+          "default": false,
+          "description": "Draws a border around the choice, for a few choices with more to say."
+        }
+      },
+      "example": "examples/choice.tsx"
+    },
+    {
+      "name": "Slider",
+      "group": "Forms",
+      "description": "Picks a number, or a range when given two values, by dragging.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "What the slider sets, for screen readers. With two thumbs it is used for both."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "value": {
+          "type": "list",
+          "of": "number[]",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "list",
+          "of": "number[]",
+          "description": "What is picked or typed at first."
+        },
+        "onValueChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/choice.tsx",
+      "insert": {
+        "code": "<Slider label=\"Amount\" defaultValue={[40]} />",
+        "width": 280
+      }
+    },
+    {
+      "name": "Switch",
+      "group": "Forms",
+      "description": "Turns a setting on or off at once, with no Save.",
+      "props": {
+        "checked": {
+          "type": "boolean",
+          "description": "Whether it is on. With it, keep the state yourself."
+        },
+        "defaultChecked": {
+          "type": "boolean",
+          "description": "Whether it is on at first."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "onCheckedChange": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/choice.tsx",
+      "insert": {
+        "code": "<Switch aria-label=\"Setting\" defaultChecked />"
+      }
+    },
+    {
+      "name": "Textarea",
+      "group": "Forms",
+      "description": "Several lines of text.",
+      "props": {
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Shown until there is a value."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "number"
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "What is picked or typed at first."
+        }
+      },
+      "example": "examples/dialog.tsx",
+      "insert": {
+        "code": "<Textarea placeholder=\"Message\" />",
+        "says": "Several lines to type in.",
+        "width": 320
+      }
+    },
+    {
+      "name": "Combobox",
+      "group": "Forms",
+      "description": "Picks one choice from a long list by typing.",
+      "props": {
+        "options": {
+          "type": "list",
+          "of": "ComboboxOption[]",
+          "required": true,
+          "description": "The choices, each with a value and a label."
+        },
+        "value": {
+          "type": "string"
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "Choose one"
+        },
+        "searchPlaceholder": {
+          "type": "string",
+          "default": "Search"
+        },
+        "emptyText": {
+          "type": "string",
+          "default": "Nothing matches.",
+          "description": "Says that nothing matches."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Starts with the list open."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/combobox.tsx",
+      "insert": {
+        "code": "<Combobox\n  aria-label=\"Choice\"\n  options={[\n    { value: 'one', label: 'First choice' },\n    { value: 'two', label: 'Second choice' },\n    { value: 'three', label: 'Third choice' },\n  ]}\n  defaultValue=\"one\"\n/>",
+        "width": 240
+      }
+    },
+    {
+      "name": "Command",
+      "group": "Forms",
+      "description": "A searchable list of actions or things, worked from the keyboard.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": "Commands",
+          "description": "What the list is for, for screen readers."
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "onValueChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/command.tsx",
+      "insert": {
+        "code": "<Command>\n  <CommandInput placeholder=\"Type a command or search\" />\n  <CommandList>\n    <CommandGroup heading=\"Actions\">\n      <CommandItem icon=\"file-plus\">New file</CommandItem>\n      <CommandItem icon=\"settings\">Settings</CommandItem>\n    </CommandGroup>\n  </CommandList>\n</Command>",
+        "width": 420
+      }
+    },
+    {
+      "name": "CommandEmpty",
+      "group": "Forms",
+      "partOf": "Command",
+      "description": "Shown when the search finds nothing.",
+      "props": {},
+      "example": "examples/command.tsx"
+    },
+    {
+      "name": "CommandGroup",
+      "group": "Forms",
+      "partOf": "Command",
+      "description": "Items that belong together, with a heading.",
+      "props": {
+        "heading": {
+          "type": "content",
+          "description": "The title above the group."
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        }
+      },
+      "example": "examples/command.tsx"
+    },
+    {
+      "name": "CommandInput",
+      "group": "Forms",
+      "partOf": "Command",
+      "description": "The search box of a Command.",
+      "props": {
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "onValueChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/command.tsx"
+    },
+    {
+      "name": "CommandItem",
+      "group": "Forms",
+      "partOf": "Command",
+      "description": "One thing to pick in a Command.",
+      "props": {
+        "icon": {
+          "type": "icon",
+          "description": "An icon before the text."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "onSelect": {
+          "type": "function"
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        }
+      },
+      "example": "examples/command.tsx"
+    },
+    {
+      "name": "CommandList",
+      "group": "Forms",
+      "partOf": "Command",
+      "description": "Holds the groups and items of a Command.",
+      "props": {},
+      "example": "examples/command.tsx"
+    },
+    {
+      "name": "CommandShortcut",
+      "group": "Forms",
+      "partOf": "Command",
+      "description": "The key for an item, at its end.",
+      "props": {},
+      "example": "examples/command.tsx"
+    },
+    {
+      "name": "Select",
+      "group": "Forms",
+      "element": false,
+      "description": "Picks one of a few known choices. For long lists, use a Combobox.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "What is picked or typed at first."
+        },
+        "onValueChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/select.tsx",
+      "insert": {
+        "code": "<Select defaultValue=\"one\">\n  <SelectTrigger aria-label=\"Choice\">\n    <SelectValue placeholder=\"Choose one\" />\n  </SelectTrigger>\n  <SelectContent>\n    <SelectItem value=\"one\">First choice</SelectItem>\n    <SelectItem value=\"two\">Second choice</SelectItem>\n    <SelectItem value=\"three\">Third choice</SelectItem>\n  </SelectContent>\n</Select>",
+        "says": "Picks one of a few known choices.",
+        "width": 240
+      }
+    },
+    {
+      "name": "SelectContent",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "The list that opens.",
+      "props": {
+        "side": {
+          "type": "enum",
+          "options": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "description": "Which side of the trigger it opens on."
+        },
+        "sideOffset": {
+          "type": "number",
+          "description": "Pixels between it and the trigger."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "How it lines up with the trigger."
+        }
+      },
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "SelectGroup",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "Choices that belong together, under a SelectLabel.",
+      "props": {},
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "SelectItem",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "One choice.",
+      "props": {
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "SelectLabel",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "The title of a SelectGroup.",
+      "props": {},
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "SelectSeparator",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "A line between groups of choices.",
+      "props": {},
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "SelectTrigger",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "The closed Select. Put a SelectValue inside.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "SelectValue",
+      "group": "Forms",
+      "partOf": "Select",
+      "description": "Shows the picked choice, or the placeholder until there is one.",
+      "props": {
+        "placeholder": {
+          "type": "content",
+          "description": "Shown until there is a value."
+        }
+      },
+      "example": "examples/select.tsx"
+    },
+    {
+      "name": "BarChart",
+      "group": "Charts",
+      "description": "Compares amounts across categories or periods.",
+      "props": {
+        "stacked": {
+          "type": "boolean",
+          "default": false,
+          "description": "Puts series on top of each other when they add up to a whole."
+        },
+        "data": {
+          "type": "list",
+          "of": "ChartRow[]",
+          "required": true,
+          "description": "The rows, in the order to draw them."
+        },
+        "x": {
+          "type": "string",
+          "required": true,
+          "description": "The field that names each row, such as \"month\"."
+        },
+        "series": {
+          "type": "list",
+          "of": "ChartSeries[]",
+          "required": true,
+          "description": "What to draw, up to six. Colors follow this order."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What the chart shows, for screen readers."
+        },
+        "height": {
+          "type": "number",
+          "default": 240,
+          "description": "In pixels."
+        },
+        "format": {
+          "type": "enum",
+          "options": [
+            "number",
+            "percent",
+            "usd",
+            "eur",
+            "gbp"
+          ],
+          "default": "number",
+          "description": "How numbers are written."
+        }
+      },
+      "example": "examples/bar-chart.tsx",
+      "insert": {
+        "code": "<BarChart\n  label=\"Amount by month\"\n  data={[\n    { month: 'Jan', amount: 31 },\n    { month: 'Feb', amount: 28 },\n    { month: 'Mar', amount: 44 },\n    { month: 'Apr', amount: 39 },\n  ]}\n  x=\"month\"\n  series={[{ key: 'amount', label: 'Amount' }]}\n/>",
+        "width": 420
+      }
+    },
+    {
+      "name": "LineChart",
+      "group": "Charts",
+      "description": "Shows how something changes over time. A missing value leaves a gap.",
+      "props": {
+        "area": {
+          "type": "boolean",
+          "default": false,
+          "description": "Fills under the line with a light wash. Best with one series."
+        },
+        "data": {
+          "type": "list",
+          "of": "ChartRow[]",
+          "required": true,
+          "description": "The rows, in the order to draw them."
+        },
+        "x": {
+          "type": "string",
+          "required": true,
+          "description": "The field that names each row, such as \"month\"."
+        },
+        "series": {
+          "type": "list",
+          "of": "ChartSeries[]",
+          "required": true,
+          "description": "What to draw, up to six. Colors follow this order."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What the chart shows, for screen readers."
+        },
+        "height": {
+          "type": "number",
+          "default": 240,
+          "description": "In pixels."
+        },
+        "format": {
+          "type": "enum",
+          "options": [
+            "number",
+            "percent",
+            "usd",
+            "eur",
+            "gbp"
+          ],
+          "default": "number",
+          "description": "How numbers are written."
+        }
+      },
+      "example": "examples/line-chart.tsx",
+      "insert": {
+        "code": "<LineChart\n  label=\"Amount by week\"\n  data={[\n    { week: 'W1', amount: 12 },\n    { week: 'W2', amount: 18 },\n    { week: 'W3', amount: 16 },\n    { week: 'W4', amount: 27 },\n  ]}\n  x=\"week\"\n  series={[{ key: 'amount', label: 'Amount' }]}\n/>",
+        "width": 420
+      }
+    },
+    {
+      "name": "SegmentedBar",
+      "group": "Charts",
+      "description": "One whole split into its parts, with each part's share in the legend.",
+      "props": {
+        "parts": {
+          "type": "list",
+          "of": "{ label: string; value: number; }[]",
+          "required": true,
+          "description": "The parts, in order. Up to six."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What the whole is, for screen readers."
+        }
+      },
+      "example": "examples/segmented-bar.tsx",
+      "insert": {
+        "code": "<SegmentedBar\n  label=\"Share by type\"\n  parts={[\n    { label: 'First', value: 50 },\n    { label: 'Second', value: 30 },\n    { label: 'Third', value: 20 },\n  ]}\n/>",
+        "width": 400
+      }
+    },
+    {
+      "name": "Sparkline",
+      "group": "Charts",
+      "description": "A line the size of a word, for the shape of a trend beside its number.",
+      "props": {
+        "values": {
+          "type": "list",
+          "of": "number[]",
+          "required": true,
+          "description": "The numbers, oldest first."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What it shows, for screen readers."
+        }
+      },
+      "example": "examples/stat.tsx",
+      "insert": {
+        "code": "<Sparkline label=\"Eight weeks, rising\" values={[12, 15, 14, 18, 21, 19, 26, 30]} />"
+      }
+    },
+    {
+      "name": "Stack",
+      "group": "Layout",
+      "description": "Children in a column with even space between them.",
+      "props": {
+        "gap": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "default": 4,
+          "token": "space",
+          "description": "Space between the children, on the space scale."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ],
+          "default": "stretch",
+          "description": "Where children sit across the stack."
+        },
+        "justify": {
+          "type": "enum",
+          "options": [
+            "start",
+            "center",
+            "end",
+            "between"
+          ],
+          "default": "start",
+          "description": "Where children sit along the stack."
+        },
+        "padding": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the edges, on the space scale."
+        },
+        "paddingX": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the left and right edges, over padding."
+        },
+        "paddingY": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the top and bottom edges, over padding."
+        },
+        "background": {
+          "type": "enum",
+          "options": [
+            "none",
+            "canvas",
+            "surface",
+            "sunken",
+            "accent"
+          ],
+          "default": "none",
+          "description": "The color behind the content."
+        },
+        "as": {
+          "type": "enum",
+          "options": [
+            "div",
+            "section",
+            "article",
+            "header",
+            "footer",
+            "main",
+            "nav",
+            "aside",
+            "form",
+            "ul",
+            "ol",
+            "li"
+          ],
+          "default": "div",
+          "description": "The element to render, when a div says too little."
+        }
+      },
+      "example": "examples/accordion.tsx",
+      "insert": {
+        "code": "<Stack>\n  <Placeholder height=\"3rem\" label=\"One\" />\n  <Placeholder height=\"3rem\" label=\"Two\" />\n  <Placeholder height=\"3rem\" label=\"Three\" />\n</Stack>",
+        "says": "Things under each other with even space between them.",
+        "width": 280
+      }
+    },
+    {
+      "name": "Row",
+      "group": "Layout",
+      "description": "Children side by side with even space between them.",
+      "props": {
+        "gap": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "default": 3,
+          "token": "space",
+          "description": "Space between the children, on the space scale."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ],
+          "default": "center",
+          "description": "Where children sit across the row."
+        },
+        "justify": {
+          "type": "enum",
+          "options": [
+            "start",
+            "center",
+            "end",
+            "between"
+          ],
+          "default": "start",
+          "description": "Where children sit along the row."
+        },
+        "wrap": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lets children move to a new line when the row is full."
+        },
+        "padding": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the edges, on the space scale."
+        },
+        "paddingX": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the left and right edges, over padding."
+        },
+        "paddingY": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the top and bottom edges, over padding."
+        },
+        "background": {
+          "type": "enum",
+          "options": [
+            "none",
+            "canvas",
+            "surface",
+            "sunken",
+            "accent"
+          ],
+          "default": "none",
+          "description": "The color behind the content."
+        },
+        "as": {
+          "type": "enum",
+          "options": [
+            "div",
+            "section",
+            "article",
+            "header",
+            "footer",
+            "main",
+            "nav",
+            "aside",
+            "form",
+            "ul",
+            "ol",
+            "li"
+          ],
+          "default": "div",
+          "description": "The element to render, when a div says too little."
+        }
+      },
+      "example": "examples/avatar.tsx",
+      "insert": {
+        "code": "<Row>\n  <Placeholder height=\"4rem\" label=\"One\" />\n  <Placeholder height=\"4rem\" label=\"Two\" />\n  <Placeholder height=\"4rem\" label=\"Three\" />\n</Row>",
+        "says": "Things side by side with even space between them.",
+        "width": 420
+      }
+    },
+    {
+      "name": "Grid",
+      "group": "Layout",
+      "description": "Children in equal columns.",
+      "props": {
+        "columns": {
+          "type": "enum",
+          "options": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            12
+          ],
+          "description": "How many equal columns. Leave it out and set minColumn for columns that adapt to the width."
+        },
+        "minColumn": {
+          "type": "string",
+          "description": "The narrowest a column may get, such as \"16rem\". The grid fits as many as it can."
+        },
+        "gap": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "default": 4,
+          "token": "space",
+          "description": "Space between the cells, on the space scale."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ],
+          "default": "stretch",
+          "description": "Where children sit in their row."
+        },
+        "padding": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the edges, on the space scale."
+        },
+        "paddingX": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the left and right edges, over padding."
+        },
+        "paddingY": {
+          "type": "enum",
+          "options": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "token": "space",
+          "description": "Space inside the top and bottom edges, over padding."
+        },
+        "background": {
+          "type": "enum",
+          "options": [
+            "none",
+            "canvas",
+            "surface",
+            "sunken",
+            "accent"
+          ],
+          "default": "none",
+          "description": "The color behind the content."
+        },
+        "as": {
+          "type": "enum",
+          "options": [
+            "div",
+            "section",
+            "article",
+            "header",
+            "footer",
+            "main",
+            "nav",
+            "aside",
+            "form",
+            "ul",
+            "ol",
+            "li"
+          ],
+          "default": "div",
+          "description": "The element to render, when a div says too little."
+        }
+      },
+      "example": "examples/bar-chart.tsx",
+      "insert": {
+        "code": "<Grid columns={2}>\n  <Placeholder height=\"4rem\" label=\"One\" />\n  <Placeholder height=\"4rem\" label=\"Two\" />\n  <Placeholder height=\"4rem\" label=\"Three\" />\n  <Placeholder height=\"4rem\" label=\"Four\" />\n</Grid>",
+        "says": "Things in columns of the same width.",
+        "width": 420
+      }
+    },
+    {
+      "name": "Container",
+      "group": "Layout",
+      "description": "Centers the page content and keeps it from getting too wide.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "default": "lg",
+          "token": "container",
+          "description": "The widest the content may get."
+        }
+      },
+      "example": "examples/screen-page.tsx",
+      "insert": {
+        "code": "<Container>\n  <Placeholder height=\"8rem\" label=\"Content\" />\n</Container>",
+        "width": "full"
+      }
+    },
+    {
+      "name": "Screen",
+      "group": "Layout",
+      "description": "The outermost element of a screen: fills the artboard and sets its background.",
+      "props": {
+        "background": {
+          "type": "enum",
+          "options": [
+            "canvas",
+            "surface",
+            "sunken"
+          ],
+          "default": "canvas"
+        }
+      },
+      "example": "examples/screen.tsx",
+      "insert": false
+    },
+    {
+      "name": "Separator",
+      "group": "Layout",
+      "description": "A hairline between two groups.",
+      "props": {
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "description": "Either `vertical` or `horizontal`. Defaults to `horizontal`."
+        }
+      },
+      "example": "examples/layout.tsx",
+      "insert": {
+        "code": "<Separator />",
+        "width": 280
+      }
+    },
+    {
+      "name": "AspectRatio",
+      "group": "Layout",
+      "description": "Holds its content to a fixed shape at any width.",
+      "props": {
+        "ratio": {
+          "type": "number",
+          "default": 1,
+          "description": "Width divided by height, such as 16/9."
+        }
+      },
+      "example": "examples/layout.tsx",
+      "insert": {
+        "code": "<AspectRatio ratio={16 / 9}>\n  <Placeholder height=\"100%\" label=\"16 by 9\" />\n</AspectRatio>",
+        "says": "Keeps what it holds in a fixed shape at any width.",
+        "width": 320
+      }
+    },
+    {
+      "name": "ScrollArea",
+      "group": "Layout",
+      "description": "Scrolls its content inside a fixed height, with a quiet scrollbar. Give it a height.",
+      "props": {
+        "type": {
+          "type": "enum",
+          "options": [
+            "auto",
+            "always",
+            "scroll",
+            "hover"
+          ]
+        }
+      },
+      "example": "examples/scroll-area.tsx",
+      "insert": {
+        "code": "<ScrollArea style={{ height: 160 }}>\n  <Stack>\n    <Placeholder height=\"6rem\" label=\"One\" />\n    <Placeholder height=\"6rem\" label=\"Two\" />\n  </Stack>\n</ScrollArea>",
+        "says": "Scrolls what it holds inside a fixed height.",
+        "width": 280
+      }
+    },
+    {
+      "name": "ScreenSplit",
+      "group": "Layout",
+      "partOf": "Screen",
+      "description": "A side panel and the main area next to it. Put a Sidebar and a ScreenMain inside.",
+      "props": {},
+      "example": "examples/screen.tsx"
+    },
+    {
+      "name": "ScreenMain",
+      "group": "Layout",
+      "partOf": "Screen",
+      "description": "The main area of a screen, beside a Sidebar or below a TopBar.",
+      "props": {},
+      "example": "examples/screen.tsx"
+    },
+    {
+      "name": "Heading",
+      "group": "Text",
+      "description": "A title. Pick the level for the outline and the size for the look.",
+      "props": {
+        "level": {
+          "type": "enum",
+          "options": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "default": 2,
+          "description": "The level in the page outline, from 1 to 6. It also sets the size."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "display",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ],
+          "token": "size",
+          "description": "A size other than the level's own, so the outline stays right."
+        },
+        "font": {
+          "type": "enum",
+          "options": [
+            "sans",
+            "serif"
+          ],
+          "default": "sans",
+          "token": "font"
+        }
+      },
+      "example": "examples/screen-page.tsx",
+      "insert": {
+        "code": "<Heading>Heading</Heading>",
+        "says": "A title."
+      }
+    },
+    {
+      "name": "Text",
+      "group": "Text",
+      "description": "A run of text.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "xs",
+            "sm",
+            "md",
+            "body",
+            "lg"
+          ],
+          "default": "md",
+          "token": "size"
+        },
+        "tone": {
+          "type": "enum",
+          "options": [
+            "default",
+            "muted",
+            "faint",
+            "accent",
+            "danger",
+            "warning",
+            "success",
+            "inherit"
+          ],
+          "default": "default"
+        },
+        "weight": {
+          "type": "enum",
+          "options": [
+            "regular",
+            "medium",
+            "semibold"
+          ],
+          "default": "regular",
+          "token": "weight"
+        },
+        "font": {
+          "type": "enum",
+          "options": [
+            "sans",
+            "serif",
+            "mono"
+          ],
+          "default": "sans",
+          "token": "font"
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "truncate": {
+          "type": "boolean",
+          "default": false,
+          "description": "Keeps the text on one line and ends it with an ellipsis."
+        },
+        "tabular": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lines figures up in columns."
+        },
+        "as": {
+          "type": "enum",
+          "options": [
+            "p",
+            "span",
+            "div",
+            "strong",
+            "em",
+            "time",
+            "figcaption",
+            "legend"
+          ],
+          "default": "p"
+        }
+      },
+      "example": "examples/accordion.tsx",
+      "insert": {
+        "code": "<Text>A line of text</Text>",
+        "says": "A line or a paragraph of text."
+      }
+    },
+    {
+      "name": "Link",
+      "group": "Text",
+      "description": "A link to somewhere else. For something that happens here, use a Button.",
+      "props": {
+        "variant": {
+          "type": "enum",
+          "options": [
+            "accent",
+            "quiet"
+          ],
+          "default": "accent",
+          "description": "Accent for links in text, quiet for lists and footers."
+        }
+      },
+      "example": "examples/hover-card.tsx",
+      "insert": {
+        "code": "<Link href=\"#\">Link</Link>"
+      }
+    },
+    {
+      "name": "Code",
+      "group": "Text",
+      "description": "A short piece of code inside a sentence.",
+      "props": {},
+      "example": "examples/typography.tsx",
+      "insert": {
+        "code": "<Code>code</Code>"
+      }
+    },
+    {
+      "name": "Kbd",
+      "group": "Text",
+      "description": "A key or key combination, such as ⌘K.",
+      "props": {},
+      "example": "examples/input.tsx",
+      "insert": {
+        "code": "<Kbd>Esc</Kbd>"
+      }
+    },
+    {
+      "name": "Prose",
+      "group": "Text",
+      "description": "Long-form reading text: plain headings, paragraphs, lists and quotes inside it are styled.",
+      "props": {},
+      "example": "examples/typography.tsx",
+      "insert": {
+        "code": "<Prose>\n  <h2>A longer read</h2>\n  <p>Paragraphs, lists and quotes in here are styled as text to read.</p>\n  <ul>\n    <li>First point</li>\n    <li>Second point</li>\n  </ul>\n</Prose>",
+        "says": "Longer text to read, with its own headings, lists and quotes.",
+        "width": 480
+      }
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "description": "Does something when pressed. Say what in one or two words, starting with a verb.",
+      "props": {
+        "variant": {
+          "type": "enum",
+          "options": [
+            "primary",
+            "secondary",
+            "ghost",
+            "danger",
+            "link"
+          ],
+          "default": "primary",
+          "description": "One primary button per view; the rest are secondary or ghost."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        },
+        "loading": {
+          "type": "boolean",
+          "default": false,
+          "description": "Shows a spinner and ignores presses."
+        },
+        "block": {
+          "type": "boolean",
+          "default": false,
+          "description": "Fills the width it is given."
+        },
+        "asChild": {
+          "type": "boolean",
+          "default": false,
+          "description": "Puts the button's look on the single child, such as a Link."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "type": {
+          "type": "enum",
+          "options": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        }
+      },
+      "example": "examples/button.tsx",
+      "insert": {
+        "code": "<Button>Button</Button>"
+      }
+    },
+    {
+      "name": "IconButton",
+      "group": "Actions",
+      "description": "A square button with only an icon. Wrap it in a Tooltip when the icon is not obvious.",
+      "props": {
+        "icon": {
+          "type": "icon",
+          "required": true,
+          "description": "The icon inside."
+        },
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What the button does, for people who cannot see the icon."
+        },
+        "variant": {
+          "type": "enum",
+          "options": [
+            "primary",
+            "secondary",
+            "ghost",
+            "danger"
+          ],
+          "default": "ghost",
+          "description": "One primary button per view; the rest are secondary or ghost."
+        },
+        "type": {
+          "type": "enum",
+          "options": [
+            "button",
+            "submit",
+            "reset"
+          ]
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        }
+      },
+      "example": "examples/button.tsx",
+      "insert": {
+        "code": "<IconButton icon=\"plus\" label=\"Add\" variant=\"secondary\" />",
+        "says": "A square button with an icon and no words."
+      }
+    },
+    {
+      "name": "ButtonGroup",
+      "group": "Actions",
+      "description": "Joins related buttons into one control.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "What the buttons do together, for screen readers."
+        }
+      },
+      "example": "examples/button.tsx",
+      "insert": {
+        "code": "<ButtonGroup>\n  <Button variant=\"secondary\">Left</Button>\n  <Button variant=\"secondary\">Middle</Button>\n  <Button variant=\"secondary\">Right</Button>\n</ButtonGroup>"
+      }
+    },
+    {
+      "name": "Toggle",
+      "group": "Actions",
+      "description": "A button that stays pressed, such as Bold.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        },
+        "pressed": {
+          "type": "boolean",
+          "description": "Whether it is pressed. With it, keep the state yourself."
+        },
+        "defaultPressed": {
+          "type": "boolean",
+          "description": "Whether it is pressed at first."
+        },
+        "onPressedChange": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/toggle.tsx",
+      "insert": {
+        "code": "<Toggle aria-label=\"Bold\" defaultPressed>\n  <Icon name=\"bold\" />\n</Toggle>"
+      }
+    },
+    {
+      "name": "ToggleGroup",
+      "group": "Actions",
+      "description": "A row of choices where one (type \"single\") or several (type \"multiple\") stay pressed.",
+      "props": {
+        "type": {
+          "type": "enum",
+          "options": [
+            "multiple",
+            "single"
+          ],
+          "required": true
+        },
+        "value": {
+          "type": "any",
+          "of": "string | string[]",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "any",
+          "of": "string | string[]",
+          "description": "What is picked or typed at first."
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ]
+        }
+      },
+      "example": "examples/toggle.tsx",
+      "insert": {
+        "code": "<ToggleGroup type=\"single\" defaultValue=\"list\" aria-label=\"View\">\n  <ToggleGroupItem value=\"list\">List</ToggleGroupItem>\n  <ToggleGroupItem value=\"board\">Board</ToggleGroupItem>\n</ToggleGroup>",
+        "says": "A row of choices that stay pressed, one or several at a time."
+      }
+    },
+    {
+      "name": "ToggleGroupItem",
+      "group": "Actions",
+      "partOf": "ToggleGroup",
+      "description": "One choice in a ToggleGroup.",
+      "props": {
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "What is picked or typed. With it, keep the state yourself."
+        }
+      },
+      "example": "examples/toggle.tsx"
+    },
+    {
+      "name": "Calendar",
+      "group": "Forms",
+      "description": "A month of days to pick from. Mode \"single\" picks a day, \"range\" a first and last day.",
+      "props": {
+        "mode": {
+          "type": "enum",
+          "options": [
+            "multiple",
+            "range",
+            "single"
+          ],
+          "description": "How many days can be picked."
+        },
+        "defaultMonth": {
+          "type": "any",
+          "of": "Date"
+        },
+        "numberOfMonths": {
+          "type": "number"
+        },
+        "firstDay": {
+          "type": "any",
+          "of": "Date",
+          "description": "The first day that can be picked."
+        },
+        "lastDay": {
+          "type": "any",
+          "of": "Date",
+          "description": "The last day that can be picked."
+        },
+        "weekends": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether Saturdays and Sundays can be picked."
+        },
+        "selected": {
+          "type": "any",
+          "of": "Date",
+          "description": "The picked day: one date, a list in mode \"multiple\", or { from, to } in mode \"range\"."
+        },
+        "onSelect": {
+          "type": "function"
+        }
+      },
+      "example": "examples/calendar.tsx",
+      "insert": {
+        "code": "<Calendar\n  mode=\"single\"\n  defaultMonth={new Date(2030, 4, 1)}\n  selected={new Date(2030, 4, 14)}\n/>",
+        "says": "A month to pick a day from, or a first and last day."
+      }
+    },
+    {
+      "name": "DatePicker",
+      "group": "Forms",
+      "description": "Picks one day from a calendar that opens below.",
+      "props": {
+        "value": {
+          "type": "any",
+          "of": "Date"
+        },
+        "defaultValue": {
+          "type": "any",
+          "of": "Date"
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "Choose a date"
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Starts with the calendar open."
+        },
+        "locale": {
+          "type": "string",
+          "default": "en-US",
+          "description": "The language the date is written in, such as \"en-GB\"."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md",
+          "token": "control"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/date-picker.tsx",
+      "insert": {
+        "code": "<DatePicker aria-label=\"Date\" defaultValue={new Date(2030, 4, 14)} />",
+        "width": 220
+      }
+    },
+    {
+      "name": "Card",
+      "group": "Content",
+      "description": "Holds one thing and what can be done with it.",
+      "props": {
+        "variant": {
+          "type": "enum",
+          "options": [
+            "outline",
+            "raised",
+            "quiet"
+          ],
+          "default": "outline",
+          "description": "Outline sits flat on the page, raised lifts off it, quiet has no edge."
+        },
+        "interactive": {
+          "type": "boolean",
+          "default": false,
+          "description": "Reacts to the pointer, for a card that is itself a link or button."
+        }
+      },
+      "example": "examples/card.tsx",
+      "insert": {
+        "code": "<Card>\n  <CardHeader>\n    <CardTitle>Card title</CardTitle>\n    <CardDescription>What this card is about</CardDescription>\n  </CardHeader>\n  <CardContent>\n    <Text>What it says.</Text>\n  </CardContent>\n  <CardFooter>\n    <Button size=\"sm\">Open</Button>\n  </CardFooter>\n</Card>",
+        "width": 320
+      }
+    },
+    {
+      "name": "Badge",
+      "group": "Content",
+      "description": "A word or number that marks a state, a type or a count. The text always says it; color only helps.",
+      "props": {
+        "tone": {
+          "type": "enum",
+          "options": [
+            "neutral",
+            "accent",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "neutral"
+        },
+        "variant": {
+          "type": "enum",
+          "options": [
+            "soft",
+            "solid",
+            "outline"
+          ],
+          "default": "soft"
+        },
+        "dot": {
+          "type": "boolean",
+          "default": false,
+          "description": "Adds a small dot before the text, for a state such as Active."
+        }
+      },
+      "example": "examples/badge.tsx",
+      "insert": {
+        "code": "<Badge tone=\"accent\">New</Badge>",
+        "says": "A word or number that marks a state, a type or a count."
+      }
+    },
+    {
+      "name": "Avatar",
+      "group": "Content",
+      "description": "A person or team, as a picture or their initials.",
+      "props": {
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "The person's name. It gives the initials and the accessible name."
+        },
+        "src": {
+          "type": "string",
+          "description": "A picture. The initials show until it loads."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "default": "md"
+        }
+      },
+      "example": "examples/avatar.tsx",
+      "insert": {
+        "code": "<Avatar name=\"Amara Diallo\" />"
+      }
+    },
+    {
+      "name": "Alert",
+      "group": "Content",
+      "description": "A message that stays on the page until its cause is gone.",
+      "props": {
+        "tone": {
+          "type": "enum",
+          "options": [
+            "neutral",
+            "accent",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "neutral"
+        },
+        "icon": {
+          "type": "icon",
+          "description": "An icon other than the tone's own."
+        }
+      },
+      "example": "examples/alert.tsx",
+      "insert": {
+        "code": "<Alert>\n  <AlertTitle>Something to know</AlertTitle>\n  <AlertDescription>What it means, and what to do about it.</AlertDescription>\n</Alert>",
+        "width": 400
+      }
+    },
+    {
+      "name": "EmptyState",
+      "group": "Content",
+      "description": "The empty state of a list or screen: what belongs here and how to add the first one.",
+      "props": {},
+      "example": "examples/empty-state.tsx",
+      "insert": {
+        "code": "<EmptyState>\n  <EmptyStateIcon name=\"inbox\" />\n  <EmptyStateTitle>Nothing here yet</EmptyStateTitle>\n  <EmptyStateDescription>What you add shows up here.</EmptyStateDescription>\n  <EmptyStateActions>\n    <Button>Add the first one</Button>\n  </EmptyStateActions>\n</EmptyState>",
+        "says": "What a list or screen says while there is nothing in it.",
+        "width": 400
+      }
+    },
+    {
+      "name": "EmptyStateIcon",
+      "group": "Content",
+      "partOf": "EmptyState",
+      "description": "The icon above an EmptyState.",
+      "props": {
+        "name": {
+          "type": "icon",
+          "required": true
+        }
+      },
+      "example": "examples/empty-state.tsx"
+    },
+    {
+      "name": "Progress",
+      "group": "Content",
+      "description": "How far along something is.",
+      "props": {
+        "value": {
+          "type": "number",
+          "description": "How much is done, from 0 to max. Leave it out when nobody knows."
+        },
+        "label": {
+          "type": "string",
+          "default": "Progress",
+          "description": "What is in progress, for screen readers."
+        },
+        "tone": {
+          "type": "enum",
+          "options": [
+            "accent",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "accent"
+        },
+        "max": {
+          "type": "number"
+        }
+      },
+      "example": "examples/loading.tsx",
+      "insert": {
+        "code": "<Progress value={62} label=\"Progress\" />",
+        "width": 280
+      }
+    },
+    {
+      "name": "Spinner",
+      "group": "Content",
+      "description": "Something is loading and will not take long.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        },
+        "label": {
+          "type": "string",
+          "default": "Loading"
+        }
+      },
+      "example": "examples/loading.tsx",
+      "insert": {
+        "code": "<Spinner />"
+      }
+    },
+    {
+      "name": "Skeleton",
+      "group": "Content",
+      "description": "Holds the place of content while it loads. Match the shape of what is coming.",
+      "props": {
+        "shape": {
+          "type": "enum",
+          "options": [
+            "text",
+            "block",
+            "circle"
+          ],
+          "default": "text"
+        },
+        "width": {
+          "type": "string",
+          "default": "100%",
+          "description": "Any CSS length."
+        },
+        "height": {
+          "type": "string",
+          "description": "Any CSS length."
+        }
+      },
+      "example": "examples/loading.tsx",
+      "insert": {
+        "code": "<Skeleton shape=\"block\" height=\"5rem\" />",
+        "says": "Holds the place of content while it loads.",
+        "width": 280
+      }
+    },
+    {
+      "name": "Stat",
+      "group": "Content",
+      "description": "One number that matters, with its label and change.",
+      "props": {
+        "label": {
+          "type": "content",
+          "required": true,
+          "description": "What is counted."
+        },
+        "value": {
+          "type": "content",
+          "required": true,
+          "description": "The number, already formatted."
+        },
+        "delta": {
+          "type": "content",
+          "description": "The change and the period it covers, such as \"+12% on last week\"."
+        },
+        "trend": {
+          "type": "enum",
+          "options": [
+            "up",
+            "down",
+            "flat"
+          ],
+          "description": "Which way the number moved."
+        },
+        "tone": {
+          "type": "enum",
+          "options": [
+            "neutral",
+            "success",
+            "danger"
+          ],
+          "default": "neutral",
+          "description": "Whether the change is welcome; it sets the color."
+        }
+      },
+      "example": "examples/stat.tsx",
+      "insert": {
+        "code": "<Stat label=\"This month\" value=\"1,240\" delta=\"8% more\" trend=\"up\" tone=\"success\" />"
+      }
+    },
+    {
+      "name": "Item",
+      "group": "Content",
+      "description": "One row in a list: an ItemMedia, an ItemContent and ItemActions.",
+      "props": {
+        "selected": {
+          "type": "boolean",
+          "default": false,
+          "description": "Shows the item as the one in view."
+        },
+        "interactive": {
+          "type": "boolean",
+          "default": false,
+          "description": "Reacts to the pointer."
+        }
+      },
+      "example": "examples/item.tsx",
+      "insert": {
+        "code": "<Item>\n  <ItemMedia>\n    <Icon name=\"file-text\" size=\"lg\" />\n  </ItemMedia>\n  <ItemContent>\n    <ItemTitle>Title of the item</ItemTitle>\n    <ItemDescription>What it is</ItemDescription>\n  </ItemContent>\n  <ItemActions>\n    <IconButton icon=\"ellipsis\" label=\"More\" size=\"sm\" />\n  </ItemActions>\n</Item>",
+        "says": "One row in a list, with a picture, words and buttons.",
+        "width": 400
+      }
+    },
+    {
+      "name": "Image",
+      "group": "Content",
+      "description": "A picture from the design's assets folder.",
+      "props": {
+        "alt": {
+          "type": "string",
+          "required": true,
+          "description": "What the picture shows. Use an empty string when it is only decoration."
+        },
+        "radius": {
+          "type": "enum",
+          "options": [
+            "none",
+            "sm",
+            "md",
+            "lg",
+            "full"
+          ],
+          "default": "md",
+          "token": "radius"
+        },
+        "fit": {
+          "type": "enum",
+          "options": [
+            "cover",
+            "contain"
+          ],
+          "default": "cover",
+          "description": "How the picture fills its box."
+        },
+        "src": {
+          "type": "string"
+        }
+      },
+      "example": "examples/layout.tsx"
+    },
+    {
+      "name": "CardHeader",
+      "group": "Content",
+      "partOf": "Card",
+      "description": "The top of a Card: a CardTitle, a CardDescription and sometimes a CardAction.",
+      "props": {},
+      "example": "examples/card.tsx"
+    },
+    {
+      "name": "CardTitle",
+      "group": "Content",
+      "partOf": "Card",
+      "description": "What the Card is about.",
+      "props": {},
+      "example": "examples/card.tsx"
+    },
+    {
+      "name": "CardDescription",
+      "group": "Content",
+      "partOf": "Card",
+      "description": "A line under the CardTitle.",
+      "props": {},
+      "example": "examples/card.tsx"
+    },
+    {
+      "name": "CardAction",
+      "group": "Content",
+      "partOf": "Card",
+      "description": "A button or menu at the end of a CardHeader.",
+      "props": {},
+      "example": "examples/card.tsx"
+    },
+    {
+      "name": "CardContent",
+      "group": "Content",
+      "partOf": "Card",
+      "description": "The body of a Card.",
+      "props": {},
+      "example": "examples/card.tsx"
+    },
+    {
+      "name": "CardFooter",
+      "group": "Content",
+      "partOf": "Card",
+      "description": "The bottom of a Card, usually its buttons.",
+      "props": {},
+      "example": "examples/card.tsx"
+    },
+    {
+      "name": "AvatarGroup",
+      "group": "Content",
+      "partOf": "Avatar",
+      "description": "Overlapping Avatars.",
+      "props": {},
+      "example": "examples/avatar.tsx"
+    },
+    {
+      "name": "AlertTitle",
+      "group": "Content",
+      "partOf": "Alert",
+      "description": "What happened, in a few words.",
+      "props": {},
+      "example": "examples/alert.tsx"
+    },
+    {
+      "name": "AlertDescription",
+      "group": "Content",
+      "partOf": "Alert",
+      "description": "What it means and what to do.",
+      "props": {},
+      "example": "examples/alert.tsx"
+    },
+    {
+      "name": "EmptyStateTitle",
+      "group": "Content",
+      "partOf": "EmptyState",
+      "description": "What is missing.",
+      "props": {},
+      "example": "examples/empty-state.tsx"
+    },
+    {
+      "name": "EmptyStateDescription",
+      "group": "Content",
+      "partOf": "EmptyState",
+      "description": "Why it is empty and what to do next.",
+      "props": {},
+      "example": "examples/empty-state.tsx"
+    },
+    {
+      "name": "EmptyStateActions",
+      "group": "Content",
+      "partOf": "EmptyState",
+      "description": "The buttons of an EmptyState.",
+      "props": {},
+      "example": "examples/empty-state.tsx"
+    },
+    {
+      "name": "DescriptionList",
+      "group": "Content",
+      "description": "Pairs of a term and its value, such as the facts of a record.",
+      "props": {},
+      "example": "examples/description-list.tsx",
+      "insert": {
+        "code": "<DescriptionList>\n  <DescriptionItem>\n    <DescriptionTerm>Status</DescriptionTerm>\n    <DescriptionValue>Open</DescriptionValue>\n  </DescriptionItem>\n  <DescriptionItem>\n    <DescriptionTerm>Owner</DescriptionTerm>\n    <DescriptionValue>Amara Diallo</DescriptionValue>\n  </DescriptionItem>\n</DescriptionList>",
+        "width": 360
+      }
+    },
+    {
+      "name": "DescriptionItem",
+      "group": "Content",
+      "partOf": "DescriptionList",
+      "description": "One pair in a DescriptionList: a DescriptionTerm and a DescriptionValue.",
+      "props": {},
+      "example": "examples/description-list.tsx"
+    },
+    {
+      "name": "DescriptionTerm",
+      "group": "Content",
+      "partOf": "DescriptionList",
+      "description": "The name of a fact.",
+      "props": {},
+      "example": "examples/description-list.tsx"
+    },
+    {
+      "name": "DescriptionValue",
+      "group": "Content",
+      "partOf": "DescriptionList",
+      "description": "The fact.",
+      "props": {},
+      "example": "examples/description-list.tsx"
+    },
+    {
+      "name": "ItemGroup",
+      "group": "Content",
+      "partOf": "Item",
+      "description": "A list of Items with hairlines between them.",
+      "props": {},
+      "example": "examples/item.tsx"
+    },
+    {
+      "name": "ItemMedia",
+      "group": "Content",
+      "partOf": "Item",
+      "description": "An Avatar, Icon or picture at the start of an Item.",
+      "props": {},
+      "example": "examples/item.tsx"
+    },
+    {
+      "name": "ItemContent",
+      "group": "Content",
+      "partOf": "Item",
+      "description": "The text of an Item.",
+      "props": {},
+      "example": "examples/item.tsx"
+    },
+    {
+      "name": "ItemTitle",
+      "group": "Content",
+      "partOf": "Item",
+      "description": "The first line of an Item.",
+      "props": {},
+      "example": "examples/item.tsx"
+    },
+    {
+      "name": "ItemDescription",
+      "group": "Content",
+      "partOf": "Item",
+      "description": "The second line of an Item.",
+      "props": {},
+      "example": "examples/item.tsx"
+    },
+    {
+      "name": "ItemActions",
+      "group": "Content",
+      "partOf": "Item",
+      "description": "A badge, time or buttons at the end of an Item.",
+      "props": {},
+      "example": "examples/item.tsx"
+    },
+    {
+      "name": "Table",
+      "group": "Content",
+      "description": "Rows to compare. It scrolls sideways on its own when the screen is narrow.",
+      "props": {
+        "density": {
+          "type": "enum",
+          "options": [
+            "comfortable",
+            "compact"
+          ],
+          "default": "comfortable"
+        },
+        "label": {
+          "type": "string",
+          "description": "What the table lists, for screen readers."
+        }
+      },
+      "example": "examples/table.tsx",
+      "insert": {
+        "code": "<Table label=\"Table\">\n  <TableHeader>\n    <TableRow>\n      <TableHead>Name</TableHead>\n      <TableHead>State</TableHead>\n      <TableHead numeric>Amount</TableHead>\n    </TableRow>\n  </TableHeader>\n  <TableBody>\n    <TableRow>\n      <TableCell>First row</TableCell>\n      <TableCell>Open</TableCell>\n      <TableCell numeric>120</TableCell>\n    </TableRow>\n    <TableRow>\n      <TableCell>Second row</TableCell>\n      <TableCell>Done</TableCell>\n      <TableCell numeric>80</TableCell>\n    </TableRow>\n  </TableBody>\n</Table>",
+        "width": 480
+      }
+    },
+    {
+      "name": "TableRow",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "One row.",
+      "props": {
+        "selected": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "TableHead",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "The title of a column.",
+      "props": {
+        "numeric": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lines numbers up at the end."
+        },
+        "sorted": {
+          "type": "enum",
+          "options": [
+            "ascending",
+            "descending"
+          ],
+          "description": "Shows that the table is sorted by this column."
+        }
+      },
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "TableCell",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "One value.",
+      "props": {
+        "numeric": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lines numbers up at the end."
+        }
+      },
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "TableHeader",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "The column titles.",
+      "props": {},
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "TableBody",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "The rows.",
+      "props": {},
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "TableFooter",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "Totals below the rows.",
+      "props": {},
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "TableCaption",
+      "group": "Content",
+      "partOf": "Table",
+      "description": "A line of text about the table, below it.",
+      "props": {},
+      "example": "examples/table.tsx"
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "description": "Switches between views of the same thing.",
+      "props": {
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "What is picked or typed at first."
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ]
+        }
+      },
+      "example": "examples/tabs.tsx",
+      "insert": {
+        "code": "<Tabs defaultValue=\"one\">\n  <TabsList>\n    <TabsTrigger value=\"one\">First</TabsTrigger>\n    <TabsTrigger value=\"two\">Second</TabsTrigger>\n    <TabsTrigger value=\"three\">Third</TabsTrigger>\n  </TabsList>\n  <TabsContent value=\"one\">\n    <Text tone=\"muted\">What is under the first tab.</Text>\n  </TabsContent>\n  <TabsContent value=\"two\">\n    <Text tone=\"muted\">What is under the second tab.</Text>\n  </TabsContent>\n  <TabsContent value=\"three\">\n    <Text tone=\"muted\">What is under the third tab.</Text>\n  </TabsContent>\n</Tabs>",
+        "width": 400
+      }
+    },
+    {
+      "name": "TabsList",
+      "group": "Navigation",
+      "partOf": "Tabs",
+      "description": "The row of tabs.",
+      "props": {
+        "variant": {
+          "type": "enum",
+          "options": [
+            "line",
+            "segmented"
+          ],
+          "default": "line",
+          "description": "Line for the sections of a page, segmented for a small switch."
+        }
+      },
+      "example": "examples/tabs.tsx"
+    },
+    {
+      "name": "TabsTrigger",
+      "group": "Navigation",
+      "partOf": "Tabs",
+      "description": "One tab. Its value matches a TabsContent.",
+      "props": {
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/tabs.tsx"
+    },
+    {
+      "name": "TabsContent",
+      "group": "Navigation",
+      "partOf": "Tabs",
+      "description": "What one tab shows.",
+      "props": {
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "What is picked or typed. With it, keep the state yourself."
+        }
+      },
+      "example": "examples/tabs.tsx"
+    },
+    {
+      "name": "Breadcrumb",
+      "group": "Navigation",
+      "description": "Where this page sits. Put BreadcrumbItems inside; the last one is this page.",
+      "props": {},
+      "example": "examples/wayfinding.tsx",
+      "insert": {
+        "code": "<Breadcrumb>\n  <BreadcrumbItem href=\"#\">Home</BreadcrumbItem>\n  <BreadcrumbItem href=\"#\">Section</BreadcrumbItem>\n  <BreadcrumbItem>This page</BreadcrumbItem>\n</Breadcrumb>",
+        "says": "The way to this page, with a link for each step."
+      }
+    },
+    {
+      "name": "BreadcrumbItem",
+      "group": "Navigation",
+      "partOf": "Breadcrumb",
+      "description": "One step of a Breadcrumb.",
+      "props": {
+        "href": {
+          "type": "string",
+          "description": "Where the step leads. Leave it out for this page."
+        }
+      },
+      "example": "examples/wayfinding.tsx"
+    },
+    {
+      "name": "Pagination",
+      "group": "Navigation",
+      "description": "Moves through a long list a page at a time.",
+      "props": {
+        "page": {
+          "type": "number",
+          "required": true,
+          "description": "The page in view, from 1."
+        },
+        "pages": {
+          "type": "number",
+          "required": true,
+          "description": "How many pages there are."
+        },
+        "onPageChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/wayfinding.tsx",
+      "insert": {
+        "code": "<Pagination page={2} pages={8} />"
+      }
+    },
+    {
+      "name": "Nav",
+      "group": "Navigation",
+      "description": "The product's links. Vertical in a Sidebar, horizontal in a TopBar.",
+      "props": {
+        "label": {
+          "type": "string",
+          "default": "Main",
+          "description": "What the links are for, when a screen has more than one Nav."
+        },
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ],
+          "default": "vertical"
+        }
+      },
+      "example": "examples/screen-page.tsx",
+      "insert": {
+        "code": "<Nav>\n  <NavItem icon=\"house\" active>\n    Home\n  </NavItem>\n  <NavItem icon=\"inbox\">Inbox</NavItem>\n  <NavItem icon=\"settings\">Settings</NavItem>\n</Nav>",
+        "says": "The product's links, down the side or across the top.",
+        "width": 220
+      }
+    },
+    {
+      "name": "NavItem",
+      "group": "Navigation",
+      "partOf": "Nav",
+      "description": "One link in a Nav.",
+      "props": {
+        "icon": {
+          "type": "icon"
+        },
+        "active": {
+          "type": "boolean",
+          "default": false,
+          "description": "Marks the page in view."
+        },
+        "badge": {
+          "type": "string",
+          "description": "A count or short word at the end, such as unread items."
+        }
+      },
+      "example": "examples/screen-page.tsx"
+    },
+    {
+      "name": "NavigationMenu",
+      "group": "Navigation",
+      "description": "A row of links where some open a panel, for the top of a public site.",
+      "props": {
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "string",
+          "description": "What is picked or typed at first."
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "orientation": {
+          "type": "enum",
+          "options": [
+            "vertical",
+            "horizontal"
+          ]
+        }
+      },
+      "example": "examples/navigation-menu.tsx",
+      "insert": {
+        "code": "<NavigationMenu>\n  <NavigationMenuItem>\n    <NavigationMenuLink href=\"#\">Product</NavigationMenuLink>\n  </NavigationMenuItem>\n  <NavigationMenuItem>\n    <NavigationMenuLink href=\"#\">Pricing</NavigationMenuLink>\n  </NavigationMenuItem>\n  <NavigationMenuItem>\n    <NavigationMenuLink href=\"#\">Help</NavigationMenuLink>\n  </NavigationMenuItem>\n</NavigationMenu>"
+      }
+    },
+    {
+      "name": "NavigationMenuItem",
+      "group": "Navigation",
+      "partOf": "NavigationMenu",
+      "description": "One entry of a NavigationMenu: a link, or a trigger with content.",
+      "props": {
+        "value": {
+          "type": "string",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        }
+      },
+      "example": "examples/navigation-menu.tsx"
+    },
+    {
+      "name": "NavigationMenuTrigger",
+      "group": "Navigation",
+      "partOf": "NavigationMenu",
+      "description": "Opens the NavigationMenuContent beside it.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/navigation-menu.tsx"
+    },
+    {
+      "name": "NavigationMenuContent",
+      "group": "Navigation",
+      "partOf": "NavigationMenu",
+      "description": "The panel under a NavigationMenuTrigger.",
+      "props": {},
+      "example": "examples/navigation-menu.tsx"
+    },
+    {
+      "name": "NavigationMenuLink",
+      "group": "Navigation",
+      "partOf": "NavigationMenu",
+      "description": "A link in a NavigationMenu or its panel.",
+      "props": {
+        "onSelect": {
+          "type": "function"
+        }
+      },
+      "example": "examples/navigation-menu.tsx"
+    },
+    {
+      "name": "Stepper",
+      "group": "Navigation",
+      "description": "The steps of a longer task, in order.",
+      "props": {},
+      "example": "examples/wayfinding.tsx",
+      "insert": {
+        "code": "<Stepper>\n  <Step state=\"done\">Details</Step>\n  <Step state=\"current\">Payment</Step>\n  <Step>Review</Step>\n</Stepper>",
+        "width": 420
+      }
+    },
+    {
+      "name": "Step",
+      "group": "Navigation",
+      "partOf": "Stepper",
+      "description": "One step, named by its children.",
+      "props": {
+        "state": {
+          "type": "enum",
+          "options": [
+            "done",
+            "current",
+            "upcoming"
+          ],
+          "default": "upcoming"
+        }
+      },
+      "example": "examples/wayfinding.tsx"
+    },
+    {
+      "name": "TopBar",
+      "group": "Navigation",
+      "description": "The bar across the top of a product: a brand, links and the person's menu.",
+      "props": {},
+      "example": "examples/screen-page.tsx",
+      "insert": {
+        "code": "<TopBar>\n  <Brand>\n    <Icon name=\"layers\" size=\"lg\" />\n    Product\n  </Brand>\n  <Nav orientation=\"horizontal\" style={{ flex: 1 }}>\n    <NavItem active>Home</NavItem>\n    <NavItem>Projects</NavItem>\n  </Nav>\n  <Button>Sign in</Button>\n</TopBar>",
+        "width": "full"
+      }
+    },
+    {
+      "name": "Brand",
+      "group": "Navigation",
+      "description": "The product's name or logo in a TopBar or Sidebar.",
+      "props": {},
+      "example": "examples/screen-page.tsx",
+      "insert": {
+        "code": "<Brand>\n  <Icon name=\"layers\" size=\"lg\" />\n  Product\n</Brand>",
+        "says": "The product's name or logo."
+      }
+    },
+    {
+      "name": "NavLabel",
+      "group": "Navigation",
+      "partOf": "Nav",
+      "description": "A small title above some NavItems.",
+      "props": {},
+      "example": "examples/screen.tsx"
+    },
+    {
+      "name": "Sidebar",
+      "group": "Navigation",
+      "description": "The panel at the side of a product, with its Nav.",
+      "props": {},
+      "example": "examples/screen.tsx",
+      "insert": {
+        "code": "<Sidebar>\n  <SidebarHeader>\n    <Brand>\n      <Icon name=\"layers\" size=\"lg\" />\n      Product\n    </Brand>\n  </SidebarHeader>\n  <SidebarContent>\n    <Nav>\n      <NavItem icon=\"house\" active>\n        Home\n      </NavItem>\n      <NavItem icon=\"inbox\">Inbox</NavItem>\n      <NavItem icon=\"settings\">Settings</NavItem>\n    </Nav>\n  </SidebarContent>\n</Sidebar>",
+        "says": "The panel at the side of a product, with its links."
+      }
+    },
+    {
+      "name": "SidebarHeader",
+      "group": "Navigation",
+      "partOf": "Sidebar",
+      "description": "The top of a Sidebar.",
+      "props": {},
+      "example": "examples/screen.tsx"
+    },
+    {
+      "name": "SidebarContent",
+      "group": "Navigation",
+      "partOf": "Sidebar",
+      "description": "The part of a Sidebar that scrolls.",
+      "props": {},
+      "example": "examples/screen.tsx"
+    },
+    {
+      "name": "SidebarFooter",
+      "group": "Navigation",
+      "partOf": "Sidebar",
+      "description": "The bottom of a Sidebar, often the person's account.",
+      "props": {},
+      "example": "examples/screen.tsx"
+    },
+    {
+      "name": "Dialog",
+      "group": "Over the page",
+      "element": false,
+      "description": "A window over the page for one short task. Set defaultOpen to design it open.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/dialog.tsx",
+      "insert": {
+        "code": "<Dialog defaultOpen>\n  <DialogTrigger asChild>\n    <Button variant=\"secondary\">Open the dialog</Button>\n  </DialogTrigger>\n  <DialogContent>\n    <DialogHeader>\n      <DialogTitle>Title of the dialog</DialogTitle>\n      <DialogDescription>What it asks for, in a sentence.</DialogDescription>\n    </DialogHeader>\n    <DialogFooter>\n      <DialogClose asChild>\n        <Button variant=\"secondary\">Cancel</Button>\n      </DialogClose>\n      <Button>Save</Button>\n    </DialogFooter>\n  </DialogContent>\n</Dialog>",
+        "says": "A window over the page for one short task.",
+        "over": true
+      }
+    },
+    {
+      "name": "DialogTrigger",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "Opens the Dialog or Sheet. Use asChild around a Button.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "DialogClose",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "Closes the Dialog or Sheet. Use asChild around a Button.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "DialogContent",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "The window itself. It needs a DialogTitle.",
+      "props": {
+        "size": {
+          "type": "enum",
+          "options": [
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ],
+          "default": "md"
+        },
+        "closeButton": {
+          "type": "boolean",
+          "default": true,
+          "description": "Shows a close button in the corner."
+        }
+      },
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "DialogTitle",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "What the Dialog asks or does.",
+      "props": {},
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "DialogDescription",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "A sentence under the DialogTitle.",
+      "props": {},
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "AlertDialog",
+      "group": "Over the page",
+      "element": false,
+      "description": "A Dialog that must be answered, for something that cannot be undone.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/alert-dialog.tsx",
+      "insert": {
+        "code": "<AlertDialog defaultOpen>\n  <AlertDialogTrigger asChild>\n    <Button variant=\"danger\">Delete</Button>\n  </AlertDialogTrigger>\n  <AlertDialogContent>\n    <DialogHeader>\n      <AlertDialogTitle>Delete this?</AlertDialogTitle>\n      <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>\n    </DialogHeader>\n    <DialogFooter>\n      <AlertDialogCancel>Keep it</AlertDialogCancel>\n      <AlertDialogAction>Delete</AlertDialogAction>\n    </DialogFooter>\n  </AlertDialogContent>\n</AlertDialog>",
+        "says": "A question that must be answered, for something that cannot be undone.",
+        "over": true
+      }
+    },
+    {
+      "name": "AlertDialogTrigger",
+      "group": "Over the page",
+      "partOf": "AlertDialog",
+      "description": "Opens the AlertDialog. Use asChild around a Button.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/alert-dialog.tsx"
+    },
+    {
+      "name": "AlertDialogContent",
+      "group": "Over the page",
+      "partOf": "AlertDialog",
+      "description": "The window of an AlertDialog.",
+      "props": {},
+      "example": "examples/alert-dialog.tsx"
+    },
+    {
+      "name": "AlertDialogTitle",
+      "group": "Over the page",
+      "partOf": "AlertDialog",
+      "description": "The question, naming the thing it is about.",
+      "props": {},
+      "example": "examples/alert-dialog.tsx"
+    },
+    {
+      "name": "AlertDialogDescription",
+      "group": "Over the page",
+      "partOf": "AlertDialog",
+      "description": "What will happen.",
+      "props": {},
+      "example": "examples/alert-dialog.tsx"
+    },
+    {
+      "name": "AlertDialogAction",
+      "group": "Over the page",
+      "partOf": "AlertDialog",
+      "description": "Goes ahead. Name the action, such as Delete project.",
+      "props": {
+        "variant": {
+          "type": "enum",
+          "options": [
+            "primary",
+            "danger"
+          ],
+          "default": "danger"
+        },
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/alert-dialog.tsx"
+    },
+    {
+      "name": "AlertDialogCancel",
+      "group": "Over the page",
+      "partOf": "AlertDialog",
+      "description": "Changes nothing and closes.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/alert-dialog.tsx"
+    },
+    {
+      "name": "Sheet",
+      "group": "Over the page",
+      "element": false,
+      "description": "A panel that slides in from an edge, for details beside the page. It uses the Dialog parts inside.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/sheet.tsx",
+      "insert": {
+        "code": "<Sheet defaultOpen>\n  <DialogTrigger asChild>\n    <Button variant=\"secondary\">Open the sheet</Button>\n  </DialogTrigger>\n  <SheetContent>\n    <DialogHeader>\n      <DialogTitle>Title of the sheet</DialogTitle>\n      <DialogDescription>Details beside the page.</DialogDescription>\n    </DialogHeader>\n  </SheetContent>\n</Sheet>",
+        "says": "A panel that slides in from an edge, for details beside the page.",
+        "over": true
+      }
+    },
+    {
+      "name": "SheetContent",
+      "group": "Over the page",
+      "partOf": "Sheet",
+      "description": "The panel of a Sheet. It needs a DialogTitle.",
+      "props": {
+        "side": {
+          "type": "enum",
+          "options": [
+            "right",
+            "left",
+            "bottom",
+            "top"
+          ],
+          "default": "right",
+          "description": "The edge it comes from. Use bottom on a phone."
+        }
+      },
+      "example": "examples/sheet.tsx"
+    },
+    {
+      "name": "Popover",
+      "group": "Over the page",
+      "element": false,
+      "description": "A small panel that opens beside its trigger and holds controls.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/popover.tsx",
+      "insert": {
+        "code": "<Popover defaultOpen>\n  <PopoverTrigger asChild>\n    <Button variant=\"secondary\">Filter</Button>\n  </PopoverTrigger>\n  <PopoverContent aria-label=\"Filter\">\n    <Field>\n      <FieldLabel>At least</FieldLabel>\n      <Input defaultValue=\"500\" />\n    </Field>\n  </PopoverContent>\n</Popover>",
+        "says": "A small panel with controls that opens beside a button.",
+        "over": true
+      }
+    },
+    {
+      "name": "PopoverTrigger",
+      "group": "Over the page",
+      "partOf": "Popover",
+      "description": "Opens the Popover. Use asChild around a Button.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/popover.tsx"
+    },
+    {
+      "name": "PopoverContent",
+      "group": "Over the page",
+      "partOf": "Popover",
+      "description": "The panel of a Popover.",
+      "props": {
+        "side": {
+          "type": "enum",
+          "options": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "description": "Which side of the trigger it opens on."
+        },
+        "sideOffset": {
+          "type": "number",
+          "description": "Pixels between it and the trigger."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "How it lines up with the trigger."
+        }
+      },
+      "example": "examples/popover.tsx"
+    },
+    {
+      "name": "HoverCard",
+      "group": "Over the page",
+      "element": false,
+      "description": "A preview that shows while the pointer rests on a link. Never put the only copy of something in it.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/hover-card.tsx",
+      "insert": {
+        "code": "<HoverCard defaultOpen>\n  <HoverCardTrigger asChild>\n    <Link>Amara Diallo</Link>\n  </HoverCardTrigger>\n  <HoverCardContent align=\"start\">\n    <Text weight=\"medium\">Amara Diallo</Text>\n    <Text size=\"sm\" tone=\"muted\">\n      Team lead\n    </Text>\n  </HoverCardContent>\n</HoverCard>",
+        "says": "A preview that shows while the pointer rests on a link.",
+        "over": true
+      }
+    },
+    {
+      "name": "HoverCardTrigger",
+      "group": "Over the page",
+      "partOf": "HoverCard",
+      "description": "What the pointer rests on.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/hover-card.tsx"
+    },
+    {
+      "name": "HoverCardContent",
+      "group": "Over the page",
+      "partOf": "HoverCard",
+      "description": "The preview.",
+      "props": {
+        "side": {
+          "type": "enum",
+          "options": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "description": "Which side of the trigger it opens on."
+        },
+        "sideOffset": {
+          "type": "number",
+          "description": "Pixels between it and the trigger."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "How it lines up with the trigger."
+        }
+      },
+      "example": "examples/hover-card.tsx"
+    },
+    {
+      "name": "Tooltip",
+      "group": "Over the page",
+      "description": "Names the one control inside it when the pointer or keyboard reaches it.",
+      "props": {
+        "content": {
+          "type": "content",
+          "required": true,
+          "description": "The words in the tooltip."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Starts open, to design it."
+        },
+        "side": {
+          "type": "enum",
+          "options": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "default": "top"
+        },
+        "sideOffset": {
+          "type": "number",
+          "description": "Pixels between it and the trigger."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "How it lines up with the trigger."
+        }
+      },
+      "example": "examples/tooltip.tsx",
+      "insert": {
+        "code": "<Tooltip content=\"Copy the link\" side=\"bottom\" defaultOpen>\n  <IconButton icon=\"link\" label=\"Copy the link\" variant=\"secondary\" />\n</Tooltip>",
+        "says": "Says what a control does when the pointer rests on it.",
+        "over": true
+      }
+    },
+    {
+      "name": "DropdownMenu",
+      "group": "Over the page",
+      "element": false,
+      "description": "A list of actions that opens from a button.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/dropdown-menu.tsx",
+      "insert": {
+        "code": "<DropdownMenu defaultOpen>\n  <DropdownMenuTrigger asChild>\n    <Button variant=\"secondary\">Actions</Button>\n  </DropdownMenuTrigger>\n  <DropdownMenuContent align=\"start\">\n    <DropdownMenuItem icon=\"pencil\">Edit</DropdownMenuItem>\n    <DropdownMenuItem icon=\"copy\">Duplicate</DropdownMenuItem>\n    <DropdownMenuItem icon=\"trash-2\" tone=\"danger\">\n      Delete\n    </DropdownMenuItem>\n  </DropdownMenuContent>\n</DropdownMenu>",
+        "over": true
+      }
+    },
+    {
+      "name": "DropdownMenuTrigger",
+      "group": "Over the page",
+      "partOf": "DropdownMenu",
+      "description": "Opens the DropdownMenu. Use asChild around a Button or IconButton.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/dropdown-menu.tsx"
+    },
+    {
+      "name": "DropdownMenuContent",
+      "group": "Over the page",
+      "partOf": "DropdownMenu",
+      "description": "The menu.",
+      "props": {
+        "side": {
+          "type": "enum",
+          "options": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "description": "Which side of the trigger it opens on."
+        },
+        "sideOffset": {
+          "type": "number",
+          "description": "Pixels between it and the trigger."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "How it lines up with the trigger."
+        }
+      },
+      "example": "examples/dropdown-menu.tsx"
+    },
+    {
+      "name": "DropdownMenuItem",
+      "group": "Over the page",
+      "partOf": "DropdownMenu",
+      "description": "One action.",
+      "props": {
+        "icon": {
+          "type": "icon"
+        },
+        "shortcut": {
+          "type": "string",
+          "description": "The key for it, such as ⌘D."
+        },
+        "tone": {
+          "type": "enum",
+          "options": [
+            "default",
+            "danger"
+          ],
+          "default": "default",
+          "description": "For actions that remove something."
+        },
+        "onSelect": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/dropdown-menu.tsx"
+    },
+    {
+      "name": "DropdownMenuCheckboxItem",
+      "group": "Over the page",
+      "partOf": "DropdownMenu",
+      "description": "An option in the menu that is on or off.",
+      "props": {
+        "onSelect": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "checked": {
+          "type": "enum",
+          "options": [
+            true,
+            false,
+            "indeterminate"
+          ],
+          "description": "Whether it is on. With it, keep the state yourself."
+        },
+        "onCheckedChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/dropdown-menu.tsx"
+    },
+    {
+      "name": "DropdownMenuLabel",
+      "group": "Over the page",
+      "partOf": "DropdownMenu",
+      "description": "A title above some actions.",
+      "props": {},
+      "example": "examples/dropdown-menu.tsx"
+    },
+    {
+      "name": "DropdownMenuSeparator",
+      "group": "Over the page",
+      "partOf": "DropdownMenu",
+      "description": "A line between groups of actions.",
+      "props": {},
+      "example": "examples/dropdown-menu.tsx"
+    },
+    {
+      "name": "ContextMenu",
+      "group": "Over the page",
+      "element": false,
+      "description": "Actions for the thing under the pointer, opened with the other mouse button.",
+      "props": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/context-menu.tsx",
+      "insert": {
+        "code": "<ContextMenu>\n  <ContextMenuTrigger asChild>\n    <Block label=\"Press here with the other mouse button\" height=\"8rem\" />\n  </ContextMenuTrigger>\n  <ContextMenuContent>\n    <ContextMenuItem icon=\"copy\">Copy</ContextMenuItem>\n    <ContextMenuItem icon=\"trash-2\" tone=\"danger\">\n      Delete\n    </ContextMenuItem>\n  </ContextMenuContent>\n</ContextMenu>",
+        "width": 320
+      }
+    },
+    {
+      "name": "ContextMenuTrigger",
+      "group": "Over the page",
+      "partOf": "ContextMenu",
+      "description": "The area the ContextMenu belongs to.",
+      "props": {
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/context-menu.tsx"
+    },
+    {
+      "name": "ContextMenuContent",
+      "group": "Over the page",
+      "partOf": "ContextMenu",
+      "description": "The menu of a ContextMenu.",
+      "props": {
+        "side": {
+          "type": "enum",
+          "options": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "description": "Which side of the trigger it opens on."
+        },
+        "sideOffset": {
+          "type": "number",
+          "description": "Pixels between it and the trigger."
+        },
+        "align": {
+          "type": "enum",
+          "options": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "How it lines up with the trigger."
+        }
+      },
+      "example": "examples/context-menu.tsx"
+    },
+    {
+      "name": "ContextMenuItem",
+      "group": "Over the page",
+      "partOf": "ContextMenu",
+      "description": "One action in a ContextMenu.",
+      "props": {
+        "icon": {
+          "type": "icon"
+        },
+        "shortcut": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "enum",
+          "options": [
+            "default",
+            "danger"
+          ],
+          "default": "default"
+        },
+        "onSelect": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        }
+      },
+      "example": "examples/context-menu.tsx"
+    },
+    {
+      "name": "ContextMenuSeparator",
+      "group": "Over the page",
+      "partOf": "ContextMenu",
+      "description": "A line between groups of actions in a ContextMenu.",
+      "props": {},
+      "example": "examples/context-menu.tsx"
+    },
+    {
+      "name": "Toaster",
+      "group": "Over the page",
+      "partOf": "Toast",
+      "description": "Where toasts appear. Put one at the end of the screen, then call toast(\"Saved\").",
+      "props": {},
+      "example": "examples/toast.tsx"
+    },
+    {
+      "name": "Toast",
+      "group": "Over the page",
+      "description": "A toast drawn in place, to design a screen at the moment one shows.",
+      "props": {
+        "tone": {
+          "type": "enum",
+          "options": [
+            "neutral",
+            "success",
+            "warning",
+            "danger"
+          ],
+          "default": "neutral"
+        },
+        "title": {
+          "type": "content",
+          "required": true
+        },
+        "description": {
+          "type": "content"
+        },
+        "action": {
+          "type": "content",
+          "description": "A button, such as Undo."
+        }
+      },
+      "example": "examples/toast.tsx",
+      "insert": {
+        "code": "<Toast tone=\"success\" title=\"Saved\" description=\"Everyone can see it now.\" />",
+        "says": "A short message that shows for a moment.",
+        "width": 360
+      }
+    },
+    {
+      "name": "DialogHeader",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "The title and description of a Dialog or Sheet.",
+      "props": {},
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "DialogBody",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "The content between the header and the footer. It scrolls when it is long.",
+      "props": {},
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "DialogFooter",
+      "group": "Over the page",
+      "partOf": "Dialog",
+      "description": "The buttons, with the main one last.",
+      "props": {},
+      "example": "examples/dialog.tsx"
+    },
+    {
+      "name": "Accordion",
+      "group": "Sections that open",
+      "description": "Sections that open one at a time (type \"single\") or together (type \"multiple\").",
+      "props": {
+        "type": {
+          "type": "enum",
+          "options": [
+            "multiple",
+            "single"
+          ],
+          "required": true
+        },
+        "value": {
+          "type": "any",
+          "of": "string | string[]",
+          "description": "What is picked or typed. With it, keep the state yourself."
+        },
+        "defaultValue": {
+          "type": "any",
+          "of": "string | string[]",
+          "description": "What is picked or typed at first."
+        },
+        "onValueChange": {
+          "type": "function"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "collapsible": {
+          "type": "boolean",
+          "description": "Lets the open section close again."
+        }
+      },
+      "example": "examples/accordion.tsx",
+      "insert": {
+        "code": "<Accordion type=\"single\" collapsible defaultValue=\"one\">\n  <AccordionItem value=\"one\">\n    <AccordionTrigger>First question</AccordionTrigger>\n    <AccordionContent>The answer to it.</AccordionContent>\n  </AccordionItem>\n  <AccordionItem value=\"two\">\n    <AccordionTrigger>Second question</AccordionTrigger>\n    <AccordionContent>The answer to that one.</AccordionContent>\n  </AccordionItem>\n</Accordion>",
+        "says": "Sections that open and close under their titles.",
+        "width": 420
+      }
+    },
+    {
+      "name": "AccordionItem",
+      "group": "Sections that open",
+      "partOf": "Accordion",
+      "description": "One section.",
+      "props": {
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "value": {
+          "type": "string",
+          "required": true,
+          "description": "What is picked or typed. With it, keep the state yourself."
+        }
+      },
+      "example": "examples/accordion.tsx"
+    },
+    {
+      "name": "AccordionTrigger",
+      "group": "Sections that open",
+      "partOf": "Accordion",
+      "description": "The title that opens and closes the section.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/accordion.tsx"
+    },
+    {
+      "name": "AccordionContent",
+      "group": "Sections that open",
+      "partOf": "Accordion",
+      "description": "What the section holds.",
+      "props": {},
+      "example": "examples/accordion.tsx"
+    },
+    {
+      "name": "Collapsible",
+      "group": "Sections that open",
+      "description": "Shows or hides one part of a screen.",
+      "props": {
+        "defaultOpen": {
+          "type": "boolean",
+          "description": "Whether it starts open, as when designing that state."
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Whether it is open. With it, keep the state yourself."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Turns it off."
+        },
+        "onOpenChange": {
+          "type": "function"
+        }
+      },
+      "example": "examples/accordion.tsx",
+      "insert": {
+        "code": "<Collapsible defaultOpen>\n  <CollapsibleTrigger asChild>\n    <Button variant=\"link\">Show more</Button>\n  </CollapsibleTrigger>\n  <CollapsibleContent>\n    <Text tone=\"muted\">What was hidden.</Text>\n  </CollapsibleContent>\n</Collapsible>",
+        "width": 320
+      }
+    },
+    {
+      "name": "CollapsibleTrigger",
+      "group": "Sections that open",
+      "partOf": "Collapsible",
+      "description": "Opens and closes the Collapsible. Use asChild around a Button.",
+      "props": {
+        "asChild": {
+          "type": "boolean",
+          "description": "Gives its behaviour to the single child instead of adding an element."
+        }
+      },
+      "example": "examples/accordion.tsx"
+    },
+    {
+      "name": "CollapsibleContent",
+      "group": "Sections that open",
+      "partOf": "Collapsible",
+      "description": "The part that shows and hides.",
+      "props": {},
+      "example": "examples/accordion.tsx"
+    },
+    {
+      "name": "Placeholder",
+      "group": "Wireframes",
+      "description": "A crossed box where a picture, video or map will go.",
+      "props": {
+        "label": {
+          "type": "string",
+          "description": "What will be here, such as \"Product photo\"."
+        },
+        "ratio": {
+          "type": "number",
+          "description": "Width divided by height, such as 16/9."
+        },
+        "height": {
+          "type": "string",
+          "description": "Any CSS length. Leave it out when ratio is set."
+        }
+      },
+      "example": "examples/screen-page.tsx",
+      "insert": {
+        "code": "<Placeholder height=\"10rem\" label=\"Picture\" />",
+        "width": 280
+      }
+    },
+    {
+      "name": "TextLines",
+      "group": "Wireframes",
+      "description": "Gray bars where text will go, when the words do not matter yet.",
+      "props": {
+        "lines": {
+          "type": "number",
+          "default": 3,
+          "description": "How many lines. The last one is shorter."
+        },
+        "size": {
+          "type": "enum",
+          "options": [
+            "title",
+            "body",
+            "small"
+          ],
+          "default": "body"
+        }
+      },
+      "example": "examples/wireframe.tsx",
+      "insert": {
+        "code": "<TextLines lines={4} />",
+        "width": 320
+      }
+    },
+    {
+      "name": "Block",
+      "group": "Wireframes",
+      "description": "A labeled area of the screen that is not worked out yet.",
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "What the area is for, such as \"Filters\"."
+        },
+        "height": {
+          "type": "string",
+          "description": "Any CSS length."
+        }
+      },
+      "example": "examples/context-menu.tsx",
+      "insert": {
+        "code": "<Block label=\"Not worked out yet\" height=\"8rem\" />",
+        "width": 320
+      }
+    },
+    {
+      "name": "Annotation",
+      "group": "Wireframes",
+      "description": "A numbered note about how something works, for the people reading the wireframe.",
+      "props": {
+        "number": {
+          "type": "number",
+          "required": true,
+          "description": "The number that ties the note to a spot."
+        }
+      },
+      "example": "examples/wireframe.tsx",
+      "insert": {
+        "code": "<Annotation number={1}>How this works.</Annotation>",
+        "width": 280
+      }
+    }
+  ],
+  "functions": {
+    "toast": "Shows a toast: toast(\"Saved\"), toast.success(...), toast.error(...)."
+  },
+  "icons": [
+    "activity",
+    "align-center",
+    "align-justify",
+    "align-left",
+    "align-right",
+    "archive",
+    "arrow-down",
+    "arrow-down-left",
+    "arrow-down-right",
+    "arrow-left",
+    "arrow-right",
+    "arrow-up",
+    "arrow-up-down",
+    "arrow-up-left",
+    "arrow-up-right",
+    "at-sign",
+    "badge-check",
+    "ban",
+    "banknote",
+    "battery",
+    "bell",
+    "bell-off",
+    "bold",
+    "book",
+    "book-open",
+    "bookmark",
+    "box",
+    "briefcase",
+    "bug",
+    "building",
+    "building-2",
+    "calendar",
+    "calendar-check",
+    "calendar-clock",
+    "camera",
+    "chart-column",
+    "chart-line",
+    "chart-pie",
+    "check",
+    "check-check",
+    "chevron-down",
+    "chevron-left",
+    "chevron-right",
+    "chevron-up",
+    "chevrons-left",
+    "chevrons-right",
+    "chevrons-up-down",
+    "circle",
+    "circle-alert",
+    "circle-check",
+    "circle-dashed",
+    "circle-dot",
+    "circle-help",
+    "circle-minus",
+    "circle-pause",
+    "circle-play",
+    "circle-plus",
+    "circle-user",
+    "circle-x",
+    "clipboard",
+    "clipboard-check",
+    "clipboard-list",
+    "clock",
+    "cloud",
+    "code",
+    "columns-2",
+    "columns-3",
+    "command",
+    "compass",
+    "copy",
+    "corner-down-left",
+    "corner-down-right",
+    "cpu",
+    "credit-card",
+    "database",
+    "download",
+    "ellipsis",
+    "ellipsis-vertical",
+    "eraser",
+    "external-link",
+    "eye",
+    "eye-off",
+    "file",
+    "file-check",
+    "file-plus",
+    "file-text",
+    "files",
+    "film",
+    "filter",
+    "flag",
+    "folder",
+    "folder-open",
+    "folder-plus",
+    "gauge",
+    "gift",
+    "git-branch",
+    "git-commit-horizontal",
+    "git-merge",
+    "git-pull-request",
+    "globe",
+    "grip-vertical",
+    "hash",
+    "headphones",
+    "heart",
+    "history",
+    "house",
+    "image",
+    "inbox",
+    "info",
+    "italic",
+    "kanban",
+    "key",
+    "keyboard",
+    "landmark",
+    "languages",
+    "laptop",
+    "layers",
+    "layout-dashboard",
+    "layout-grid",
+    "layout-list",
+    "layout-template",
+    "life-buoy",
+    "lightbulb",
+    "link",
+    "link-2",
+    "list",
+    "list-checks",
+    "list-filter",
+    "list-ordered",
+    "loader-circle",
+    "lock",
+    "lock-open",
+    "log-in",
+    "log-out",
+    "mail",
+    "mail-open",
+    "map",
+    "map-pin",
+    "maximize-2",
+    "megaphone",
+    "menu",
+    "message-circle",
+    "message-square",
+    "mic",
+    "minimize-2",
+    "minus",
+    "monitor",
+    "moon",
+    "mouse-pointer-2",
+    "move",
+    "music",
+    "network",
+    "newspaper",
+    "package",
+    "palette",
+    "panel-left",
+    "panel-right",
+    "panels-top-left",
+    "paperclip",
+    "pause",
+    "pencil",
+    "percent",
+    "phone",
+    "pin",
+    "play",
+    "plug",
+    "plus",
+    "power",
+    "printer",
+    "qr-code",
+    "quote",
+    "receipt",
+    "redo-2",
+    "refresh-cw",
+    "repeat",
+    "reply",
+    "rocket",
+    "rotate-ccw",
+    "route",
+    "rows-3",
+    "ruler",
+    "save",
+    "scale",
+    "scan",
+    "search",
+    "send",
+    "server",
+    "settings",
+    "settings-2",
+    "share",
+    "share-2",
+    "shield",
+    "shield-alert",
+    "shield-check",
+    "shopping-bag",
+    "shopping-cart",
+    "shuffle",
+    "sigma",
+    "skip-back",
+    "skip-forward",
+    "sliders-horizontal",
+    "smartphone",
+    "smile",
+    "sparkles",
+    "split",
+    "square",
+    "square-check",
+    "square-pen",
+    "star",
+    "sticky-note",
+    "sun",
+    "table",
+    "tablet",
+    "tag",
+    "tags",
+    "target",
+    "terminal",
+    "thumbs-down",
+    "thumbs-up",
+    "ticket",
+    "timer",
+    "toggle-left",
+    "trash-2",
+    "trending-down",
+    "trending-up",
+    "triangle-alert",
+    "truck",
+    "type",
+    "underline",
+    "undo-2",
+    "unlink",
+    "upload",
+    "user",
+    "user-check",
+    "user-minus",
+    "user-plus",
+    "user-round",
+    "users",
+    "video",
+    "volume-2",
+    "volume-x",
+    "wallet",
+    "webhook",
+    "wifi",
+    "wifi-off",
+    "workflow",
+    "wrench",
+    "x",
+    "zap",
+    "zoom-in",
+    "zoom-out"
+  ]
+}

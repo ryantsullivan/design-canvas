@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "canvas.v1.schema.json",
+  "title": "canvas.json",
+  "description": "What is on a design's canvas and where. Fields that are not listed are allowed and kept.",
+  "type": "object",
+  "required": ["version", "title", "artboards"],
+  "properties": {
+    "version": { "const": 1 },
+    "title": { "type": "string" },
+    "kit": { "type": "string", "description": "The kit's id.", "default": "starter" },
+    "mode": {
+      "enum": ["auto", "suggest", "direct"],
+      "default": "auto",
+      "description": "How Claude's edits land."
+    },
+    "artboards": {
+      "type": "array",
+      "description": "In canvas order.",
+      "items": { "$ref": "#/$defs/artboard" }
+    },
+    "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } },
+    "notes": { "type": "array", "items": { "$ref": "#/$defs/note" } },
+    "references": {
+      "type": "array",
+      "description": "What the design is drawn from.",
+      "items": { "$ref": "#/$defs/reference" }
+    },
+    "tweaks": {
+      "type": "object",
+      "description": "The tweak values that were chosen, by artboard id and then by tweak name.",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "type": "object" }
+    },
+    "savedAt": {
+      "type": "string",
+      "description": "On a saved exploration: when it was saved, as an RFC 3339 time."
+    },
+    "specimen": {
+      "type": "object",
+      "description": "On a design that shows a kit: which kit, and the artboards that were made from it and may be made again.",
+      "required": ["kit", "artboards"],
+      "properties": {
+        "kit": { "type": "string" },
+        "checker": {
+          "type": "array",
+          "description": "What the kit checker said, which is in notes above the artboards until the kit is put right.",
+          "items": { "type": "string" }
+        },
+        "artboards": {
+          "type": "object",
+          "description": "Where each was put, as x and y, by id.",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "side": { "type": "number", "minimum": 1, "maximum": 20000 },
+    "artboard": {
+      "type": "object",
+      "required": ["id", "name", "x", "y", "width", "height"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "kind": { "enum": ["screen", "state", "variant", "visual"], "default": "screen" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "$ref": "#/$defs/side" },
+        "height": { "$ref": "#/$defs/side" },
+        "of": {
+          "$ref": "#/$defs/id",
+          "description": "For a state or a variant: the artboard it belongs to."
+        },
+        "state": {
+          "type": "string",
+          "description": "For a state: which one, such as empty, loading, error or overflow."
+        },
+        "mixes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "description": "For a variant mixed from others: the artboards it was made from."
+        },
+        "fidelity": { "enum": ["full", "wireframe"], "default": "full" },
+        "animation": {
+          "type": "object",
+          "required": ["seconds"],
+          "properties": {
+            "seconds": { "type": "number", "minimum": 0.1, "maximum": 120 }
+          },
+          "description": "For an artboard that moves by itself: how long a video of it is."
+        },
+        "cites": {
+          "type": "array",
+          "description": "What it was drawn from.",
+          "items": {
+            "type": "object",
+            "required": ["reference"],
+            "properties": {
+              "reference": { "$ref": "#/$defs/id" },
+              "at": { "type": "string", "description": "Where in it, such as Slide 3." },
+              "used": { "type": "string", "description": "What was taken from it." }
+            }
+          }
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": ["id", "name", "file", "x", "y", "width", "height"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "description": "What the file was called." },
+        "kind": {
+          "enum": ["picture", "pdf", "document", "slides", "sheet", "text"],
+          "default": "picture"
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^references/[a-z0-9][a-z0-9-]{0,63}/[^/]+$",
+          "description": "From the design's folder."
+        },
+        "parts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many pages, slides or sheets it has."
+        },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "$ref": "#/$defs/side" },
+        "height": { "$ref": "#/$defs/side" }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "from": {
+          "type": "object",
+          "required": ["artboard"],
+          "properties": {
+            "artboard": { "$ref": "#/$defs/id" },
+            "element": {
+              "type": "string",
+              "description": "The data-dc-id written on the element. Without one, the whole artboard is the hotspot."
+            }
+          }
+        },
+        "to": { "$ref": "#/$defs/id" },
+        "trigger": { "enum": ["click", "hover", "delay"], "default": "click" },
+        "delay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60000,
+          "description": "For the delay trigger, in milliseconds."
+        },
+        "transition": { "enum": ["instant", "slide", "fade", "push"], "default": "instant" }
+      }
+    },
+    "note": {
+      "type": "object",
+      "required": ["id", "x", "y", "width", "height", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "$ref": "#/$defs/side" },
+        "height": { "$ref": "#/$defs/side" },
+        "text": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "suggestion.v1.schema.json",
+  "title": "suggestions/<id>.json",
+  "description": "One open suggestion: a change to one artboard that waits for the person. Its id is the name of the file. Fields that are not listed are allowed and kept.",
+  "type": "object",
+  "required": ["version", "author", "createdAt", "reason", "artboard"],
+  "anyOf": [
+    {
+      "required": ["before"]
+    },
+    {
+      "required": ["after"]
+    }
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "author": {
+      "type": "object",
+      "required": ["kind", "name"],
+      "properties": {
+        "kind": {
+          "enum": ["person", "claude"]
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "RFC 3339, in UTC."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why, in a sentence for the person."
+    },
+    "batch": {
+      "type": "string",
+      "description": "The same for suggestions that belong together."
+    },
+    "from": {
+      "type": "string",
+      "description": "The commit it brings the artboard back from, on one that a person made."
+    },
+    "artboard": {
+      "$ref": "canvas.v1.schema.json#/$defs/id"
+    },
+    "before": {
+      "$ref": "#/$defs/side",
+      "description": "The artboard it was made for. Missing when it adds one."
+    },
+    "after": {
+      "$ref": "#/$defs/side",
+      "description": "The artboard as suggested. Missing when it removes it."
+    },
+    "steps": {
+      "type": "array",
+      "description": "The changes before the last one, oldest first, when it holds several that can be settled one by one. The last one has the suggestion's own reason and leads to its `after`.",
+      "items": {
+        "type": "object",
+        "required": ["reason", "after"],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why, in a sentence for the person."
+          },
+          "after": {
+            "$ref": "#/$defs/side",
+            "description": "The artboard with this change and those before it."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "side": {
+      "type": "object",
+      "required": ["board", "source"],
+      "properties": {
+        "board": {
+          "$ref": "canvas.v1.schema.json#/$defs/artboard"
+        },
+        "source": {
+          "type": "string",
+          "description": "The artboard's TSX."
+        }
+      }
+    }
+  }
+}

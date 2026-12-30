@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "title": "Launch card",
+  "kit": "starter",
+  "mode": "auto",
+  "artboards": [
+    {
+      "id": "card",
+      "name": "Launch card",
+      "kind": "visual",
+      "x": 0,
+      "y": 0,
+      "width": 960,
+      "height": 540
+    }
+  ]
+}

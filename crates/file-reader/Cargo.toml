@@ -1,0 +1,23 @@
+[package]
+name = "file-reader"
+description = "Turns what a person brings into a design (photos, PDF, Word, PowerPoint and Excel files) into pictures and Markdown."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+calamine = "0.40"
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+pdf-extract = "0.12"
+roxmltree = "0.20"
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }

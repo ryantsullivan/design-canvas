@@ -1,0 +1,17 @@
+{"type":"board","version":1,"title":"Priorities","kit":"starter","mode":"auto"}
+{"id":"big-bets","type":"section","x":600,"y":0,"width":520,"height":388,"text":"Big bets","color":"blue","by":"claude"}
+{"id":"big-bets-1","type":"note","x":640,"y":148,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"big-bets-2","type":"note","x":880,"y":148,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"big-bets-hint","type":"text","x":640,"y":80,"width":440,"height":48,"text":"High value, much effort. Plan these.","by":"claude"}
+{"id":"fill-ins","type":"section","x":0,"y":468,"width":520,"height":388,"text":"Fill-ins","color":"grey","by":"claude"}
+{"id":"fill-ins-1","type":"note","x":40,"y":616,"width":200,"height":200,"color":"grey","by":"claude"}
+{"id":"fill-ins-2","type":"note","x":280,"y":616,"width":200,"height":200,"color":"grey","by":"claude"}
+{"id":"fill-ins-hint","type":"text","x":40,"y":548,"width":440,"height":48,"text":"Low value, little effort. When there is time.","by":"claude"}
+{"id":"leave-out","type":"section","x":600,"y":468,"width":520,"height":388,"text":"Leave out","color":"red","by":"claude"}
+{"id":"leave-out-1","type":"note","x":640,"y":616,"width":200,"height":200,"color":"red","by":"claude"}
+{"id":"leave-out-2","type":"note","x":880,"y":616,"width":200,"height":200,"color":"red","by":"claude"}
+{"id":"leave-out-hint","type":"text","x":640,"y":548,"width":440,"height":48,"text":"Low value, much effort. Say no to these.","by":"claude"}
+{"id":"quick-wins","type":"section","x":0,"y":0,"width":520,"height":388,"text":"Quick wins","color":"green","by":"claude"}
+{"id":"quick-wins-1","type":"note","x":40,"y":148,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"quick-wins-2","type":"note","x":280,"y":148,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"quick-wins-hint","type":"text","x":40,"y":80,"width":440,"height":48,"text":"High value, little effort. Do these first.","by":"claude"}

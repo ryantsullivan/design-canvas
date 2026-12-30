@@ -1,0 +1,32 @@
+{"type":"board","version":1,"title":"Journey map","kit":"starter","mode":"auto"}
+{"id":"chances","type":"section","x":0,"y":1344,"width":1120,"height":368,"text":"Opportunities","color":"green","by":"claude"}
+{"id":"chances-1","type":"note","x":40,"y":1472,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"chances-2","type":"note","x":320,"y":1472,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"chances-3","type":"note","x":600,"y":1472,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"chances-4","type":"note","x":880,"y":1472,"width":200,"height":200,"color":"green","by":"claude"}
+{"id":"chances-hint","type":"text","x":40,"y":1424,"width":1040,"height":28,"text":"What could we make better?","by":"claude"}
+{"id":"doing","type":"section","x":0,"y":120,"width":1120,"height":368,"text":"Doing","color":"blue","by":"claude"}
+{"id":"doing-1","type":"note","x":40,"y":248,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"doing-2","type":"note","x":320,"y":248,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"doing-3","type":"note","x":600,"y":248,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"doing-4","type":"note","x":880,"y":248,"width":200,"height":200,"color":"blue","by":"claude"}
+{"id":"doing-hint","type":"text","x":40,"y":200,"width":1040,"height":28,"text":"What do they do at this point?","by":"claude"}
+{"id":"feeling","type":"section","x":0,"y":936,"width":1120,"height":368,"text":"Feeling","color":"pink","by":"claude"}
+{"id":"feeling-1","type":"note","x":40,"y":1064,"width":200,"height":200,"color":"pink","by":"claude"}
+{"id":"feeling-2","type":"note","x":320,"y":1064,"width":200,"height":200,"color":"pink","by":"claude"}
+{"id":"feeling-3","type":"note","x":600,"y":1064,"width":200,"height":200,"color":"pink","by":"claude"}
+{"id":"feeling-4","type":"note","x":880,"y":1064,"width":200,"height":200,"color":"pink","by":"claude"}
+{"id":"feeling-hint","type":"text","x":40,"y":1016,"width":1040,"height":28,"text":"What delights or frustrates them?","by":"claude"}
+{"id":"stage-1","type":"shape","x":40,"y":0,"width":200,"height":80,"text":"Find out","color":"white","shape":"rounded","by":"claude"}
+{"id":"stage-1-to-2","type":"arrow","from":{"item":"stage-1"},"to":{"item":"stage-2"},"by":"claude"}
+{"id":"stage-2","type":"shape","x":320,"y":0,"width":200,"height":80,"text":"Try it","color":"white","shape":"rounded","by":"claude"}
+{"id":"stage-2-to-3","type":"arrow","from":{"item":"stage-2"},"to":{"item":"stage-3"},"by":"claude"}
+{"id":"stage-3","type":"shape","x":600,"y":0,"width":200,"height":80,"text":"Start using it","color":"white","shape":"rounded","by":"claude"}
+{"id":"stage-3-to-4","type":"arrow","from":{"item":"stage-3"},"to":{"item":"stage-4"},"by":"claude"}
+{"id":"stage-4","type":"shape","x":880,"y":0,"width":200,"height":80,"text":"Rely on it","color":"white","shape":"rounded","by":"claude"}
+{"id":"thinking","type":"section","x":0,"y":528,"width":1120,"height":368,"text":"Thinking","color":"yellow","by":"claude"}
+{"id":"thinking-1","type":"note","x":40,"y":656,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"thinking-2","type":"note","x":320,"y":656,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"thinking-3","type":"note","x":600,"y":656,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"thinking-4","type":"note","x":880,"y":656,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"thinking-hint","type":"text","x":40,"y":608,"width":1040,"height":28,"text":"What do they ask themselves?","by":"claude"}

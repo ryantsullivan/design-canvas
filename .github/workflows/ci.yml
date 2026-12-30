@@ -1,0 +1,440 @@
+name: CI
+
+# The browser and Windows take most of the time. So a push to a pull request runs only the
+# quick job. The label "ready to merge" runs the others, each unless it has passed on the same files, and "Everything
+# passed" fails until all have. A push after that needs the label again: take it off and put it on.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update-snapshots:
+        description: Write CI's own screenshot baselines and commit them to the branch
+        type: boolean
+        default: false
+
+# Another label neither runs anything nor stops what runs.
+concurrency:
+  group: ci-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'ready to merge' && github.run_id || '' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: What has to run
+    if: ${{ !inputs.update-snapshots && (github.event.action != 'labeled' || github.event.label.name == 'ready to merge') }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Everything but the quick job. Only a push to main that no pull request has passed gets here without a label.
+      FULL: ${{ github.event_name != 'pull_request' || github.event.action == 'labeled' }}
+    outputs:
+      full: ${{ env.FULL }}
+      # Whether main has what a pull request passed with. Then it only builds what is not kept yet, for the next
+      # pull requests to start from.
+      fill: ${{ steps.merged.outputs.passed == 'true' }}
+      web: ${{ steps.merged.outputs.passed != 'true' && steps.web.outputs.cache-hit != 'true' }}
+      rust: ${{ env.FULL == 'true' && (steps.merged.outputs.passed == 'true' || steps.rust.outputs.cache-hit != 'true') }}
+      e2e: ${{ env.FULL == 'true' && (steps.merged.outputs.passed == 'true' || steps.e2e.outputs.cache-hit != 'true') }}
+      engine: ${{ env.FULL == 'true' && (steps.merged.outputs.passed == 'true' || steps.engine.outputs.cache-hit != 'true') }}
+      web-key: ${{ steps.files.outputs.web }}
+      rust-key: ${{ steps.files.outputs.rust }}
+      e2e-key: ${{ steps.files.outputs.e2e }}
+      engine-key: ${{ steps.files.outputs.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      # So that what is checked is what main will be, and main need not be checked again.
+      - name: Main is in the pull request
+        if: github.event.action == 'labeled'
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          behind=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq .behind_by)
+          if [ "$behind" != 0 ]; then
+            echo "::error::$BASE has $behind commits that are not in this branch. Merge it in, then put the label on again."
+            exit 1
+          fi
+      - name: Whether the pull request passed with these same files
+        id: merged
+        if: github.event_name == 'push'
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].head.sha // empty')
+          if [ -n "$head" ] &&
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$head" --jq .tree.sha)" = "$(git rev-parse 'HEAD^{tree}')" ] &&
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=Everything%20passed&filter=all" --jq '[.check_runs[] | select(.conclusion == "success")] | length')" != 0 ]
+          then echo passed=true >> "$GITHUB_OUTPUT"; fi
+      # What each job reads: all files, but for those that cannot change how it ends.
+      - name: The files of each job
+        id: files
+        run: |
+          files() { git ls-tree -r HEAD | grep -vE "$(printf '\t')($1)" | sha256sum | cut -c1-32; }
+          words='docs/|README\.md$|CLAUDE\.md$|assets/readme/|\.github/workflows/(names|evals)\.yml$'
+          {
+            echo "web=passed-web-$(files '\.github/workflows/(names|evals)\.yml$')"
+            echo "rust=passed-rust-$(files "$words|canvas/(e2e|readme)/")"
+            echo "e2e=passed-e2e-$(files "$words|(skills|agents|evals)/|crates/[a-z-]+/tests/")"
+            echo "engine=passed-engine-$(files "$words|canvas/(e2e|readme)/")"
+          } | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: web
+        with: { path: .passed, key: '${{ steps.files.outputs.web }}', lookup-only: true }
+      - uses: actions/cache/restore@v4
+        id: rust
+        with: { path: .passed, key: '${{ steps.files.outputs.rust }}', lookup-only: true }
+      - uses: actions/cache/restore@v4
+        id: e2e
+        with: { path: .passed, key: '${{ steps.files.outputs.e2e }}', lookup-only: true }
+      - uses: actions/cache/restore@v4
+        id: engine
+        with: { path: .passed, key: '${{ steps.files.outputs.engine }}', lookup-only: true }
+
+  rust:
+    name: Rust format, lint and tests
+    needs: plan
+    if: needs.plan.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FILL: ${{ needs.plan.outputs.fill }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - uses: actions/cache@v4
+        id: built
+        with:
+          lookup-only: ${{ env.FILL == 'true' }}
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        if: env.FILL != 'true' || steps.built.outputs.cache-hit != 'true'
+      - run: cargo test --locked --workspace $([ "$FILL" != true ] || echo --no-run)
+        if: env.FILL != 'true' || steps.built.outputs.cache-hit != 'true'
+
+  web:
+    name: Schemas, page types and tests
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  e2e:
+    name: End-to-end tests in Chromium
+    needs: plan
+    if: needs.plan.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FILL: ${{ needs.plan.outputs.fill }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - &rust
+        name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+      # Saved as soon as it is built, so a run that fails later does not build it all again.
+      - &built
+        uses: actions/cache/restore@v4
+        id: built
+        with:
+          lookup-only: ${{ env.FILL == 'true' }}
+          path: &target |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - &engine
+        name: The engine the page runs on
+        if: env.FILL != 'true' || steps.built.outputs.cache-hit != 'true'
+        run: cargo build --locked -p design-canvas
+      - uses: actions/cache/save@v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: *target
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: The page works on another canvas's port
+        if: env.FILL != 'true'
+        run: |
+          pnpm -C canvas build
+          DESIGN_CANVAS_WEB=canvas/dist target/debug/design-canvas-engine --self-check
+      - name: Chromium
+        if: env.FILL != 'true'
+        run: &chromium |
+          for package in canvas starter-kit; do
+            if [ -f "$package/playwright.config.ts" ]; then
+              pnpm -C "$package" exec playwright install --with-deps chromium
+            fi
+          done
+      - run: pnpm test:e2e
+        if: env.FILL != 'true'
+      - name: The pictures of the README can still be taken
+        if: env.FILL != 'true'
+        run: pnpm pictures
+        env:
+          PICTURES_OUT: ${{ runner.temp }}/pictures
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            */playwright-report
+            */test-results
+          if-no-files-found: ignore
+
+  # CI's Chromium draws text a little differently from a local one, so it keeps its own baselines.
+  # Only this job, started by hand, may push.
+  baselines:
+    name: Write CI's screenshot baselines
+    if: ${{ inputs.update-snapshots }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - *rust
+      - *built
+      - *engine
+      - name: Chromium
+        run: *chromium
+      - run: pnpm test:e2e --update-snapshots
+      - name: Commit them to the branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add '*/e2e/__screenshots__/*'
+          git diff --cached --quiet || git commit -m 'Screenshot baselines from CI'
+          git push
+
+  engine:
+    name: Engine for Linux and Windows, offline start and plugin tree
+    needs: plan
+    if: needs.plan.outputs.engine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FILL: ${{ needs.plan.outputs.fill }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --target x86_64-unknown-linux-musl --target x86_64-pc-windows-gnu
+          sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+      # Each is saved as soon as it is built, so a run that fails later does not build it all again.
+      - uses: actions/cache/restore@v4
+        id: linux
+        with:
+          lookup-only: ${{ env.FILL == 'true' }}
+          path: &linux |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/release
+            target/x86_64-unknown-linux-musl
+          key: engine-linux-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - uses: actions/cache/restore@v4
+        id: windows
+        with:
+          lookup-only: ${{ env.FILL == 'true' }}
+          path: &windows |
+            target/debug
+            target/x86_64-pc-windows-gnu
+          key: engine-windows-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - name: Build the static binary
+        if: env.FILL != 'true' || steps.linux.outputs.cache-hit != 'true'
+        run: |
+          cargo build --locked --release --target x86_64-unknown-linux-musl -p design-canvas
+          file target/x86_64-unknown-linux-musl/release/design-canvas-engine | tee /dev/stderr | grep -q 'static'
+      - uses: actions/cache/save@v4
+        if: steps.linux.outputs.cache-hit != 'true'
+        with:
+          path: *linux
+          key: ${{ steps.linux.outputs.cache-primary-key }}
+      - name: Build the program for Windows and the tests that run there
+        # One build for both, less optimized than what ships, since the shipped one takes ten minutes
+        # more. A push to main only fills the cache, from which pull requests start.
+        if: github.event_name != 'push' || steps.windows.outputs.cache-hit != 'true'
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+          CARGO_PROFILE_DEV_STRIP: symbols
+          CARGO_PROFILE_DEV_OPT_LEVEL: 1
+        # Each test program holds the whole engine, so together they are 2.6 GB, nearly all of it the same.
+        # The program may ask only for libraries that every Windows has.
+        run: |
+          cargo clippy --locked --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
+          cargo test --locked --workspace --no-run --target x86_64-pc-windows-gnu --message-format json > tests.json
+          mkdir -p out/tests
+          jq -r 'select(.profile.test and .executable) | .executable' tests.json | xargs -I{} mv {} out/tests/
+          tar c -C out tests | zstd -T0 --long=28 -o out/tests.tar.zst
+          mv target/x86_64-pc-windows-gnu/debug/design-canvas-engine.exe out/
+          ls -l out out/tests
+          x86_64-w64-mingw32-objdump -p out/design-canvas-engine.exe | grep 'DLL Name' | sort -u | tee dlls.txt
+          ! grep -viE ' (kernel32|ntdll|advapi32|ws2_32|bcrypt|bcryptprimitives|user32|shell32|ole32|oleaut32|combase|rpcrt4|userenv|msvcrt|api-ms-win-core-[a-z0-9-]+)\.dll' dlls.txt
+      - uses: actions/cache/save@v4
+        if: always() && steps.windows.outputs.cache-hit != 'true' && hashFiles('out/tests.tar.zst') != ''
+        with:
+          path: *windows
+          key: ${{ steps.windows.outputs.cache-primary-key }}
+      - name: Starts with no network
+        if: env.FILL != 'true'
+        # A network namespace with only loopback: anything the engine fetched would fail here.
+        run: sudo unshare --net -- sh -c 'ip link set lo up && target/x86_64-unknown-linux-musl/release/design-canvas-engine --self-check'
+      - uses: pnpm/action-setup@v4
+        if: env.FILL != 'true'
+      - uses: actions/setup-node@v4
+        if: env.FILL != 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build the starter kit and the page
+        if: env.FILL != 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm -C canvas build
+      - name: The licenses of what is built in are all there
+        if: env.FILL != 'true'
+        run: node scripts/plugin.mjs notices --check
+      - name: Assemble the plugin tree
+        if: env.FILL != 'true'
+        run: >
+          node scripts/assemble-plugin.mjs --out out/plugin --require-built --web canvas/dist
+          --engine target/x86_64-unknown-linux-musl/release/design-canvas-engine
+          $(ls out/design-canvas-engine.exe 2> /dev/null | sed 's/^/--engine /')
+      - name: Claude Code takes the plugin and starts it
+        if: env.FILL != 'true'
+        run: |
+          npm install --prefix out/claude @anthropic-ai/claude-code@2.1.353
+          claude=out/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe
+          $claude plugin validate --strict out/plugin
+          node scripts/start-check.mjs out/plugin $claude
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
+        with:
+          name: for-windows
+          path: |
+            out/plugin
+            out/tests.tar.zst
+          include-hidden-files: true
+          retention-days: 1
+
+  windows:
+    name: Tests and plugin on Windows
+    # What runs here was built on Linux, since Windows is slower. A push to main has passed
+    # this in its pull request.
+    if: github.event_name != 'push'
+    needs: engine
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: for-windows
+          path: out
+      - name: Tests
+        run: |
+          zstd -dc --long=28 out/tests.tar.zst | tar x -C out
+          export CARGO_MANIFEST_DIR="$(pwd -W)/crates/design-canvas"
+          export DESIGN_CANVAS_ENGINE="$(pwd -W)/out/plugin/scripts/design-canvas-engine.exe"
+          failed=0
+          for test in out/tests/*.exe; do "$test" || failed=1; done
+          exit $failed
+      - uses: pnpm/action-setup@v4
+        if: always()
+      - name: The page and the kit build here, as the README says
+        if: always()
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm -C canvas build
+          node scripts/assemble-plugin.mjs --out out/built-here --require-built --web canvas/dist --engine out/plugin/scripts/design-canvas-engine.exe
+      - name: Claude Code starts the plugin
+        # Also when a test failed, so that one run says all.
+        if: always()
+        run: |
+          npm install --prefix out/claude @anthropic-ai/claude-code@2.1.353
+          node scripts/start-check.mjs out/plugin out/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe
+
+  passed:
+    name: Everything passed
+    needs: [plan, web, rust, e2e, engine, windows]
+    if: ${{ always() && !inputs.update-snapshots && needs.plan.result != 'cancelled' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      checks: read
+    steps:
+      # A check that is skipped counts as passed on GitHub, and the last one with this name is the one that counts.
+      - name: With another label, what it was before
+        if: needs.plan.result == 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/check-runs?check_name=Everything%20passed&filter=all" --jq '[.check_runs[] | select(.conclusion == "success")] | length')
+          [ "$passed" != 0 ]
+      # The next run skips what has passed, also when something else failed.
+      - run: touch .passed
+      - uses: actions/cache/save@v4
+        if: needs.web.result == 'success' || needs.plan.outputs.fill == 'true'
+        with: { path: .passed, key: '${{ needs.plan.outputs.web-key }}' }
+      - uses: actions/cache/save@v4
+        if: needs.rust.result == 'success' || needs.plan.outputs.fill == 'true'
+        with: { path: .passed, key: '${{ needs.plan.outputs.rust-key }}' }
+      - uses: actions/cache/save@v4
+        if: needs.e2e.result == 'success' || needs.plan.outputs.fill == 'true'
+        with: { path: .passed, key: '${{ needs.plan.outputs.e2e-key }}' }
+      - uses: actions/cache/save@v4
+        if: needs.engine.result == 'success' && needs.windows.result == 'success' || needs.plan.outputs.fill == 'true'
+        with: { path: .passed, key: '${{ needs.plan.outputs.engine-key }}' }
+      - name: Everything passed, now or before on the same files
+        if: needs.plan.result != 'skipped'
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PUSH: ${{ github.event_name == 'push' }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if [ "$(jq -r .plan.outputs.full <<< "$NEEDS")" = false ]; then
+            echo '::error::Only the quick checks ran. Put the label "ready to merge" on the pull request for the others.'
+            exit 1
+          fi
+          # A job that had to run has to have passed. The one on Windows goes with the engine.
+          jq -e --argjson push "$PUSH" '
+            . as $n | $n.plan.result == "success"
+              and all("web", "rust", "e2e", "engine"; $n[.].result == (if $n.plan.outputs[.] == "true" then "success" else "skipped" end))
+              and ($push or $n.windows.result == $n.engine.result)' <<< "$NEEDS"

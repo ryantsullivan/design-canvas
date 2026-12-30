@@ -1,0 +1,8 @@
+/* A link that nothing gives a look has the kit's color, on the canvas and in every file. This comes before
+ * all other styles, in a layer, so that each of those wins. */
+@layer dc-links {
+  a[href] {
+    color: var(--color-accent, #0b57d0);
+    text-decoration: underline;
+  }
+}

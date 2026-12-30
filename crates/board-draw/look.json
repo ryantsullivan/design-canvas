@@ -1,0 +1,158 @@
+{
+  "light": {
+    "paper": "#f1efea",
+    "ink": "#1f1e1c",
+    "muted": "#5f5c55",
+    "shades": {
+      "yellow": {
+        "fill": "#ffe58f",
+        "edge": "#c99a1a",
+        "wash": "#fdf7e1",
+        "words": "#82661b",
+        "ink": "#1f1e1c"
+      },
+      "orange": {
+        "fill": "#ffcf9f",
+        "edge": "#cc7226",
+        "wash": "#fdf0e4",
+        "words": "#9c5a23",
+        "ink": "#1f1e1c"
+      },
+      "red": {
+        "fill": "#ffbdb5",
+        "edge": "#c4483d",
+        "wash": "#fcebe9",
+        "words": "#b7453a",
+        "ink": "#1f1e1c"
+      },
+      "pink": {
+        "fill": "#fcc5dc",
+        "edge": "#c0497d",
+        "wash": "#fbecf3",
+        "words": "#b04573",
+        "ink": "#1f1e1c"
+      },
+      "purple": {
+        "fill": "#dccbfb",
+        "edge": "#7f57c2",
+        "wash": "#f3eefc",
+        "words": "#7d56bf",
+        "ink": "#1f1e1c"
+      },
+      "blue": {
+        "fill": "#bcdaf8",
+        "edge": "#3572ad",
+        "wash": "#eaf3fc",
+        "words": "#346da4",
+        "ink": "#1f1e1c"
+      },
+      "teal": {
+        "fill": "#b3e6e0",
+        "edge": "#23827a",
+        "wash": "#e6f6f4",
+        "words": "#23766f",
+        "ink": "#1f1e1c"
+      },
+      "green": {
+        "fill": "#c3e8bd",
+        "edge": "#458a3b",
+        "wash": "#ebf7e9",
+        "words": "#3e7735",
+        "ink": "#1f1e1c"
+      },
+      "grey": {
+        "fill": "#dedbd4",
+        "edge": "#77736b",
+        "wash": "#f4f3f0",
+        "words": "#6e6a63",
+        "ink": "#1f1e1c"
+      },
+      "white": {
+        "fill": "#ffffff",
+        "edge": "#77736b",
+        "wash": "#fbfaf8",
+        "words": "#1f1e1c",
+        "ink": "#1f1e1c"
+      }
+    },
+    "line": "#1f1e1c"
+  },
+  "dark": {
+    "paper": "#191918",
+    "ink": "#ecebe7",
+    "muted": "#aeaba3",
+    "shades": {
+      "yellow": {
+        "fill": "#ffe58f",
+        "edge": "#c99a1a",
+        "wash": "#fdf7e1",
+        "words": "#d9b23c",
+        "ink": "#1f1e1c"
+      },
+      "orange": {
+        "fill": "#ffcf9f",
+        "edge": "#cc7226",
+        "wash": "#fdf0e4",
+        "words": "#e59650",
+        "ink": "#1f1e1c"
+      },
+      "red": {
+        "fill": "#ffbdb5",
+        "edge": "#c4483d",
+        "wash": "#fcebe9",
+        "words": "#ea8076",
+        "ink": "#1f1e1c"
+      },
+      "pink": {
+        "fill": "#fcc5dc",
+        "edge": "#c0497d",
+        "wash": "#fbecf3",
+        "words": "#e486af",
+        "ink": "#1f1e1c"
+      },
+      "purple": {
+        "fill": "#dccbfb",
+        "edge": "#7f57c2",
+        "wash": "#f3eefc",
+        "words": "#b296ea",
+        "ink": "#1f1e1c"
+      },
+      "blue": {
+        "fill": "#bcdaf8",
+        "edge": "#3572ad",
+        "wash": "#eaf3fc",
+        "words": "#79aee4",
+        "ink": "#1f1e1c"
+      },
+      "teal": {
+        "fill": "#b3e6e0",
+        "edge": "#23827a",
+        "wash": "#e6f6f4",
+        "words": "#5fc0b6",
+        "ink": "#1f1e1c"
+      },
+      "green": {
+        "fill": "#c3e8bd",
+        "edge": "#458a3b",
+        "wash": "#ebf7e9",
+        "words": "#82c476",
+        "ink": "#1f1e1c"
+      },
+      "grey": {
+        "fill": "#dedbd4",
+        "edge": "#77736b",
+        "wash": "#f4f3f0",
+        "words": "#a5a199",
+        "ink": "#1f1e1c"
+      },
+      "white": {
+        "fill": "#ffffff",
+        "edge": "#77736b",
+        "wash": "#fbfaf8",
+        "words": "#f2f1ed",
+        "ink": "#1f1e1c"
+      }
+    },
+    "line": "#77736b"
+  }
+}

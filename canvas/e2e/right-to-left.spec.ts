@@ -1,0 +1,188 @@
+// Words that go from right to left, and what stays where it is while somebody types.
+import { existsSync, readFileSync } from 'node:fs';
+import { expect } from '@playwright/test';
+import { test } from './engine';
+
+const ARABIC = 'الجولة مفتوحة يوم السبت.';
+
+test('words that are typed go the way that their language does', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await engine.call('add_artboard', {
+    artboards: [{ name: 'Tour', kind: 'visual', x: 3000, y: 0, width: 600, height: 400 }],
+  });
+  await page.locator('iframe[title="Tour"]').waitFor();
+  await page.keyboard.press('Control+0');
+  await canvas.label('Tour').click();
+  await page.keyboard.press('Shift+2');
+  await page.waitForTimeout(400);
+  const code = () => engine.source('tour');
+  await page.keyboard.press('t');
+  await page.mouse.click(...(await canvas.at('Tour', 100, 100)));
+  const words = canvas.frame('Tour').locator('p');
+  await expect(words).toBeFocused();
+  await page.keyboard.type(ARABIC, { delay: 20 });
+  const open = async () => page.mouse.dblclick(...(await canvas.at('Tour', 150, 98)));
+  // Already while they are typed.
+  await expect(words).toHaveCSS('direction', 'rtl');
+  await page.keyboard.press('Escape');
+  await expect.poll(code).toMatch(/<p[^>]*dir="rtl"/);
+  await expect(words).toHaveText(ARABIC);
+  await expect(words).toHaveCSS('direction', 'rtl');
+
+  // It can be chosen too, and one step takes that back.
+  const choice = canvas.properties.getByRole('group', { name: 'Direction' });
+  await expect(choice.getByRole('button', { name: 'Right to left' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await choice.getByRole('button', { name: 'Left to right' }).click();
+  await expect.poll(code).toMatch(/<p[^>]*dir="ltr"/);
+  await expect(words).toHaveCSS('direction', 'ltr');
+  // Whoever chose it against the words keeps it.
+  await open();
+  await expect(words).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' الأحد');
+  await page.keyboard.press('Escape');
+  await expect.poll(code).toContain('الأحد');
+  expect(code()).toMatch(/<p[^>]*dir="ltr"/);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await expect.poll(code).toMatch(/<p[^>]*dir="rtl"/);
+
+  // In another language they turn back.
+  await open();
+  await expect(words).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Open on Saturday');
+  await page.keyboard.press('Escape');
+  await expect.poll(code).toContain('Open on Saturday');
+  await expect.poll(code).not.toContain('dir=');
+  await expect(words).toHaveCSS('direction', 'ltr');
+  await expect(choice).toHaveCount(0);
+
+  // Also when the page closes before they are written.
+  await open();
+  await expect(words).toBeFocused();
+  await page.keyboard.press('Control+a');
+  // The page's own edits get no answer, so only what it sends when it closes can write them. Nobody closes a
+  // page within the few milliseconds that the last letter needs to get from the artboard's frame to the page.
+  await page.route(/\/edit\b/, () => {});
+  await page.keyboard.type(ARABIC, { delay: 20 });
+  await page.waitForTimeout(150);
+  expect(code()).toContain('Open on Saturday');
+  await page.reload();
+  await expect.poll(code).toContain(ARABIC);
+  await expect.poll(code).toMatch(/<p[^>]*dir="rtl"/);
+});
+
+test('a comment that is being typed stays where it is when Claude suggests something', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await canvas.label('Inbox').click();
+  await page.keyboard.press('Shift+2');
+  await page.waitForTimeout(400);
+  await canvas.frame('Inbox').getByText('Maya Okafor').click();
+  await page.keyboard.press('Alt+Shift+a');
+  const card = page.locator('.dz-thread');
+  await page.keyboard.type('Say who asked');
+  await page.keyboard.press('Control+Enter');
+  await expect(card.getByText('Say who asked')).toBeVisible();
+  await expect(card.getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('And when');
+  const before = (await card.boundingBox())!;
+  await engine.call('propose_edit', {
+    artboard: 'inbox',
+    find: 'Approve all',
+    replace: 'Approve these',
+    reason: 'Says which.',
+    mode: 'suggest',
+  });
+  const suggestion = page.locator('.dz-suggestion');
+  await expect(suggestion).toBeVisible();
+  await page.waitForTimeout(400);
+  const after = (await card.boundingBox())!;
+  expect([after.x, after.y]).toEqual([before.x, before.y]);
+  await expect(card.locator('textarea')).toHaveValue('And when');
+  // Once it is sent, nobody types in it and it can make room again.
+  await page.keyboard.press('Control+Enter');
+  await expect(card.getByText('And when')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [a, b] = [(await card.boundingBox())!, (await suggestion.boundingBox())!];
+      return (
+        a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+      );
+    })
+    .toBe(false);
+  // The person can still move the canvas under it.
+  const last = (await card.boundingBox())!;
+  await page.mouse.move(400, 700);
+  await page.mouse.wheel(0, 60);
+  await expect.poll(async () => (await card.boundingBox())!.y).not.toBe(last.y);
+});
+
+test('a double click on the name of an artboard in the layers renames it', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  const row = canvas.layers.getByRole('treeitem', { name: 'Launch poster' });
+  const wide = async () => (await page.locator('iframe[title="Inbox"]').boundingBox())!.width;
+  const before = await wide();
+  await row.locator('.dz-layer-name').dblclick();
+  await expect(page.getByRole('textbox', { name: 'Artboard name' })).toBeFocused();
+  await page.keyboard.type('Inspections');
+  await page.keyboard.press('Enter');
+  const named = () => (engine.manifest().artboards as { name: string }[]).map((a) => a.name);
+  await expect.poll(named).toContain('Inspections');
+  expect(await wide()).toBe(before);
+  // Emptied, it keeps its name, and so does Escape.
+  const now = canvas.layers.getByRole('treeitem', { name: 'Inspections' });
+  await expect(now).toBeFocused();
+  for (const keys of [
+    ['Backspace', 'Enter'],
+    ['x', 'Escape'],
+  ]) {
+    await page.keyboard.press('F2');
+    for (const key of keys) await page.keyboard.press(key);
+    await expect(page.getByRole('textbox', { name: 'Artboard name' })).toHaveCount(0);
+  }
+  expect(named()).toContain('Inspections');
+  // Left without a letter typed, it writes nothing over a name that it got meanwhile.
+  await page.keyboard.press('F2');
+  await expect(page.getByRole('textbox', { name: 'Artboard name' })).toBeFocused();
+  await engine.call('update_artboard', { artboard: 'poster', name: 'Checks' });
+  await expect.poll(named).toContain('Checks');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  expect(named()).toContain('Checks');
+  const later = canvas.layers.getByRole('treeitem', { name: 'Checks' });
+  // Its icon shows it whole.
+  await later.locator('svg').last().dblclick();
+  await expect.poll(wide).not.toBe(before);
+});
+
+test('what a person decides is not signed by Claude, whatever git calls them', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await expect(canvas.label('Inbox')).toBeVisible();
+  const me = await page.waitForFunction(async () => (await fetch('/api/design/me')).json());
+  expect(((await me.jsonValue()) as { name: string }).name).not.toMatch(/^claude$/i);
+  await page.route('**/api/design/me', (route) => route.fulfill({ json: { name: 'Someone' } }));
+  await page.reload();
+  await page.getByRole('button', { name: /Draft/ }).click();
+  const field = page.getByLabel('Record a decision');
+  await field.fill('One column on phones');
+  await page.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(page.locator('.dz-review-log')).toContainText('You, just now');
+  const kept = engine.at('designs/approvals/review.json');
+  await expect.poll(() => existsSync(kept) && readFileSync(kept, 'utf8')).toContain('"Someone"');
+});

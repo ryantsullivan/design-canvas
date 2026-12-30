@@ -1,0 +1,22 @@
+[package]
+name = "app-code"
+description = "Puts components of the app that a design is for into one module, with their imports, styles and pictures, without building the app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = "0.22"
+canvas-tsx = { path = "../../vendor/canvas-design/engine/crates/canvas-tsx" }
+grass = { version = "0.13.4", default-features = false }
+imagesize = "0.15"
+indexmap = { version = "2", features = ["serde"] }
+lightningcss = { version = "1.0.0-alpha.72", default-features = false, features = ["bundler"] }
+oxc_resolver = "11.23.0"
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

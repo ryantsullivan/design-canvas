@@ -1,0 +1,41 @@
+[package]
+name = "design-canvas"
+description = "The design module of the canvas engine (store, MCP tools, embeds) and the design-canvas engine binary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "design-canvas-engine"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+app-code = { path = "../app-code" }
+base64 = "0.22"
+canvas-engine = { path = "../../vendor/canvas-design/engine/crates/canvas-engine" }
+canvas-look = { path = "../../vendor/canvas-design/engine/crates/canvas-look" }
+canvas-tsx = { path = "../../vendor/canvas-design/engine/crates/canvas-tsx" }
+design-check = { path = "../design-check" }
+board-draw = { path = "../board-draw" }
+board-convert = { path = "../board-convert" }
+board-layout = { path = "../board-layout" }
+file-reader = { path = "../file-reader" }
+design-model = { path = "../design-model" }
+diffy = "0.4"
+pdf-writer = "0.12"
+png = "0.18"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+similar = "2"
+svg2pdf = { version = "0.13", default-features = false, features = ["filters", "image"] }
+tempfile = "3"
+thiserror.workspace = true
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "fs", "process", "io-util"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+resvg = { version = "0.45", default-features = false, features = ["raster-images"] }
+tokio = { version = "1", features = ["io-util", "net", "test-util"] }

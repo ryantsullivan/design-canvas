@@ -1,0 +1,16 @@
+{"type":"board","version":1,"title":"Brainstorm","kit":"starter","mode":"auto"}
+{"id":"best","type":"section","x":0,"y":868,"width":1240,"height":368,"text":"Worth trying","color":"green","by":"claude"}
+{"id":"best-hint","type":"text","x":40,"y":948,"width":1160,"height":28,"text":"Move the strongest ideas here, and say what the first step is.","by":"claude"}
+{"id":"ideas","type":"section","x":0,"y":180,"width":1240,"height":608,"text":"Ideas","color":"yellow","by":"claude"}
+{"id":"ideas-1","type":"note","x":40,"y":308,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-10","type":"note","x":1000,"y":548,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-2","type":"note","x":280,"y":308,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-3","type":"note","x":520,"y":308,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-4","type":"note","x":760,"y":308,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-5","type":"note","x":1000,"y":308,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-6","type":"note","x":40,"y":548,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-7","type":"note","x":280,"y":548,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-8","type":"note","x":520,"y":548,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-9","type":"note","x":760,"y":548,"width":200,"height":200,"color":"yellow","by":"claude"}
+{"id":"ideas-hint","type":"text","x":40,"y":260,"width":1160,"height":28,"text":"One idea on each note. Go for many, and judge them later.","by":"claude"}
+{"id":"question","type":"shape","x":0,"y":0,"width":1240,"height":100,"text":"How might we …?","color":"white","shape":"rounded","by":"claude"}

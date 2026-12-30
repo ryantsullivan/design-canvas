@@ -1,0 +1,38 @@
+/* The least an artboard needs under it. Everything else comes from the kit and the artboard. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* A design keeps its own colors, also where the system sets those of the page around it. */
+html {
+  forced-color-adjust: none;
+}
+
+html,
+body,
+#artboard {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #1f1e1c);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* An artboard's own root takes the whole artboard, whatever its size. */
+#artboard {
+  position: relative;
+}
+
+[data-dc-retyping] {
+  outline: none;
+  cursor: text;
+  user-select: text;
+}

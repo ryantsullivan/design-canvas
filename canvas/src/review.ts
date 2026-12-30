@@ -1,6 +1,7 @@
 // Suggestions on the canvas: what each would make of its artboard, in a frame of its own over the
 // artboard's, and what the person decides. The artboard's own frame stays as it is underneath.
 import { changesOf, counted, type Change, type Changes } from './changes';
+import { putWith } from './along';
 import { boxOf, sourceOf, wholeOf, type Suggestion, type Whole } from './design';
 import type { Editor } from './editor';
 import { around, type Box, type Point } from './geometry';
@@ -307,7 +308,7 @@ export class Review {
     if (!preview?.result || !preview.drawn?.code) return;
     const how = {
       rev: preview.rev,
-      props: propsOf(preview.drawn.tweaks, design.tweaks.get(s.artboard) ?? {}),
+      props: propsOf(preview.drawn.tweaks, s.with?.tweaks ?? design.tweaks.get(s.artboard) ?? {}),
       sample: this.state.sampled[s.artboard],
       kit: kit.id,
       theme: dark ? ('dark' as const) : ('light' as const),
@@ -701,7 +702,10 @@ export class Review {
       s.artboard,
       result,
       { tag, drawn, ids, accepted: this.editor.claudes.accepting(tag) },
-      () => void this.editor.doc.getMap('suggestions').delete(id),
+      () => {
+        this.editor.doc.getMap('suggestions').delete(id);
+        if (s.with) putWith(this.editor.doc, s.artboard, s.with);
+      },
     );
     return null;
   }

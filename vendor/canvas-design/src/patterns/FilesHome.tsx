@@ -1,3 +1,4 @@
+import { AI, AI_COMMANDS, THE_AI, THE_AI_FIRST } from '../ai';
 import {
   useDeferredValue,
   useEffect,
@@ -734,7 +735,7 @@ export function FilesHome({
   const dragged = useDropped(takers.length > 0 || gives, (all, place, folders) => {
     if (place === 'form') give(all, folders);
     else if (takers.length) void bring(all, folders);
-    else setSaid('Nothing was opened. Drop files in the form for Claude to work from them.');
+    else setSaid(`Nothing was opened. Drop files in the form for ${THE_AI} to work from them.`);
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -1001,7 +1002,7 @@ export function FilesHome({
   const takeBack = (ask: Ask) =>
     void act(async () => {
       const had = await asking!.onTakeBack(ask);
-      if (had) setSaid('Claude has that already, so it was not taken back.');
+      if (had) setSaid(`${THE_AI_FIRST} has that already, so it was not taken back.`);
       if (had !== false) return;
       // The field is about to be emptied when its words are on their way.
       await onItsWay.current;
@@ -1024,8 +1025,8 @@ export function FilesHome({
   };
   const copyText = (text: string) =>
     void navigator.clipboard.writeText(text).then(
-      () => setSaid('Copied. Paste it where you talk with Claude.'),
-      () => setSaid(`It could not be copied. Say this to Claude: ${text}`),
+      () => setSaid('Copied. Paste it in Claude Code.'),
+      () => setSaid(`It could not be copied. Say this in Claude Code: ${text}`),
     );
 
   /** Whether the page can go to a file. If not it says why, as the browser would only have an error. */
@@ -1088,13 +1089,15 @@ export function FilesHome({
       if (!asking) return copyText(file.ask!);
       void act(async () => {
         await asking.onAsk(file.ask!);
-        setSaid(`Claude is asked about ${called(file)}. The answer comes at the top of this page.`);
+        setSaid(
+          `${THE_AI_FIRST} is asked about ${called(file)}. The answer comes at the top of this page.`,
+        );
       });
     },
     askAbout: ({ kind, path, title }) => write({ kind, path, title }),
     tell: (file) =>
       setSaid(
-        `${called(file)} cannot be opened from here yet. ${file.ask ? `Ask Claude to open it: its button ${asking ? 'sends' : 'copies'} what to say.` : 'Ask Claude to open it.'}`,
+        `${called(file)} cannot be opened from here yet. ${file.ask ? `Ask ${THE_AI} to open it: its button ${asking ? 'sends' : 'copies'} what to say.` : `Ask ${THE_AI} to open it.`}`,
       ),
     remove,
     used: (file) => {
@@ -1174,7 +1177,7 @@ export function FilesHome({
   const asks: Command[] = asking
     ? [
         {
-          ...offer('ask-claude', 'Ask Claude', () => write(atHand()), {
+          ...offer('ask-claude', AI_COMMANDS.ask, () => write(atHand()), {
             icon: <Sparkles {...small} />,
           }),
           keys: 'Alt-A',
@@ -1201,7 +1204,11 @@ export function FilesHome({
     redoes,
     ...begins.map((c) => ({ ...c, group: 'New', keywords: ['start', 'create', 'add', 'make'] })),
     ...opens.map((c) => ({ ...c, group: 'New', keywords: ['import', 'upload', 'convert'] })),
-    ...asks.map((c) => ({ ...c, group: 'Claude', keywords: ['request', 'question', 'prompt'] })),
+    ...asks.map((c) => ({
+      ...c,
+      group: AI,
+      keywords: ['claude', 'request', 'question', 'prompt'],
+    })),
     ...(several ? [{ id: ANY, many: 'all files' }, ...filters] : []).map((k) => ({
       ...offer(`show-${k.id}`, `Show ${k.many}`, () => choose(k.id)),
       group: 'Show',
@@ -1340,7 +1347,7 @@ export function FilesHome({
               <span>
                 {takers.length > 0 &&
                   `Drop ${takers.map((k) => `${k.brings!.one} to open it as a ${k.one}`).join(', or ')}. `}
-                {gives && 'Drop files in the form for Claude to work from them.'}
+                {gives && `Drop files in the form for ${THE_AI} to work from them.`}
               </span>
             </p>
           </div>
@@ -1351,8 +1358,8 @@ export function FilesHome({
             <p className="dc-home-none">
               There are no {files?.length ? unmade : many} in this project yet.{' '}
               {makes.length > 0
-                ? 'Give one a title to begin, or ask Claude to make one.'
-                : 'Ask Claude to make one.'}
+                ? `Give one a title to begin, or ask ${THE_AI} to make one.`
+                : `Ask ${THE_AI} to make one.`}
             </p>
           )}
           {only && (
@@ -1494,7 +1501,7 @@ export function FilesHome({
         </div>
         {began && (
           <p className="dc-home-none dc-home-began">
-            {`There are no ${began} in this project yet. Press New ${only?.one ?? words.one}${asking ? ', or ask Claude to make one' : ' to make one'}.`}
+            {`There are no ${began} in this project yet. Press New ${only?.one ?? words.one}${asking ? `, or ask ${THE_AI} to make one` : ' to make one'}.`}
           </p>
         )}
         <HomeLines lines={lineCounts} open={opened} onOpen={openLine}>

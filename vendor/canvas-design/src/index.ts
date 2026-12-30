@@ -25,9 +25,43 @@ export { ContextMenu, LONG_PRESS_ROOM, browserMenu, type Opening } from './compo
 export { PageMenu } from './components/PageMenu';
 export { CommandDropdown } from './components/CommandDropdown';
 export { MenuPictures } from './components/MenuPictures';
+export {
+  AI,
+  AI_COMMANDS,
+  AI_TAG,
+  THE_AI,
+  THE_AI_FIRST,
+  aiName,
+  aiTags,
+  asksAi,
+  authorName,
+} from './ai';
 export { CommandItems, type MenuEntry } from './components/CommandItems';
 export { pickedIn } from './components/picked';
-export { commandFor, offer, pressesKeys, typesIn, useCommandKeys, type Command } from './commands';
+export {
+  commandFor,
+  offer,
+  pressesKeys,
+  sendsWords,
+  typesIn,
+  useCommandKeys,
+  type Command,
+} from './commands';
+export {
+  BarInsert,
+  BarOwn,
+  CanvasBar,
+  REVIEW_KEYS,
+  reviewCommands,
+  reviewStateName,
+  useThemeCommands,
+  type BarClaude,
+  type BarReview,
+  type CanvasBarProps,
+  type ClaudeMode,
+  type ReviewState,
+} from './patterns/CanvasBar';
+export { keepTheme, printsLight, setTheme, shownTheme, useTheme, type ThemeChoice } from './theme';
 export { afterPress } from './components/press';
 export { TextArea, placeAfter } from './components/TextArea';
 export {
@@ -101,9 +135,11 @@ export {
   SuggestionCard,
   clipChange,
   type ReviewBarProps,
+  type SuggestedChange,
   type SuggestionCardProps,
 } from './patterns/suggestions';
 export {
+  ASK_CLAUDE,
   Avatar,
   CommentHeader,
   CommentItem,

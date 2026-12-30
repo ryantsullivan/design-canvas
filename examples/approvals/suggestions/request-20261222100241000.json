@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "author": {
+    "kind": "person",
+    "name": "Ada Osei"
+  },
+  "createdAt": "2026-12-22T10:02:41.000Z",
+  "reason": "Bring back the version “Start the approvals” of December 21, 2026.",
+  "artboard": "request",
+  "from": "5b1f0c7ae24d9b3866f1d2c09e7a4358bb60d1fe",
+  "before": {
+    "board": {
+      "id": "request",
+      "name": "Request",
+      "kind": "screen",
+      "x": 1360,
+      "y": 0,
+      "width": 1280,
+      "height": 800
+    },
+    "source": "import { Badge, Button, Heading, Row, Stack, Text } from '@kit';\n\nexport const samples = {\n  short: { reason: 'Sam starts on Monday and needs a laptop that can run the design tools.' },\n  long: {\n    reason:\n      'Sam starts on Monday and needs a laptop that can run the design tools. The one we have in stock is five years old and does not get updates any more. Sam will work from two offices, so it has to be light, and it needs a screen that shows colours well, since the first project is a set of printed posters.',\n  },\n};\n\nexport default function Request({ sample = samples.short }) {\n  return (\n    <Stack gap={5} padding={6}>\n      <Row gap={4}>\n        <Heading level={1} size=\"h3\">\n          New laptop for Sam\n        </Heading>\n        <Badge>Equipment</Badge>\n      </Row>\n      <Text>{sample.reason}</Text>\n      <Row gap={2}>\n        <Button>Approve</Button>\n        <Button variant=\"secondary\">Ask a question</Button>\n      </Row>\n    </Stack>\n  );\n}\n"
+  },
+  "after": {
+    "board": {
+      "id": "request",
+      "name": "Request",
+      "kind": "screen",
+      "x": 1360,
+      "y": 0,
+      "width": 1240,
+      "height": 800
+    },
+    "source": "import { Badge, Button, Heading, Row, Stack, Text } from '@kit';\n\nexport const samples = {\n  short: { reason: 'Sam starts on Monday and needs a laptop that can run the design tools.' },\n  long: {\n    reason:\n      'Sam starts on Monday and needs a laptop that can run the design tools. The one we have in stock is five years old and does not get updates any more. Sam will work from two offices, so it has to be light, and it needs a screen that shows colours well, since the first project is a set of printed posters.',\n  },\n};\n\nexport default function Request({ sample = samples.short }) {\n  return (\n    <Stack gap={5} padding={6}>\n      <Row gap={4}>\n        <Heading level={1} size=\"h3\">\n          New laptop for Sam\n        </Heading>\n        <Badge>Equipment</Badge>\n      </Row>\n      <Text>{sample.reason}</Text>\n      <Row gap={2}>\n        <Button>Approve</Button>\n        <Button variant=\"secondary\">Ask a question</Button>\n      </Row>\n    </Stack>\n  );\n}\n"
+  },
+  "with": {
+    "links": [
+      {
+        "id": "back-to-inbox",
+        "from": {
+          "artboard": "request"
+        },
+        "to": "inbox",
+        "trigger": "click",
+        "transition": "push"
+      }
+    ],
+    "tweaks": {}
+  }
+}

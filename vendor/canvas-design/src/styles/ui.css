@@ -213,7 +213,7 @@
   justify-content: center;
   color: var(--color-text-muted);
 }
-/* Claude is clay wherever it is offered. */
+/* The AI has its colour wherever it is offered. */
 :is([role^='menuitem'], [role='option']) .lucide-sparkles,
 .dc-first-steps .lucide-sparkles {
   color: var(--color-claude);

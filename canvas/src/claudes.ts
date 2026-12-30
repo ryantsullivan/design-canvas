@@ -16,7 +16,7 @@ type Counts = Partial<Record<'artboards' | 'items' | 'notes' | 'suggestions', nu
 
 interface Page {
   readonly editable: boolean;
-  getState(): { claudes: Steps; offer: Offer | null };
+  getState(): { claudes: Steps; offer: Offer | null; note: string | null };
   set(patch: {
     spoken?: string;
     note?: string | null;
@@ -99,7 +99,9 @@ export class Claudes {
 
   /** The person changed something, so no Redo is offered any more. */
   touched() {
-    if (this.page.getState().offer) this.page.set({ offer: null });
+    const { note, offer } = this.page.getState();
+    // Its words can speak of the button, so they go with it.
+    if (offer) this.page.set({ offer: null, ...(offer.note === note ? { note: null } : {}) });
   }
 
   /** Steps are taken one after the other, and at once when none is on its way. */
@@ -236,13 +238,22 @@ export class Claudes {
       body: JSON.stringify({ doc: this.name, again }),
     }).catch(() => null);
     if (!answer?.ok) return this.silent();
-    const { done, spent, kept, went, came } = (await answer.json()) as {
+    const {
+      done,
+      spent,
+      kept,
+      went,
+      came,
+      back: same = [],
+    } = (await answer.json()) as {
       done: boolean;
       spent: boolean;
       /** How many things stay, because the person changed the same in them since. */
       kept: number;
       went: Counts;
       came: Counts;
+      /** What stays and is as it was, in sentences. */
+      back?: string[];
     };
     if (done && again) {
       this.undoing?.dropClaudes();
@@ -251,6 +262,7 @@ export class Claudes {
       this.undoing?.tookClaudes();
       const [gone, back] = [things(went), things(came)];
       const what = [gone && `${gone} went away.`, back && `${back} came back.`].filter(Boolean);
+      what.push(...same);
       if (kept > 0) what.push('What you changed since stays.');
       this.say(['The last AI change is undone.', ...what].join(' '));
     } else if (kept > 0) {

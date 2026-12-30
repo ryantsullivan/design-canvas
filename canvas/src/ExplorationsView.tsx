@@ -284,12 +284,19 @@ export function Compare({ editor, state, saved }: Props & { saved: Exploration }
           </Button>
         </>
       }
-      act={(side, board) =>
-        side === 1 && (
+      act={(side, board) => {
+        if (side === 0) return null;
+        const back = then.direction && explorations.coming(then.direction, board.id);
+        return (
           <Button
             size="sm"
             variant="secondary"
-            disabled={blocked}
+            disabled={blocked || !back?.changes}
+            data-hint={
+              back?.changes === false
+                ? (back.stays ?? 'There is nothing of it to bring back')
+                : undefined
+            }
             aria-label={`Bring back ${board.name}`}
             onClick={(e) => {
               // The button goes once it is done, and the keyboard stays here.
@@ -299,8 +306,8 @@ export function Compare({ editor, state, saved }: Props & { saved: Exploration }
           >
             Bring back
           </Button>
-        )
-      }
+        );
+      }}
     />
   );
 }

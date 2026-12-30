@@ -12,9 +12,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { dependencies, devDependencies } = createRequire(import.meta.url)('../package.json');
 export const OUT = join(root, 'engine/crates/canvas-engine/home');
 
-/** Every file of the page, by its name in the folder. */
-export async function homePage() {
-  const { outputFiles } = await build({
+/** What esbuild makes of the page, with a list of what went into it. */
+export const homeBuild = () =>
+  build({
+    absWorkingDir: root,
+    metafile: true,
     entryPoints: { home: join(root, 'home/main.tsx') },
     outdir: OUT,
     bundle: true,
@@ -38,13 +40,18 @@ export async function homePage() {
         `/* Uses Inter ${dependencies['@fontsource-variable/inter']}, under the SIL Open Font License 1.1. */`,
     },
   });
+
+/** Every file of the page, by its name in the folder. */
+export async function homePage() {
+  const { outputFiles } = await homeBuild();
   const files = new Map(
     outputFiles.map((f) => [f.path.slice(OUT.length + 1).replaceAll('\\', '/'), f.contents]),
   );
   files.set('icon.svg', await readFile(join(root, 'home/icon.svg')));
+  files.set('theme-first.js', await readFile(join(root, 'src/theme-first.js')));
   // A browser may keep a script for as long as its address stays the same.
   let html = await readFile(join(root, 'home/index.html'), 'utf8');
-  for (const name of ['home.js', 'home.css', 'icon.svg']) {
+  for (const name of ['home.js', 'home.css', 'icon.svg', 'theme-first.js']) {
     const mark = createHash('sha256').update(files.get(name)).digest('hex').slice(0, 10);
     html = html.replace(`./${name}"`, `./${name}?v=${mark}"`);
   }

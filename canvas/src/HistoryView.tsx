@@ -361,7 +361,7 @@ export function CompareVersions({
     ...side,
     looks: (id) => {
       const looks = side.looks(id);
-      return looks && `${looks} ${files?.[id] ?? ''}`;
+      return looks && { ...looks, 'a file that it shows': files?.[id] ?? '' };
     },
   });
   const here = withFiles(useNow({ editor, state }), list?.files);
@@ -379,20 +379,27 @@ export function CompareVersions({
       label={`${a === NOW ? 'The design now' : nameOf(a)} and ${b === NOW ? 'the design now' : nameOf(b)}`}
       note={state.note}
       onClose={() => history.compare(null)}
-      act={(side, board) =>
-        compared[side] !== NOW && (
+      act={(side, board) => {
+        if (compared[side] === NOW) return null;
+        const { direction } = side === 0 ? left : right;
+        const back = direction && editor.explorations.coming(direction, board.id);
+        return (
           <Button
             size="sm"
             variant="secondary"
-            disabled={blocked}
-            data-hint="It waits on the canvas until you accept it"
+            disabled={blocked || !back?.changes}
+            data-hint={
+              back?.changes === false
+                ? (back.stays ?? 'There is nothing of it to bring back')
+                : 'It waits on the canvas until you accept it'
+            }
             aria-label={`Bring back ${board.name} from ${nameOf(compared[side])}`}
             onClick={() => void history.restore(compared[side], board.id)}
           >
             Bring back
           </Button>
-        )
-      }
+        );
+      }}
     />
   );
 }

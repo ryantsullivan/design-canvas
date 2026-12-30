@@ -250,6 +250,7 @@ const PROPERTIES = [
   'boxShadow',
   'color',
   'display',
+  'fill',
   'flexDirection',
   'fontFamily',
   'fontSize',
@@ -1519,7 +1520,16 @@ addEventListener(
   'pointerdown',
   (e) => {
     settleKeys();
-    if (retyping && !retyping.done && !retyping.el.contains(e.target as Node)) finish('leave');
+    // The page has everything beside the words, but for the moment until it knows where they are. The keys
+    // go back to it all the same.
+    if (retyping && !retyping.done && !retyping.el.contains(e.target as Node)) {
+      e.preventDefault();
+      finish('keys');
+    } else if (awaiting) {
+      // Words that are not drawn yet have no place that the page could leave out, so every press is elsewhere.
+      e.preventDefault();
+      giveUp('keys');
+    }
   },
   true,
 );
@@ -1698,7 +1708,8 @@ addEventListener(
       }
     }
     if (!spots && !(retyping && !retyping.done) && e.isTrusted) {
-      const typed = typedBy(e);
+      // Tab before the words are open is for them too: the browser would take the keyboard elsewhere.
+      const typed = (e.key === 'Tab' ? movingOn(e, false) : null) ?? typedBy(e);
       if (typed) {
         if (awaiting) press(typed, 'here');
         else early.push(typed);
@@ -1994,6 +2005,8 @@ let coming: Load | null = null;
 async function load(message: Load) {
   const turn = ++latest;
   coming = message;
+  // An older one that waits is not drawn over this.
+  held = null;
   const { rev: next, code, libraries, kit, theme } = message;
   document.documentElement.dataset.kit = kit;
   document.documentElement.dataset.theme = theme;
@@ -2158,6 +2171,11 @@ function hear(m: ToFrame) {
     returnNoMore();
     going = -Infinity;
     forgetEarly();
+  } else if (m.type === 'left') {
+    if (document.hasFocus()) return;
+    returnNoMore();
+    giveUp('leave');
+    finish('leave');
   } else if (m.type === 'press') press(m.typed, 'page');
   else if (m.type === 'letter') letter(m.what);
   else if (m.type === 'unretype') putBack(m.key);

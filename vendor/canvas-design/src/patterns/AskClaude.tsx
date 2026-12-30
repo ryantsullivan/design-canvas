@@ -1,5 +1,7 @@
+import { AI, AI_COMMANDS, THE_AI, THE_AI_FIRST } from '../ai';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Popover } from 'radix-ui';
+import { sendsWords } from '../commands';
 import { Button, IconButton, Kbd } from '../components/Button';
 import { cameFromBeforePress, giveBack, leaveToDialog } from '../components/focus';
 import { notOutside, useOutsideOnlyCloses } from '../components/press';
@@ -161,14 +163,14 @@ export function AskClaudeButton({
       <Popover.Trigger asChild>
         <Button ref={button} className="dc-ask-button">
           <Sparkles size={16} aria-hidden="true" />
-          Ask Claude
+          {AI_COMMANDS.ask}
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           ref={content}
           className="dc-menu dc-ask-menu"
-          aria-label="Ask Claude"
+          aria-label={AI_COMMANDS.ask}
           align="end"
           sideOffset={6}
           collisionPadding={8}
@@ -232,17 +234,19 @@ export function AskClaudeButton({
             <TextArea
               ref={field}
               className="dc-composer-field"
-              aria-label="Question for Claude"
+              aria-label={`Question for ${THE_AI}`}
               aria-describedby={hint}
               placeholder={
-                file ? 'What should Claude do with it?' : 'What should Claude make, change or find?'
+                file
+                  ? `What should ${THE_AI} do with it?`
+                  : `What should ${THE_AI} make, change or find?`
               }
               maxLength={LONGEST}
               readOnly={busy}
               value={text}
               onChange={(e) => onText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+                if (!sendsWords(e.nativeEvent)) return;
                 e.preventDefault();
                 send();
               }}
@@ -254,7 +258,7 @@ export function AskClaudeButton({
                 <Kbd keys="Mod-Enter" />
               </span>
               <Button type="submit" size="sm" variant="primary" disabled={empty || busy}>
-                Ask Claude
+                {AI_COMMANDS.ask}
               </Button>
             </div>
           </form>
@@ -288,7 +292,7 @@ export function Stands({ ask, working }: { ask: Ask; working?: string }) {
     case 'answered':
       return (
         <p className="dc-ask-answer" role="status">
-          <strong>Claude</strong> {ask.answer}
+          <strong>{AI}</strong> {ask.answer}
         </p>
       );
     case 'waiting':
@@ -296,26 +300,24 @@ export function Stands({ ask, working }: { ask: Ask; working?: string }) {
     case 'seen':
       return (
         <QuestionStatus state="seen">
-          {ask.there ? 'Its answer is where you talk with Claude.' : working}
+          {ask.there ? 'Its answer is in Claude Code.' : working}
         </QuestionStatus>
       );
     case 'away':
       return (
-        <QuestionStatus state="away">
-          Write to Claude where you talk with it, or paste this there.
-        </QuestionStatus>
+        <QuestionStatus state="away">Write in Claude Code, or paste this there.</QuestionStatus>
       );
     case 'left':
       return (
         <p className="dc-question-status" role="status">
-          The Claude session that this was for has ended. Ask again to send it to the one that runs
-          now.
+          The Claude Code session that this was for has ended. Ask again to send it to the one that
+          runs now.
         </p>
       );
     case 'stopped':
       return (
         <p className="dc-question-status" role="status">
-          Claude stopped before it was done. Ask again, or look where you talk with Claude.
+          {THE_AI_FIRST} stopped before it was done. Ask again, or look in Claude Code.
         </p>
       );
   }
@@ -337,7 +339,7 @@ export function Asks({
 }) {
   if (asks.length === 0) return null;
   return (
-    <ul className="dc-asks" aria-label="Asked Claude">
+    <ul className="dc-asks" aria-label={`Asked ${THE_AI}`}>
       {asks.map((ask) => {
         const { id, text, file, files, state } = ask;
         const waits = state === 'waiting' || state === 'away';

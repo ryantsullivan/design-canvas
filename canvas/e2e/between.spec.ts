@@ -42,6 +42,9 @@ const zoomTo = async ({ page }: Canvas, name: string) => {
   await page.keyboard.press('Shift+2');
 };
 
+/** The engine draws the picture first, which takes its time while other tests run. */
+const DRAWN = { timeout: 20_000 };
+
 test('a card and an artboard that are pasted on a board are pictures of them', async ({
   engine,
   canvas,
@@ -61,7 +64,7 @@ test('a card and an artboard that are pasted on a board are pictures of them', a
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.mouse.click(1200, 300);
   await page.keyboard.press('Control+v');
-  await expect.poll(() => items(engine).filter((i) => i.type === 'image')).toHaveLength(1);
+  await expect.poll(() => items(engine).filter((i) => i.type === 'image'), DRAWN).toHaveLength(1);
   const [picture] = items(engine).filter((i) => i.type === 'image');
   expect(picture).toMatchObject({ alt: 'Card', width: 300 });
   expect(picture!.height).toBeGreaterThan(50);
@@ -76,12 +79,12 @@ test('a card and an artboard that are pasted on a board are pictures of them', a
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.mouse.click(1200, 300);
   await page.keyboard.press('Control+v');
-  await expect.poll(() => items(engine).filter((i) => i.type === 'image')).toHaveLength(2);
+  await expect.poll(() => items(engine).filter((i) => i.type === 'image'), DRAWN).toHaveLength(2);
   const whole = items(engine).find((i) => i.alt === 'Stops')!;
   expect(whole.width! / whole.height!).toBeCloseTo(390 / 600, 1);
   // One step takes it away.
   await page.keyboard.press('Control+z');
-  await expect.poll(() => items(engine).filter((i) => i.type === 'image')).toHaveLength(1);
+  await expect.poll(() => items(engine).filter((i) => i.type === 'image'), DRAWN).toHaveLength(1);
 });
 
 test('what is pasted on a board is what was seen, each of several and sharp', async ({
@@ -136,7 +139,7 @@ export default ({ sample = samples.full }) => (
   }
   await expect(canvas.picked).toHaveCount(2);
   await paste();
-  await expect.poll(pictures).toHaveLength(2);
+  await expect.poll(pictures, DRAWN).toHaveLength(2);
 
   // Below the edge, where the whole artboard would be too small to read.
   await page.goto(design);
@@ -145,7 +148,7 @@ export default ({ sample = samples.full }) => (
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await layer('Deep').click();
   await paste();
-  await expect.poll(pictures).toHaveLength(3);
+  await expect.poll(pictures, DRAWN).toHaveLength(3);
   const deep = pictures().find((i) => i.alt === 'Deep')!;
   const png = readFileSync(engine.at(`${PATH}/${deep.src}`));
   expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(300);
@@ -191,6 +194,11 @@ test('each end of a line can be dragged anywhere', async ({ engine, canvas, page
   const ends = page.locator('.dz-handle');
   await expect(ends).toHaveCount(2);
   await expect.poll(() => engine.source('rule')).toContain('L206 6');
+  // Its color shows as such, since it has no words.
+  const color = page
+    .getByRole('toolbar', { name: 'Selection' })
+    .getByRole('button', { name: /^Color/ });
+  await expect(color.locator('.dz-swatch')).toBeVisible();
   const end = (await ends.nth(1).boundingBox())!;
   await page.mouse.move(end.x + 4, end.y + 4);
   await page.mouse.down();
@@ -280,6 +288,7 @@ test('what is as high as its artboard does not make it higher', async ({
   await page.waitForTimeout(600);
   const all = engine.manifest().artboards as { name: string; height: number }[];
   expect(all.find((a) => a.name === 'Panel')!.height).toBe(600);
+  await expect(canvas.frame('Panel').getByRole('button')).toBeVisible();
   const box = (await canvas.frame('Panel').getByRole('button').boundingBox())!;
   const frame = (await page.locator('iframe[title="Panel"]').boundingBox())!;
   expect(box.y + box.height).toBeLessThan(frame.y + frame.height);

@@ -40,6 +40,7 @@ import {
   Search,
   ArrowUpRight,
   Command as CommandIcon,
+  MessageSquare,
   Sparkles,
   StickyNote,
   Trash2,
@@ -492,7 +493,7 @@ export function Home() {
           </form>
           {empty && (
             <p className="dz-home-say">
-              <Sparkles size={16} aria-hidden="true" className="dz-ask" />
+              <MessageSquare size={16} aria-hidden="true" />
               <span>
                 In the chat, say for example <q>Design a sign-up page for a booking app</q> or{' '}
                 <q>Make a board to plan our launch</q>.

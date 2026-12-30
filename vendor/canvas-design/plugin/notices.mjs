@@ -6,7 +6,9 @@
  *   node scripts/plugin.mjs notices           write the file
  *   node scripts/plugin.mjs notices --check   fail when the file is out of date (CI)
  *
- * Rust crates come from `cargo metadata` and npm packages from node_modules, so run `pnpm install` first.
+ * Rust crates come from `cargo metadata` and npm packages from node_modules, so run `pnpm install` first. The
+ * fonts and the built scripts that a crate of canvas-design carries come from canvas-design's own
+ * THIRD-PARTY-NOTICES.txt, which `scripts/notices.mjs` there writes.
  * What a toolchain itself links in is in `notices/` beside this file, kept by hand.
  */
 import { execFileSync } from 'node:child_process';
@@ -20,7 +22,7 @@ const BUILD_TOOL_PARTS = '# Licenses of bundled dependencies';
 const LICENCE_FILE = /^(licen[cs]e|copying|copyright|notice|unlicense)/i;
 /** Files that name other people's work inside a package. They are kept whichever licence is taken. */
 const OTHERS = /notice|copyright|third.?party/i;
-const RULE = '-'.repeat(96);
+export const RULE = '-'.repeat(96);
 /** What each toolchain links into a program for a target, beside the Rust standard library. */
 const LINKED = [
   { target: /-linux-musl$/, file: 'musl.txt' },
@@ -31,13 +33,13 @@ const LINKED = [
 /** @typedef {{ name: string, version: string, licence: string, authors: string[], dir: string }} Package */
 
 /**
- * Other people's crates that a build links in. Those that only build scripts and tests need are left out.
+ * Everything that a build links in, as `cargo metadata` has it, this repository's own crates too. Those that only build scripts and tests need are left out.
  * @param {string} repo
  * @param {string} root the crate that is built
  * @param {string} target
- * @returns {Package[]}
+ * @returns {any[]}
  */
-export function crates(repo, root, target) {
+function linked(repo, root, target) {
   const json = execFileSync(
     'cargo',
     ['metadata', '--locked', '--format-version', '1', '--filter-platform', target],
@@ -56,8 +58,21 @@ export function crates(repo, root, target) {
       if (dep.dep_kinds.some((/** @type {any} */ k) => k.kind === null)) todo.push(dep.pkg);
     }
   }
-  return [...seen]
-    .map((id) => byId.get(id))
+  return [...seen].map((id) => byId.get(id));
+}
+
+/**
+ * Other people's crates that a build links in.
+ * @param {string} repo
+ * @param {string} root the crate that is built
+ * @param {string} target
+ * @returns {Package[]}
+ */
+export const crates = (repo, root, target) => others(linked(repo, root, target));
+
+/** @param {any[]} packages @returns {Package[]} */
+const others = (packages) =>
+  packages
     .filter((p) => p.source !== null || isCopy(dirname(p.manifest_path)))
     .map((p) => ({
       name: p.name,
@@ -66,6 +81,37 @@ export function crates(repo, root, target) {
       authors: p.authors,
       dir: dirname(p.manifest_path),
     }));
+
+/** Before the crates that carry a part, at the end of its line in canvas-design's own notices. */
+export const CARRIED = ', in ';
+
+/**
+ * What the crates of canvas-design carry in their own files, such as fonts and built scripts: each text with the
+ * parts that have it. A part that is in none of the crates is left out.
+ * @param {string} text canvas-design's THIRD-PARTY-NOTICES.txt
+ * @param {Set<string>} names of the crates that are built in
+ * @returns {{ names: string[], body: string }[]}
+ */
+export function carried(text, names) {
+  return text
+    .split(`\n\n${RULE}\n\n`)
+    .slice(1)
+    .map((entry) => {
+      const end = entry.indexOf('\n\n');
+      const parts = entry
+        .slice(0, end)
+        .split('\n')
+        .flatMap((line) => {
+          const at = line.lastIndexOf(CARRIED);
+          const has = line
+            .slice(at + CARRIED.length)
+            .split(' and ')
+            .some((name) => names.has(name));
+          return at > 0 && has ? [line.slice(0, at)] : [];
+        });
+      return { names: parts, body: entry.slice(end + 2).trimEnd() };
+    })
+    .filter((entry) => entry.names.length > 0);
 }
 
 /**
@@ -135,7 +181,7 @@ function find(name, from) {
  * The licence text to show. Where a package may be used under MIT or another licence, MIT is taken.
  * @param {Package} p
  */
-function text(p) {
+export function text(p) {
   let files = readdirSync(p.dir)
     .filter((f) => LICENCE_FILE.test(f) && !/\.(html|rs|js)$/i.test(f))
     .sort();
@@ -153,7 +199,7 @@ function text(p) {
 }
 
 /** @param {string} s */
-const tidy = (s) =>
+export const tidy = (s) =>
   s
     .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
@@ -177,10 +223,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 
 /** One entry for each licence text, naming every package that has it. @param {Canvas} canvas */
 export function notices({ repo, name, page = 'canvas', builds, licenceOf = {}, noticesSay }) {
-  const packages = [
-    ...builds.flatMap(([crate, target]) => crates(repo, crate, target)),
-    ...npm(join(repo, page)),
-  ];
+  const built = builds.flatMap(([crate, target]) => linked(repo, crate, target));
+  const packages = [...others(built), ...npm(join(repo, page))];
   for (const p of packages) {
     const other = packages.find((one) => one.name === licenceOf[p.name]);
     if (other) p.dir = other.dir;
@@ -192,6 +236,14 @@ export function notices({ repo, name, page = 'canvas', builds, licenceOf = {}, n
     if (!byText.has(body)) byText.set(body, new Set());
     byText.get(body)?.add(`${p.name} ${p.version} (${p.licence})`);
   }
+  const shared = join(repo, 'vendor/canvas-design/THIRD-PARTY-NOTICES.txt');
+  if (existsSync(shared)) {
+    const own = new Set(built.filter((p) => p.source === null).map((p) => p.name));
+    for (const { names, body } of carried(readFileSync(shared, 'utf8'), own)) {
+      if (!byText.has(body)) byText.set(body, new Set());
+      for (const each of names) byText.get(body)?.add(each);
+    }
+  }
   const entries = [...byText]
     .map(([body, names]) => ({ names: [...names].sort(), body }))
     .sort((a, b) => ((a.names[0] ?? '') < (b.names[0] ?? '') ? -1 : 1));
@@ -199,8 +251,8 @@ export function notices({ repo, name, page = 'canvas', builds, licenceOf = {}, n
 
 ${name} includes the open-source software below, each part under its own licence. This file is
 written by scripts/plugin.mjs.${noticesSay ? ` ${noticesSay}` : ''}`;
-  const linked = LINKED.filter(({ target }) => builds.some((build) => target.test(build[1])));
-  const toolchain = ['rust.txt', ...linked.map(({ file }) => file)].map((file) =>
+  const toolchains = LINKED.filter(({ target }) => builds.some((build) => target.test(build[1])));
+  const toolchain = ['rust.txt', ...toolchains.map(({ file }) => file)].map((file) =>
     tidy(readFileSync(join(import.meta.dirname, 'notices', file), 'utf8')),
   );
   const parts = [intro, ...entries.map((e) => `${e.names.join('\n')}\n\n${e.body}`), ...toolchain];

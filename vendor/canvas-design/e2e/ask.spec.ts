@@ -1,10 +1,10 @@
-// Asking Claude on the page of all files, and what waits there for the person.
+// Asking the AI on the page of all files, and what waits there for the person.
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const header = (page: Page) => page.locator('header').getByRole('button', { name: 'Ask Claude' });
-const field = (page: Page) => page.getByRole('textbox', { name: 'Question for Claude' });
-const asked = (page: Page) => page.getByRole('list', { name: 'Asked Claude' });
+const header = (page: Page) => page.locator('header').getByRole('button', { name: 'Ask AI' });
+const field = (page: Page) => page.getByRole('textbox', { name: 'Question for the AI' });
+const asked = (page: Page) => page.getByRole('list', { name: 'Asked the AI' });
 const heard = (page: Page, how: object) =>
   page.evaluate((detail) => dispatchEvent(new CustomEvent('heard', { detail })), how);
 
@@ -15,22 +15,24 @@ test('a request is sent, seen and answered in one place', async ({ page }) => {
   await page.keyboard.type('Make a plan');
   await page.keyboard.press('Enter');
   await page.keyboard.type('for spring');
+  await page.keyboard.press('Control+Alt+Enter');
+  await expect(field(page)).toHaveValue('Make a plan\nfor spring');
   await page.keyboard.press('Control+Enter');
   await expect(field(page)).toHaveCount(0);
   await expect(header(page)).toBeFocused();
   await expect(asked(page)).toContainText('Make a plan\nfor spring');
-  await expect(asked(page)).toContainText('Waiting for Claude.');
+  await expect(asked(page)).toContainText('Waiting for the AI.');
   await heard(page, { state: 'seen' });
-  await expect(asked(page)).toContainText('Claude has seen this.');
+  await expect(asked(page)).toContainText('The AI has seen this.');
   await heard(page, { state: 'answered', answer: 'It is made.' });
-  await expect(asked(page)).toContainText('Claude It is made.');
+  await expect(asked(page)).toContainText('AI It is made.');
   await asked(page).getByRole('button', { name: 'Close' }).click();
   await expect(asked(page)).toHaveCount(0);
   await header(page).click();
   await expect(field(page)).toHaveValue('');
 });
 
-test('Alt A asks Claude from the empty title of a new file, and not from its words', async ({
+test('Alt A asks the AI from the empty title of a new file, and not from its words', async ({
   page,
 }) => {
   await page.goto('/home.html?few&claude');
@@ -82,8 +84,8 @@ test('what is taken back never replaces what is being typed', async ({ page, con
   await page.getByRole('link', { name: /^Unit costs/ }).click({ button: 'right' });
   // As in every menu, it comes just before what deletes the file.
   const all = await page.getByRole('menuitem').allTextContents();
-  expect(all.slice(-2).join()).toMatch(/^Ask Claude.*,Delete/);
-  await page.getByRole('menuitem', { name: 'Ask Claude' }).click();
+  expect(all.slice(-2).join()).toMatch(/^Ask AI.*,Delete/);
+  await page.getByRole('menuitem', { name: 'Ask AI' }).click();
   await field(page).fill('Add a total');
   await page.keyboard.press('Control+Enter');
   await heard(page, { state: 'away' });
@@ -106,14 +108,14 @@ test('what is taken back while another request goes out is not lost with it', as
   await page.keyboard.press('Control+Enter');
   await expect(asked(page)).toContainText('A plan');
   await page.getByRole('link', { name: /^Unit costs/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Ask Claude' }).click();
+  await page.getByRole('menuitem', { name: 'Ask AI' }).click();
   await field(page).fill('Slow');
   await page.keyboard.press('Control+Enter');
   await page.keyboard.press('Escape');
   await asked(page).getByRole('button', { name: 'Take back' }).click();
   await expect(asked(page)).toContainText('Slow');
   await expect(field(page)).toHaveValue('A plan');
-  await expect(page.getByRole('dialog', { name: 'Ask Claude' })).not.toContainText('About');
+  await expect(page.getByRole('dialog', { name: 'Ask AI' })).not.toContainText('About');
 });
 
 test('where the browser keeps nothing, it asks before the words are lost', async ({ page }) => {
@@ -135,13 +137,13 @@ test('where the browser keeps nothing, it asks before the words are lost', async
   await expect.poll(() => asks).toEqual(['beforeunload']);
 });
 
-test('what Claude has by now is not taken back', async ({ page }) => {
+test('what the AI has by now is not taken back', async ({ page }) => {
   await page.goto('/home.html?every&claude&given');
   await header(page).click();
   await field(page).fill('A plan');
   await page.keyboard.press('Control+Enter');
   await asked(page).getByRole('button', { name: 'Take back' }).click();
-  await expect(page.getByText('Claude has that already, so it was not taken back.')).toBeAttached();
+  await expect(page.getByText('The AI has that already, so it was not taken back.')).toBeAttached();
   await expect(asked(page)).toContainText('A plan');
   await expect(field(page)).toHaveCount(0);
 });
@@ -149,24 +151,20 @@ test('what Claude has by now is not taken back', async ({ page }) => {
 test('the words come back with the file they are about', async ({ page }) => {
   await page.goto('/home.html?every&claude');
   await page.getByRole('link', { name: /^Unit costs/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Ask Claude' }).click();
+  await page.getByRole('menuitem', { name: 'Ask AI' }).click();
   await field(page).fill('Add a total');
   page.on('dialog', (dialog) => void dialog.accept());
   await page.reload();
   await header(page).click();
-  await expect(page.getByRole('dialog', { name: 'Ask Claude' })).toContainText(
-    'About “Unit costs”',
-  );
+  await expect(page.getByRole('dialog', { name: 'Ask AI' })).toContainText('About “Unit costs”');
   await expect(field(page)).toHaveValue('Add a total');
 });
 
 test('a request takes along the file it was asked from', async ({ page }) => {
   await page.goto('/home.html?every&claude');
   await page.getByRole('link', { name: /^Unit costs/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Ask Claude' }).click();
-  await expect(page.getByRole('dialog', { name: 'Ask Claude' })).toContainText(
-    'About “Unit costs”',
-  );
+  await page.getByRole('menuitem', { name: 'Ask AI' }).click();
+  await expect(page.getByRole('dialog', { name: 'Ask AI' })).toContainText('About “Unit costs”');
   await expect(field(page)).toBeFocused();
   await field(page).fill('Add a total');
   await page.keyboard.press('Control+Enter');
@@ -177,16 +175,16 @@ test('a request takes along the file it was asked from', async ({ page }) => {
   await expect(field(page)).toBeFocused();
   await page.keyboard.press('Escape');
   // One that cannot be opened from here is asked for with one press.
-  await page.getByRole('button', { name: 'Ask Claude to open' }).click();
+  await page.getByRole('button', { name: 'Ask AI to open' }).click();
   await expect(asked(page)).toContainText('Please open the clip');
 });
 
-test('a request that Claude did not finish is asked again', async ({ page }) => {
+test('a request that the AI did not finish is asked again', async ({ page }) => {
   await page.goto('/home.html?every&asked');
   const one = asked(page).getByRole('listitem').filter({ hasText: 'Translate the memo.' });
-  await expect(one).toContainText('Claude stopped before it was done.');
+  await expect(one).toContainText('The AI stopped before it was done.');
   await one.getByRole('button', { name: 'Ask again' }).click();
-  await expect(one).toContainText('Waiting for Claude.');
+  await expect(one).toContainText('Waiting for the AI.');
 });
 
 test('what waits for the person is in one line, with its files behind it', async ({ page }) => {
@@ -196,7 +194,7 @@ test('what waits for the person is in one line, with its files behind it', async
   const list = page.getByRole('list', { name: 'Waiting for you' });
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list.getByRole('link', { name: /Pricing memo/ })).toContainText(
-    '2 suggestions from Claude',
+    '2 suggestions from the AI',
   );
   await page.getByRole('button', { name: 'Designs' }).click();
   await expect(
@@ -238,7 +236,7 @@ test('the key asks about the file that has the focus', async ({ page }) => {
   await expect(form).toContainText('About “Unit costs”');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Waiting for you/ }).click();
-  await page.getByRole('link', { name: /^Pricing memo.* from Claude/ }).focus();
+  await page.getByRole('link', { name: /^Pricing memo.* from the AI/ }).focus();
   await page.keyboard.press('Alt+a');
   await expect(form).toContainText('About “Pricing memo”');
 });

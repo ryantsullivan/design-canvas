@@ -1,4 +1,4 @@
-// How things on a board look, and what it can start with, as commands. There are many, so the command
+// How things on a board look, what it can start with, and its sections, as commands. There are many, so the command
 // menu shows them once something is typed that finds them.
 import type { Command } from '../commands';
 import { shownOn } from './colors';
@@ -35,7 +35,24 @@ export function looks(editor: BoardEditor, dark: boolean): Command[] {
   const shown = shownOn(picked.filter(hasColor), editor.getState().order, dark);
   const line = ['line', 'arrow', 'connector', 'style'];
   const solid = arrows.length > 0 && arrows.every((i) => i.dashed);
+  // By what they are called, so that typing it leads there.
+  const places = [...editor.getState().items.values()].filter(
+    (i) => i.type === 'section' && i.text,
+  );
   return [
+    ...places.map(({ id, text }): Command => ({
+      id: `go.${id}`,
+      title: text!,
+      about: 'Section of this board',
+      group: 'View',
+      keys: '',
+      searched: true,
+      enabled: true,
+      run: () => {
+        editor.select([id]);
+        editor.fitSelection();
+      },
+    })),
     ...COLORS.map((color) => {
       const { name, says } = shown(color);
       const title = `Color: ${[name, says].filter(Boolean).join(', ').toLowerCase()}`;

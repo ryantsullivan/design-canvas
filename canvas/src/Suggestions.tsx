@@ -58,13 +58,19 @@ export function SuggestedArtboard({
 
 const place = (b: Box): CSSProperties => ({ left: b.x, top: b.y, width: b.w, height: b.h });
 
-/** Whose suggestion it is, which its color and its icon say. */
+/** Whose suggestion it is: the AI's says so, since a color alone tells some people nothing. */
 export const by = (s: { author: { kind: string } }): 'claude' | 'person' =>
   s.author.kind === 'claude' ? 'claude' : 'person';
 
 export function By({ author, className }: { author: 'claude' | 'person'; className?: string }) {
-  const Icon = author === 'claude' ? Sparkles : Pencil;
-  return <Icon size={12} aria-hidden="true" className={className} data-author={author} />;
+  const look = { className, 'data-author': author, 'aria-hidden': true };
+  return author === 'claude' ? (
+    <b {...look} data-ai>
+      AI
+    </b>
+  ) : (
+    <Pencil size={12} {...look} />
+  );
 }
 
 /** Outlines around what suggestions change, in screen pixels. */
@@ -732,7 +738,7 @@ export function Suggestions({ editor, state }: Props) {
               className="dz-suggestion-mark"
               data-author={by(s)}
               style={{ left: mark.x, top: mark.y }}
-              aria-label={`Go to the suggestion for ${name}`}
+              aria-label={`Go to the suggestion for ${name}${by(s) === 'claude' ? ', by AI' : ''}`}
               onClick={() => review.goTo(s)}
               onContextMenu={(e) => openMenu(e, s)}
             >

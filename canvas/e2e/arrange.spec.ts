@@ -93,6 +93,10 @@ test('an artboard is copied, and goes after its original', async ({ canvas, page
   await expect(canvas.label('Launch poster copy')).toHaveCount(0);
   await page.keyboard.press(`${MOD}+v`);
   await expect(canvas.label('Launch poster copy')).toBeVisible();
+  // Another has a name of its own.
+  await canvas.label('Launch poster').first().click();
+  await page.keyboard.press(`${MOD}+d`);
+  await expect(canvas.label('Launch poster copy 2')).toBeVisible();
 });
 
 test('something drawn over a title goes behind it, and back', async ({ canvas, page }) => {

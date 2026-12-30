@@ -336,7 +336,22 @@ function Canvas({ editor }: { editor: Editor }) {
         run: () => drawing.pick(id),
       }),
     );
+    // By what they are called, so that typing it leads there.
+    const places = design.artboards.map(({ id, name }): Command => ({
+      id: `go.${id}`,
+      title: name,
+      about: 'Artboard in this design',
+      group: 'View',
+      keys: '',
+      searched: true,
+      enabled: true,
+      run: () => {
+        editor.select({ artboards: [id], keys: [] });
+        editor.fitSelection();
+      },
+    }));
     return [
+      ...places,
       ...tools.filter((t) => t.group === 'Insert'),
       ...SIZES.map(({ name, words, ...size }): Command => ({
         id: `artboard.${name.toLowerCase()}`,

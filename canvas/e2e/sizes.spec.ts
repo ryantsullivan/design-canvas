@@ -93,12 +93,12 @@ test('the command menu finds artboards and printing by everyday words', async ({
     ['new', /Artboard|artboard|Text|Rectangle/],
     ['print', /^Export the design/],
     ['spacing', /^Set the (gap|padding|letter spacing)/],
-    ['phone', /^Add a phone artboard/],
+    ['add phone', /^Add a phone artboard/],
   ] as const) {
     await page.keyboard.press('Control+k');
     await search.fill(word);
     await expect(first).toHaveAccessibleName(title);
-    if (word !== 'phone') await page.keyboard.press('Escape');
+    if (word !== 'add phone') await page.keyboard.press('Escape');
   }
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Phone, artboard, 390 by 844' })).toBeVisible();

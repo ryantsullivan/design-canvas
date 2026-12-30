@@ -119,6 +119,7 @@ import {
   range,
   reset,
   resizedBy,
+  roomy,
   widened,
   scaled,
   sizeOf,
@@ -638,18 +639,20 @@ export class BoardEditor implements Ground {
   private lookBack(back: string[]) {
     const { went } = this;
     const { items, view, window, layers } = this.state;
+    // An arrow is where it goes from and to.
+    const place = (item: Item): Box[] => {
+      const all = aroundAll([item, ...boundTo(item).flatMap((id) => items.get(id) ?? [])]);
+      return all ? [all] : [];
+    };
     if (went?.ids.every((id) => back.includes(id))) return this.look(went.to);
     if (went && went.to === view && !went.ids.some((id) => items.has(id)))
       return this.look(went.from);
     const all = { x: 0, y: 0, ...window };
-    const inView = (item: Item) => {
-      const box = aroundAll([item]);
-      return !!box && meets(toScreen(view, box), all);
-    };
+    const inView = (item: Item) => place(item).some((box) => meets(toScreen(view, box), all));
     const came = layers.filter((item) => back.includes(item.id));
     const shown = came.length > 0 ? came : layers;
     if (window.w === 0 || shown.length === 0 || shown.some(inView)) return;
-    const box = aroundAll(came);
+    const box = around(came.flatMap(place));
     if (box) this.look(revealed(view, box, window));
     else this.fit();
   }
@@ -2302,7 +2305,7 @@ export class BoardEditor implements Ground {
       return true;
     }
     const id = newId(items, 'note');
-    const note = fitted({ id, type: 'note', width: w, height: h, text, color });
+    const note = roomy({ id, type: 'note', width: w, height: h, text, color });
     const by = this.clear(boxOf(note), at);
     const placed = shifted(note, by);
     this.add([{ ...placed, ...this.above(boxOf(placed)) }], 'Pasted as a note.');
@@ -2643,7 +2646,8 @@ export class BoardEditor implements Ground {
   private written(item: Item, text: string): Item[] {
     const { items } = this.state;
     const next = besideEdge(items, item, hugged(fitted(reworded(item, text))));
-    return [next, ...(item.type === 'shape' ? roomFor(items, item, next) : [])];
+    const makes = item.type === 'shape' || item.type === 'note';
+    return [next, ...(makes ? roomFor(items, item, next) : [])];
   }
   /** Close the words that are open, or only those of `id`. */
   stopWriting = (id?: string) => {

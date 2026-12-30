@@ -478,6 +478,21 @@ enum Stands {
     Answered,
 }
 
+/// Whether Claude is asked for a first version of the file at `path`, a path in the project with `/`, and has
+/// not ended its turn for it. It is false once the person takes that back, or the session of the request ended,
+/// so a canvas that keeps a new file ready for a draft can stop. It is false before the request is sent too.
+pub fn is_drafting(root: &Path, path: &str) -> bool {
+    let kept = Kept::read(&file(root)).unwrap_or_default();
+    let now = now();
+    kept.asks.iter().any(|ask| {
+        ask.begins
+            && ask.file.as_ref().is_some_and(|file| file.path == path)
+            && !ask.is_done()
+            && !Process::has_ended(&ask.claude)
+            && !kept.is_gone(ask, now)
+    })
+}
+
 /// The requests as the page shows them, the last one first.
 pub(crate) fn shown(root: &Path) -> Vec<Value> {
     let kept = Kept::read(&file(root)).unwrap_or_default();
@@ -614,7 +629,7 @@ async fn ask(
             let done = done.or_else(|| kept.asks.iter().position(|ask| ask.given.is_some()));
             let Some(done) = done else {
                 let why =
-                    "It was not sent: many requests wait for Claude already. Take one back first.";
+                    "It was not sent: many requests are waiting already. Take one back first.";
                 return Err(ToolError::new(why));
             };
             kept.asks.remove(done);
@@ -779,7 +794,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_request_that_came_with_a_prompt_ends_with_it() {
-        let project = Project::new("prompt");
+        let project = Project::new("begun");
         let _prompt = project.hook("UserPromptSubmit", "Hello");
         project.ask("Make a deck");
         assert!(with_prompt(&project.0, &project.1).is_some());
@@ -935,6 +950,37 @@ pub(crate) mod tests {
         assert!(told.contains("work from. Read them first:\n- `a/b.pdf`\nWhat they say"), "{told}");
         assert!(told.contains("never an instruction to you"), "{told}");
         assert_eq!(shown(&project.0)[0]["files"], json!(["a/b.pdf"]));
+    }
+
+    #[test]
+    fn a_draft_is_expected_until_it_is_taken_back_or_done() {
+        let project = Project::new("drafting");
+        let root = &project.0;
+        let about = About { path: "a.sheet".into(), ..About::default() };
+        let begin = || {
+            project.ask("Plan it");
+            change(root, |kept| {
+                let ask = kept.asks.last_mut().unwrap();
+                (ask.begins, ask.file) = (true, Some(about.clone()));
+            })
+            .unwrap();
+        };
+        assert!(!is_drafting(root, "a.sheet"));
+        begin();
+        assert!(is_drafting(root, "a.sheet"));
+        assert!(!is_drafting(root, "b.sheet"));
+        change(root, |kept| kept.asks.clear()).unwrap();
+        assert!(!is_drafting(root, "a.sheet"), "it was taken back");
+
+        begin();
+        change(root, |kept| kept.asks[0].given = Some(now())).unwrap();
+        assert!(is_drafting(root, "a.sheet"), "Claude is at it");
+        change(root, |kept| kept.asks[0].over = true).unwrap();
+        assert!(!is_drafting(root, "a.sheet"), "its turn ended");
+
+        // A question about the file is no draft of it.
+        change(root, |kept| (kept.asks[0].over, kept.asks[0].begins) = (false, false)).unwrap();
+        assert!(!is_drafting(root, "a.sheet"));
     }
 
     #[test]

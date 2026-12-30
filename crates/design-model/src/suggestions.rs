@@ -1,9 +1,12 @@
 //! Suggestions: changes to one artboard that wait for the person, one file each,
 //! `suggestions/<id>.json`.
 
-use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
-use crate::{Artboard, Author, Extra, ReadError};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::{Artboard, Author, Extra, Flow, ReadError};
 
 /// The newest version of a suggestion file this code reads and writes.
 pub const SUGGESTIONS_VERSION: u32 = 1;
@@ -33,8 +36,28 @@ pub struct Suggestion {
     /// one by one. `reason` is that of the last, which leads to `after`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<Step>,
+    /// What goes with an artboard that is brought back, beside what is in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with: Option<With>,
     #[serde(flatten)]
     pub extra: Extra,
+}
+
+/// What goes with an artboard that is brought back.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct With {
+    /// The links from it, in place of those it has, and those to it when it was gone.
+    #[serde(default)]
+    pub links: Vec<Flow>,
+    /// The chosen tweak values, by name.
+    #[serde(default)]
+    pub tweaks: BTreeMap<String, Value>,
+    /// The artboards that were its states, when it was gone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub states: Option<Vec<String>>,
+    /// The artboards that stood before it, when it was gone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier: Option<Vec<String>>,
 }
 
 /// One side of a suggestion: a whole artboard.

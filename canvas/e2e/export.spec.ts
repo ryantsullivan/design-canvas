@@ -169,7 +169,7 @@ test('a page is the artboard alone: a screen fills the window, a visual keeps it
   const artboards = ['inbox', 'inbox-phone', 'poster'];
   await engine.call('export', { format: 'page', artboards });
   const asked = await open(page, engine, 'approvals-inbox.html');
-  await expect(page).toHaveTitle('Inbox · Approvals');
+  await expect(page).toHaveTitle('Inbox, Approvals');
   await expect(playing(page, 'Inbox').locator('h1')).toBeVisible();
   const frame = page.locator('iframe');
   expect(await frame.boundingBox()).toEqual({ x: 0, y: 0, width: 1440, height: 900 });

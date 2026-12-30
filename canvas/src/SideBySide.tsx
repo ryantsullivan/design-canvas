@@ -5,7 +5,7 @@ import { Button, IconButton } from '@canvas/design';
 import { ArtboardFrame } from './ArtboardFrame';
 import { wholeOf, type Artboard } from './design';
 import type { Editor, State } from './editor';
-import { looks } from './explorations';
+import { differing, looksOf, type Looks } from './along';
 import { X } from './icons';
 import { Showcase } from './showcase';
 import type { Direction, Studio } from './studio';
@@ -114,7 +114,7 @@ export interface Side {
   /** The artboards in it, or null while that is not known. */
   boards: Map<string, Artboard> | null;
   /** What makes an artboard look as it does, to tell which differ. */
-  looks(id: string): string | null;
+  looks(id: string): Looks | null;
   showcase: Showcase | null;
   retry?: () => void;
 }
@@ -148,7 +148,7 @@ export function useNow({ editor, state }: Props, title: ReactNode = <h2>Now</h2>
     boards: new Map(design.artboards.map((a) => [a.id, a])),
     looks: (id) => {
       const whole = wholeOf(editor.doc, id);
-      return whole && looks(whole, design.kit, design.tweaks.get(id), design.flows);
+      return whole && looksOf(whole, design.kit, design.tweaks.get(id), design.flows);
     },
     showcase,
   };
@@ -174,7 +174,7 @@ export function useKeptSide(
     looks: (id) => {
       const whole = wholes.get(id);
       return whole && direction
-        ? looks(whole, direction.kit, direction.tweaks[id], direction.flows)
+        ? looksOf(whole, direction.kit, direction.tweaks[id], direction.flows)
         : null;
     },
     showcase: known?.showcase ?? null,
@@ -231,7 +231,14 @@ export function SideBySide({
   const boards = sides.flatMap((side) => [...(side.boards?.values() ?? [])]);
   // One scale for all, so what is bigger looks bigger.
   const scale = Math.min(1, (room / 2 - 40) / Math.max(1, ...boards.map((b) => b.width)));
-  const same = new Set(ids.filter((id) => a.looks(id) !== null && a.looks(id) === b.looks(id)));
+  /** What is not the same in both, for an artboard that both have. */
+  const differs = new Map(
+    ids.flatMap((id) => {
+      const [then, now] = [a.looks(id), b.looks(id)];
+      return then && now ? [[id, differing(then, now)] as const] : [];
+    }),
+  );
+  const same = new Set(ids.filter((id) => differs.get(id) === null));
   // One that was brought back stays where it is, so the person sees that it is.
   const pair = sides.map((side) => side.where).join();
   const known = differed?.of === pair ? differed.ids : [];
@@ -302,6 +309,9 @@ export function SideBySide({
                         )}
                         {board && !same.has(id) && act(i as 0 | 1, board)}
                       </h3>
+                      {i === 1 && differs.get(id) && (
+                        <p className="dz-compare-differs">Differs in {differs.get(id)}.</p>
+                      )}
                       {board && side.showcase ? (
                         <Still
                           showcase={side.showcase}

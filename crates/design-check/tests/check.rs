@@ -309,6 +309,8 @@ fn looks_the_kit_bans_are_found() {
         ("<Row style={{ WebkitBackgroundClip: 'text' }} />", "gradient-text"),
         ("<Text style={{ textTransform: 'uppercase' }}>a</Text>", "all-caps"),
         ("<Row style={{ borderLeft: '4px solid var(--color-accent)' }} />", "side-stripe"),
+        ("<Text style={{ letterSpacing: '0.08em' }}>a</Text>", "spaced-label"),
+        ("<Row style={{ animation: 'float 3s infinite' }} />", "endless-motion"),
     ] {
         assert_eq!(rules(jsx), [rule], "{jsx}");
     }
@@ -423,7 +425,7 @@ fn until_it_is_drawn_the_code_says_what_it_can() {
     );
     assert_eq!(
         phone[0].message,
-        "This is 36px high to press, and a finger needs at least 44px each way. Give it `size=\"lg\"`."
+        "This is 36 px high to press, and a finger needs at least 44 px each way. Give it `size=\"lg\"`."
     );
     assert!(check_on(1280.0, source, &[]).iter().all(|f| f.rule != "tap-target"));
     // What a page measured takes the place of both guesses.
@@ -442,7 +444,7 @@ fn what_is_below_the_edge_is_told_once() {
     let found = check_on(1280.0, source, &[long(false), long(true)]);
     let [one] = &found[..] else { panic!("{found:?}") };
     assert_eq!((one.rule.as_str(), one.severity), ("below-edge", Severity::Warning));
-    assert!(one.message.starts_with("120px of what it holds are below its edge."), "{one:?}");
+    assert!(one.message.starts_with("120 px of what it holds are below its edge."), "{one:?}");
 }
 
 #[test]
@@ -500,7 +502,7 @@ fn what_a_page_measured_is_held_to_the_rules() {
                 button,
                 4,
                 Severity::Error,
-                "This is 20 by 60px to press, and a finger needs at least 44px each way."
+                "This is 20 by 60 px to press, and a finger needs at least 44 px each way."
             ),
         ]
     );
@@ -584,7 +586,7 @@ fn broken_rules_say_everything_that_is_wrong() {
     assert!(Rules::read(&json!({})).is_err());
     assert_eq!(Rules::read(&json!({ "version": 1 })).unwrap(), Rules::default());
     let starter = Rules::read(&json_file("starter-kit/kit/rules.json")).unwrap();
-    assert_eq!((starter.banned.len(), starter.charts.max_series), (6, Some(6)));
+    assert_eq!((starter.banned.len(), starter.charts.max_series), (8, Some(6)));
 }
 
 #[test]

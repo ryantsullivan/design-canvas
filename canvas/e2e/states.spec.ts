@@ -83,6 +83,11 @@ test('a missing state is added below its screen, and playing goes from state to 
   );
   // The next key is for the new artboard, and not for a field of the panel.
   await expect(page.locator('.dz-stage')).toBeFocused();
+  // What it offers goes with it once the person changes something.
+  await expect(page.locator('.dz-notice').getByRole('button', { name: 'Ask AI' })).toBeVisible();
+  await page.keyboard.press('Shift+W');
+  await expect(page.locator('.dz-notice')).toHaveCount(0);
+  await page.keyboard.press('Control+z');
   await states.getByRole('button', { name: 'As usual' }).click();
   await expect(canvas.label('Inbox, phone').first()).toHaveAttribute('aria-pressed', 'true');
 

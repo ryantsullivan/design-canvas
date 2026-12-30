@@ -225,6 +225,40 @@ fn page(title: &str, level: u8, below: &str) -> String {
 }
 
 #[tokio::test]
+async fn what_is_as_it_was_is_said_by_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let engine = engine(dir.path());
+    canvas_engine::hub::start(&engine).await.unwrap();
+    direct_design(dir.path());
+    ok(&engine, "open_design", json!({ "path": "d" })).await;
+    let board = json!({ "name": "One", "source": page("Team offsite", 1, "Below") });
+    ok(&engine, "add_artboard", json!({ "path": "d", "artboards": [board] })).await;
+    let undo =
+        || async { post(&engine, "claude", json!({ "doc": "design:d" })).await.1["back"].clone() };
+    let edit = |find: &str, to: &str| json!({ "path": "d", "artboard": "one", "find": find, "replace": to });
+
+    asks(dir.path());
+    ok(&engine, "propose_edit", edit("Team offsite", "Staff picnic")).await;
+    assert_eq!(undo().await, json!(["“One” says “Team offsite” again."]));
+    asks(dir.path());
+    let other = json!({ "path": "d", "artboard": "one", "name": "Card", "height": 1234 });
+    ok(&engine, "update_artboard", other).await;
+    assert_eq!(
+        undo().await,
+        json!(["“Card” is called “One” again.", "“One” has its old size back."])
+    );
+
+    ok(&engine, "open_board", json!({ "path": "b" })).await;
+    let note = json!({ "path": "b", "items": [{ "id": "n", "type": "note", "text": "Hello" }] });
+    ok(&engine, "add_items", note).await;
+    asks(dir.path());
+    let blue = json!({ "path": "b", "items": [{ "id": "n", "color": "blue" }] });
+    ok(&engine, "update_items", blue).await;
+    let answer = post(&engine, "claude", json!({ "doc": "board:b" })).await.1;
+    assert_eq!(answer["back"], json!(["“Hello” is as it was."]), "{answer}");
+}
+
+#[tokio::test]
 async fn words_that_the_person_changed_since_are_never_mixed_with_the_ones_before() {
     let dir = tempfile::tempdir().unwrap();
     let engine = engine(dir.path());

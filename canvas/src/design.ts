@@ -2,6 +2,7 @@
 import * as Y from 'yjs';
 import { readReview, type Review } from './decisions';
 import { flowOf, newId, type Flow } from './flows';
+import type { With } from './along';
 import type { Box } from './geometry';
 import { rewrite } from './merge';
 
@@ -82,6 +83,8 @@ export interface Suggestion {
   before?: Whole;
   /** The artboard as suggested. Missing when it removes it. */
   after?: Whole;
+  /** What goes with an artboard that is brought back. */
+  with?: With;
   /** The changes before the last one, oldest first, when it holds several. */
   steps?: { reason: string; after: Whole }[];
 }
@@ -108,7 +111,7 @@ export interface Design {
 /** Changes the person makes on the page carry this origin, and undo takes back only those. */
 export const PERSON = 'person';
 
-function parsed<T>(value: unknown): T | undefined {
+export function parsed<T>(value: unknown): T | undefined {
   try {
     return typeof value === 'string' ? (JSON.parse(value) as T) : undefined;
   } catch {
@@ -253,6 +256,14 @@ function copyId(doc: Y.Doc, id: string, also: string[] = []): string {
 export const idLike = (doc: Y.Doc, id: string, also: string[]): string =>
   freeId(doc, id) === id && !also.includes(id) ? id : copyId(doc, id, also);
 
+/** What a copy is called, where no other of these has that name: “Inbox copy”, and then “Inbox copy 2”. */
+export function copyName(name: string, taken: Iterable<string>): string {
+  const names = new Set(taken);
+  const stem = `${name.replace(/ copy(?: \d+)?$/, '')} copy`;
+  if (!names.has(stem)) return stem;
+  for (let n = 2; ; n++) if (!names.has(`${stem} ${n}`)) return `${stem} ${n}`;
+}
+
 /** Copy an artboard to `at`, just after itself in the order, or `after` another one. */
 export function copyArtboard(
   doc: Y.Doc,
@@ -265,6 +276,7 @@ export function copyArtboard(
   const source = sourceOf(doc, id);
   if (!from || !source) return null;
   const made = as.id ? freeId(doc, as.id) : copyId(doc, id);
+  const names = [...doc.getMap('artboards').values()].map((v) => parsed<Artboard>(v)?.name ?? '');
   const order = orderOf(doc).filter((x) => x !== made);
   order.splice(order.indexOf(as.after ?? id) + 1 || order.length, 0, made);
   doc.getMap('sources').set(made, new Y.Text(source.toString()));
@@ -272,7 +284,7 @@ export function copyArtboard(
     .getMap('artboards')
     .set(
       made,
-      JSON.stringify({ ...from, name: `${from.name} copy`, ...as.board, ...at, id: made }),
+      JSON.stringify({ ...from, name: copyName(from.name, names), ...as.board, ...at, id: made }),
     );
   doc.getMap('canvas').set('artboards', JSON.stringify(order));
   for (const [key, value] of [...doc.getMap('tweaks')])
@@ -280,16 +292,17 @@ export function copyArtboard(
   return made;
 }
 
-/** Add links, each with an id of its own, but for what has one already: what is cut and put back does. */
-export function addLinks(doc: Y.Doc, links: Omit<Flow, 'id'>[]) {
+/** Add links, each with its own id where that is free, but for what has a link already: what is cut and put back
+ * does. */
+export function addLinks(doc: Y.Doc, links: (Omit<Flow, 'id'> & { id?: string })[]) {
   const map = doc.getMap('flows');
   const there = [...map.keys()].map((id) => ({ id }));
   const spot = (link?: Partial<Flow> | null) =>
     [link?.from?.artboard, link?.from?.element, link?.trigger ?? 'click'].join('\n');
   const linked = new Set([...map.values()].map((value) => spot(parsed<Flow>(value))));
-  for (const link of links) {
+  for (const { id: own, ...link } of links) {
     if (linked.has(spot(link))) continue;
-    const id = newId(there, link.from.artboard, link.to);
+    const id = own && !map.has(own) ? own : newId(there, link.from.artboard, link.to);
     there.push({ id });
     map.set(id, JSON.stringify({ id, ...link }));
   }

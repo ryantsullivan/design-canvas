@@ -210,7 +210,7 @@ pub(crate) fn problem(root: &Path, files: &[String]) -> Option<Problem> {
             && !path.contains(['`', '\\'])
             && !path.chars().any(breaks);
         if !plain {
-            return other("one of its files has a name that Claude cannot be told");
+            return other("one of its files has a name that cannot be passed on");
         }
         let name = path.rsplit('/').next().unwrap_or_default();
         if is_gone(path) {

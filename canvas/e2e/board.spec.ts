@@ -3772,3 +3772,76 @@ test('a section that is moved past a suggestion with the keys leaves it there', 
   await expect.poll(() => board.item('s')!.x).toBeGreaterThan(190);
   expect((await mark.boundingBox())!.x).toBeCloseTo(before.x, 0);
 });
+
+test('any character that is typed on a note is kept, and a long thought covers nothing', async ({
+  board,
+  page,
+}) => {
+  await board.call('add_items', {
+    items: [
+      { id: 's', type: 'section', text: 'Went well', x: -40, y: -80, width: 280, height: 540 },
+      { id: 'a', x: 0, y: 0 },
+      { id: 'b', text: 'Under it', x: 0, y: 220 },
+      { id: 'c', type: 'shape', x: 400, y: 0 },
+    ],
+  });
+  await page.keyboard.press('Control+0');
+  const words = async (id: string, text: string) => {
+    await board.middle(id);
+    await page.keyboard.type(text);
+    await expect.poll(() => board.item(id)!.text).toBe(text);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => board.item(id)!.text ?? '').toBe('');
+    await page.keyboard.press('Escape');
+  };
+  for (const text of ['$40 each', '(maybe) later', '- bring towels', '#3 is broken'])
+    await words('a', text);
+  await words('c', '"quoted"');
+
+  const size = () => {
+    const { width, height } = board.item('a')!;
+    return [width, height];
+  };
+  const was = size();
+  await board.middle('a');
+  const long =
+    'Nobody had told the parents that the car park closes at four, so forty families stood at a locked gate with wet children and we had to find the caretaker, who was at a birthday';
+  await page.keyboard.type(long);
+  await expect.poll(() => board.item('a')!.text).toBe(long);
+  expect(size()).toEqual(was);
+  expect(board.item('b')).toMatchObject({ y: 220 });
+  // Past the smallest letters it gets lower, and what is under it makes room, in the section too.
+  await page.keyboard.insertText(` ${long}`.repeat(5));
+  await expect.poll(() => board.item('a')!.height).toBeGreaterThan(220);
+  const foot = (id: string) => board.item(id)!.y! + board.item(id)!.height!;
+  await expect.poll(() => board.item('b')!.y! - foot('a')).toBe(20);
+  expect(foot('s')).toBeGreaterThan(foot('b'));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => [...size(), board.item('b')!.y]).toEqual([...was, 220]);
+});
+
+test('undo keeps the view where an arrow that comes back is in it', async ({ board, page }) => {
+  await board.call('add_items', {
+    items: [
+      { id: 'a', text: 'One', x: 0, y: 0 },
+      { id: 'b', text: 'Two', x: 400, y: 0 },
+      { id: 'far', text: 'Far', x: 3000, y: 2000 },
+    ],
+  });
+  await board.call('connect', { arrows: [{ id: 'l', from: 'a', to: 'b' }] });
+  await page.keyboard.press('Control+0');
+  const [x, y] = await board.middle('a');
+  const [to] = await board.middle('b');
+  await page.keyboard.press('Escape');
+  await page.mouse.click((x + to) / 2, y);
+  const zoom = page.getByRole('button', { name: /^Zoom,/ });
+  const was = await zoom.getAttribute('aria-label');
+  await page.keyboard.press('Delete');
+  await expect.poll(() => board.item('l')).toBeUndefined();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => board.item('l')).toBeDefined();
+  await expect(zoom).toHaveAttribute('aria-label', was!);
+  expect(await board.middle('b')).toEqual([to, y]);
+});

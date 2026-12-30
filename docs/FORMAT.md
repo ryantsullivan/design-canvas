@@ -214,11 +214,18 @@ schema. The file is there while the suggestion is open. Accepting or rejecting i
 | `before`    | The artboard it was made for: its `board`, as in `canvas.json`, and its `source`. Missing when it adds one |
 | `after`     | The artboard as suggested, in the same shape. Missing when it removes it                                   |
 | `steps`     | The changes before the last one, oldest first, each with its `reason` and the artboard `after` it          |
+| `with`      | What goes with an artboard that is brought back, as below                                                  |
 
 Accepting one merges the change from `before` to `after` into the artboard as it is by then, so what
 the person changed meanwhile stays. When both changed the same words or value in the code, or the same field of
 the board, that part stays as it is and the rest can still be accepted on the canvas. When that leaves nothing, the
 suggestion is stale and cannot be accepted.
+
+An artboard that is brought back has more in `with`. `links` are the links from it as they were, which take the
+place of those it has, and `tweaks` its chosen values by name. When the artboard was gone, `links` also has those to
+it, `states` the ids of the artboards that were its states, and `earlier` the ids of those that stood before it in the
+order. Accepting it puts them in too: a link only when both its ends are there and nothing else is linked from the
+same spot, and a state only when it belongs to no other artboard by then.
 
 Claude has at most one open suggestion for an artboard, and changes it further rather than add another.
 A change with another `reason` than the one before it goes in `steps`, up to 20, so the person can accept or

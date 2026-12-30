@@ -420,3 +420,40 @@ async fn a_rewrite_in_place_of_a_suggestion_is_one_change() {
     let open = &design(&engine).suggestions[made["suggestion"].as_str().unwrap()];
     assert_eq!((open.reason.as_str(), open.steps.len()), ("Another way", 0));
 }
+
+#[tokio::test]
+async fn an_artboard_that_is_brought_back_has_its_links_states_and_place() {
+    let (_dir, engine, _) = project().await;
+    let more = json!({ "path": "d", "artboards": [{ "name": "Empty", "of": "inbox" }, { "name": "Last" }] });
+    ok(&engine, "add_artboard", more).await;
+    let was = design(&engine);
+    let side = was.side("inbox").unwrap();
+    let remove = json!({ "path": "d", "artboard": "inbox", "mode": "direct" });
+    ok(&engine, "remove_artboard", remove).await;
+    assert_eq!(design(&engine).manifest.artboard("empty").unwrap().of, None);
+
+    // As the page writes it.
+    let link = |id: &str, from: &str, to: &str| json!({ "id": id, "from": { "artboard": from }, "to": to });
+    let suggestion = json!({
+        "author": { "kind": "person", "name": "Ada" }, "createdAt": "2026-12-22T10:00:00Z",
+        "reason": "Bring it back.", "artboard": "inbox", "from": "0".repeat(40), "after": side,
+        "with": {
+            "links": [link("on", "inbox", "last"), link("back", "last", "inbox"), link("lost", "inbox", "gone")],
+            "tweaks": { "size": 3 }, "states": ["empty", "gone"], "earlier": [],
+        },
+    });
+    {
+        let live = engine.docs.get("design:d").unwrap();
+        let mut txn = live.doc().transact_mut();
+        txn.get_or_insert_map(live::SUGGESTIONS).insert(&mut txn, "back", suggestion.to_string());
+    }
+    accept(&engine, &json!("back")).await;
+    let now = design(&engine).manifest;
+    let order: Vec<_> = now.artboards.iter().map(|a| a.id.as_str()).collect();
+    assert_eq!(order, ["inbox", "empty", "last"]);
+    assert_eq!(now.artboard("empty").unwrap().of.as_deref(), Some("inbox"));
+    let links: Vec<_> = now.flows.iter().map(|f| f.id.as_str()).collect();
+    assert_eq!(links.len(), 2, "{links:?}");
+    assert!(links.contains(&"on") && links.contains(&"back"));
+    assert_eq!(now.tweaks["inbox"]["size"], json!(3));
+}

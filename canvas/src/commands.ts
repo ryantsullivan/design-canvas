@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 export interface Command {
   id: string;
   title: string;
+  /** What it is, in a few words under its name, for one that is called after a thing in the file. */
+  about?: string;
   group:
     | 'File'
     | 'Insert'

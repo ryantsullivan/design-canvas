@@ -9,8 +9,8 @@ use canvas_engine::docs::{LiveDoc, write_atomic};
 use canvas_engine::tools::{arg_opt_str, arg_str};
 use canvas_engine::{ToolError, ToolSpec};
 use design_model::{
-    Artboard, Author, EditMode, Extra, SUGGESTIONS_VERSION, Side, Step, Suggestion, empty_source,
-    is_plain_id, now_after,
+    Artboard, Author, EditMode, Extra, Flow, SUGGESTIONS_VERSION, Side, Step, Suggestion, With,
+    empty_source, is_plain_id, now_after,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -364,6 +364,47 @@ fn put(design: &mut Design, id: &str, side: Option<Side>) {
     design.sources.insert(id.into(), source);
 }
 
+/// Put in what goes with an artboard that is brought back, once it is there. Since it was written down,
+/// others may have gone, or have got a link of their own. As `putWith` does on the page.
+fn put_with(design: &mut Design, id: &str, with: With) {
+    let manifest = &mut design.manifest;
+    if with.tweaks.is_empty() {
+        manifest.tweaks.remove(id);
+    } else {
+        manifest.tweaks.insert(id.into(), with.tweaks);
+    }
+    manifest.flows.retain(|f| f.from.artboard != id);
+    for mut link in with.links {
+        let there = |id: &str| manifest.artboard(id).is_some();
+        let same = |f: &Flow| {
+            (&f.from.artboard, &f.from.element, &f.trigger)
+                == (&link.from.artboard, &link.from.element, &link.trigger)
+        };
+        if !there(&link.from.artboard) || !there(&link.to) || manifest.flows.iter().any(same) {
+            continue;
+        }
+        let taken = |id: &str| manifest.flows.iter().any(|f| f.id == id);
+        if taken(&link.id) {
+            let ids = (2..).map(|n| format!("{}-{n}", link.id));
+            link.id = ids.into_iter().find(|id| !taken(id)).expect("one is free");
+        }
+        manifest.flows.push(link);
+    }
+    for state in with.states.unwrap_or_default() {
+        let board = manifest.artboards.iter_mut().find(|a| a.id == state && a.of.is_none());
+        if let Some(board) = board {
+            board.of = Some(id.into());
+        }
+    }
+    let at = manifest.artboards.iter().position(|a| a.id == id);
+    if let (Some(earlier), Some(at)) = (with.earlier, at) {
+        let board = manifest.artboards.remove(at);
+        let place = |id: &String| manifest.artboards.iter().position(|a| a.id == *id);
+        let before = earlier.iter().rev().find_map(place);
+        manifest.artboards.insert(before.map_or(0, |at| at + 1), board);
+    }
+}
+
 /// An accepted artboard as it can stand on the canvas: what it belongs to has to be there first.
 fn placed(design: &Design, mut side: Side) -> Result<Side, Stale> {
     if let Some(of) = side.board.of.as_ref().filter(|of| design.manifest.artboard(of).is_none()) {
@@ -612,6 +653,9 @@ impl DesignModule {
                 _ => {}
             }
             put(design, board, side);
+            if let Some(with) = suggestion.with.clone().filter(|_| change.is_none()) {
+                put_with(design, board, with);
+            }
             Ok(answer)
         })
     }
@@ -732,6 +776,7 @@ fn suggest(
             before,
             after,
             steps,
+            with: None,
             extra: earlier.map_or_else(Extra::new, |(_, s)| s.extra),
         },
     );

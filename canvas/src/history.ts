@@ -2,7 +2,7 @@
 // from one. That is a suggestion, so nothing on the canvas changes until the person accepts it.
 import { wholeOf, type Suggestion } from './design';
 import type { Editor } from './editor';
-import { looks, placed } from './explorations';
+import { comingBack } from './along';
 import type { Source } from './SideBySide';
 import type { Direction, KitInfo, Version, Versions, Way } from './studio';
 import { ago } from './threads';
@@ -157,38 +157,25 @@ export class History {
       if (editor.doc !== doc || !editor.guard()) return editor.getState().note;
       if (JSON.stringify(wholeOf(doc, artboard)) !== JSON.stringify(now)) continue;
       const { design } = editor.getState();
-      const after = { board: placed(whole.board, design.artboards), source };
-      const { kit, tweaks, flows } = design;
-      const differing = [
-        ...(kit === then.kit ? [] : ['the kit']),
-        ...(looks(after, '', tweaks.get(artboard)) === looks(after, '', then.tweaks[artboard])
-          ? []
-          : ['the tweaks']),
-        ...(looks(after, '', {}, flows) === looks(after, '', {}, then.flows) ? [] : ['the links']),
-      ];
-      const more = [differing.slice(0, -1).join(', '), ...differing.slice(-1)]
-        .filter(Boolean)
-        .join(' and ');
-      if (now && looks(now, '') === looks(after, ''))
-        return [
-          more
-            ? `${whole.board.name} has the code of that version already. A suggestion cannot bring back ${more}, which differed then.`
-            : files
-              ? `${whole.board.name} has the code of that version already.`
-              : `${whole.board.name} is as it was in that version already.`,
-          files,
-        ]
+      const back = comingBack(then, artboard, design, (id) => wholeOf(doc, id))!;
+      const after = { board: back.whole.board, source };
+      if (!back.changes)
+        return [`${whole.board.name} is as it was in that version already.`, back.stays, files]
           .filter(Boolean)
           .join(' ');
       const createdAt = new Date().toISOString();
       const suggestion: Omit<Suggestion, 'id'> = {
         author: { kind: 'person', name },
         createdAt,
-        reason: `Bring back the version “${version.subject}” of ${dayOf(version.date)}.`,
+        reason: [
+          `Bring back the version “${version.subject}” of ${dayOf(version.date)}.`,
+          ...(back.stays ? [back.stays] : []),
+        ].join(' '),
         artboard,
         from: id,
         ...(now ? { before: now } : {}),
         after,
+        with: back.with,
       };
       const key = `${artboard.slice(0, 40)}-${createdAt.replace(/\D/g, '')}`;
       // One of these at a time: choosing another version takes the place of the one before.

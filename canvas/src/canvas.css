@@ -3950,12 +3950,29 @@ button.dz-swatch:focus-visible {
 .dz-compare-rows > section {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto;
   margin-bottom: var(--space-6);
 }
 
+/* The name, what differs and the picture, each as high on both sides. */
 .dz-compare-rows > section > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   min-width: 0;
   padding: 0 20px;
+}
+
+.dz-compare-rows > section > div > :last-child {
+  grid-row: 3;
+}
+
+.dz-compare-differs {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  text-wrap: pretty;
 }
 
 .dz-compare h3 {

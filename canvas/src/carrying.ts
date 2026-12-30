@@ -6,6 +6,7 @@ import { read, type Element, type Held, type HeldElements, type Whole } from './
 import {
   boxOf,
   addLinks,
+  copyName,
   idLike,
   orderArtboards,
   putArtboard,
@@ -563,13 +564,15 @@ export class Carrying {
     const ids = new Map<string, string>();
     for (const { board } of all) ids.set(board.id, idLike(editor.doc, board.id, [...ids.values()]));
     editor.person(() => {
+      const names = new Set(now.artboards.map((x) => x.name));
       for (const { board, source, tweaks } of all) {
         const id = ids.get(board.id)!;
+        const name = names.has(board.name) ? copyName(board.name, names) : board.name;
+        names.add(name);
         const { of: was, kind, state, cites, ...rest } = board;
         // A variant or a state belongs to an artboard that came along, or to one of this design.
         const mine = design === editor.path && now.artboards.some((x) => x.id === was);
         const of = was && (ids.get(was) ?? (mine ? was : undefined));
-        const same = now.artboards.some((x) => x.name === board.name);
         const cited = cites?.filter((c) => now.references.some((r) => r.id === c.reference));
         putArtboard(editor.doc, id, {
           source,
@@ -578,7 +581,7 @@ export class Carrying {
             ...(of ? { of, kind, state } : {}),
             ...(cited?.length ? { cites: cited } : {}),
             id,
-            name: same ? `${board.name} copy` : board.name,
+            name,
             x: Math.round(board.x + to.x - box.x),
             y: Math.round(board.y + to.y - box.y),
           },

@@ -16,7 +16,7 @@ type Counts = Partial<Record<'artboards' | 'items' | 'notes' | 'suggestions', nu
 
 interface Page {
   readonly editable: boolean;
-  getState(): { claudes: Steps; offer: Offer | null };
+  getState(): { claudes: Steps; offer: Offer | null; note: string | null };
   set(patch: {
     spoken?: string;
     note?: string | null;
@@ -99,7 +99,9 @@ export class Claudes {
 
   /** The person changed something, so no Redo is offered any more. */
   touched() {
-    if (this.page.getState().offer) this.page.set({ offer: null });
+    const { note, offer } = this.page.getState();
+    // Its words can speak of the button, so they go with it.
+    if (offer) this.page.set({ offer: null, ...(offer.note === note ? { note: null } : {}) });
   }
 
   /** Steps are taken one after the other, and at once when none is on its way. */

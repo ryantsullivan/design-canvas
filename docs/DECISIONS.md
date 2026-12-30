@@ -999,3 +999,6 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
   keeps the suggested words on show, and changing it in another way shows it as it is.
 - 2026-12-30: In a window at 400% zoom a board opens on its first section or item at a size to read, and the review bar
   has only the way to the suggestions, whose cards have the buttons.
+- 2026-12-30: words in a note go down to 8 pixels before the note grows, and what is under it then moves down. The size of the note is what people chose, and a note that grows would cover the next one. One long text that is pasted makes a larger note instead, since nobody chose its size yet.
+- 2026-12-30: on a selected item every character begins to write, but `[`, `]` and `?`, and Shift with 1 or 2, which are shown as keys of commands.
+- 2026-12-30: what is pasted or inserted goes into the flow of an artboard, and is placed freely only when it would come to lie on what somebody placed freely. Moving that would undo their choice.

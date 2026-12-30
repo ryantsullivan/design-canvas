@@ -7,9 +7,14 @@
 export const SIZE = 16;
 export const LINE = 24;
 
+/** The least and the most that a size may be. */
+export const LEAST_SIZE = 8;
+export const MOST_SIZE = 512;
+
 /** The sizes there are. In steps, so that a word more does not change all the others a little. */
 export const TEXT_SIZES = [
-  16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512,
+  8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384,
+  448, 512,
 ];
 /** The words of a note are at most this share of its shorter side. */
 export const SHARE = 8;
@@ -60,19 +65,33 @@ function widthOf(letter: string): number {
 export const boldWidth = (line: string): number =>
   [...line].reduce((sum, letter) => sum + widthOf(letter), 0) * (BOLD / 1000);
 
-/** How many lines words take in a width, in thousandths of their size. Nothing when a word would have
- * to be broken. */
-function linesIn(text: string, width: number): number | null {
+/** How many lines words take in a width, in thousandths of their size. A word that is longer than a line breaks
+ * where that is allowed, and otherwise there is no answer. */
+function linesIn(text: string, width: number, breaks: boolean): number | null {
   let lines = 0;
   for (const line of text.split('\n')) {
     lines += 1;
     let [used, gap, word] = [0, 0, 0];
+    let letters: number[] = [];
     for (const letter of `${line} `) {
       if (letter !== ' ' && letter !== '\t' && letter !== '\r') {
+        letters.push(widthOf(letter));
         word += widthOf(letter);
         continue;
       }
-      if (word > width) return null;
+      if (word > width) {
+        if (!breaks) return null;
+        if (used > 0) lines += 1;
+        [used, gap, word] = [0, 0, 0];
+        for (const wide of letters) {
+          if (used > 0 && used + wide > width) {
+            lines += 1;
+            used = 0;
+          }
+          used += wide;
+        }
+      }
+      letters = [];
       if (word > 0) {
         const more = used + gap + word;
         if (used > 0 && more > width) lines += 1;
@@ -88,9 +107,6 @@ function linesIn(text: string, width: number): number | null {
 export const lineOf = (size: number): number =>
   size === SIZE ? LINE : Math.round((size * 27) / 20);
 
-/** The least and the most that a size may be. */
-export const LEAST_SIZE = 8;
-export const MOST_SIZE = 512;
 /** The sizes that are offered, and the steps from one to the next with the keys. */
 export const NAMED_SIZES = [
   { name: 'Small', size: 16 },
@@ -99,9 +115,8 @@ export const NAMED_SIZES = [
   { name: 'Extra large', size: 64 },
   { name: 'Huge', size: 96 },
 ];
-const STEPS = [8, 10, 12, 14, ...TEXT_SIZES];
 export const steppedSize = (size: number, by: 1 | -1): number =>
-  (by > 0 ? STEPS.find((s) => s > size) : STEPS.findLast((s) => s < size)) ?? size;
+  (by > 0 ? TEXT_SIZES.find((s) => s > size) : TEXT_SIZES.findLast((s) => s < size)) ?? size;
 
 /** The largest size at which `text` fits in `room`, in a note whose shorter side is `side`. */
 export function sizeFor(
@@ -110,13 +125,13 @@ export function sizeFor(
   side: number,
   bold = false,
 ): number {
-  const fills = bold ? FILLS / BOLD : FILLS;
-  let best = SIZE;
-  if (!text.trim()) return best;
+  if (!text.trim()) return SIZE;
+  let best = LEAST_SIZE;
   for (const size of TEXT_SIZES) {
-    if (size === SIZE) continue;
-    if (size * SHARE > side) break;
-    const lines = linesIn(text, (room.w * fills) / size);
+    if (size > SIZE && size * SHARE > side) break;
+    // A note that was made as large as its words need at the usual size keeps that.
+    const fills = (size === SIZE ? 1000 : FILLS) / (bold ? BOLD : 1);
+    const lines = linesIn(text, (room.w * fills) / size, size <= SIZE);
     if (lines === null || lines * lineOf(size) > room.h) break;
     best = size;
   }

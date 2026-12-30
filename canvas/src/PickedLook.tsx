@@ -37,11 +37,14 @@ export function lookOf(editor: Editor, state: State) {
   // Also those that code writes there, as in the rows of a list.
   const holdsWords =
     elements.some((e) => e.texts.length > 0 || ownWords(e)) || nodes.some((n) => n.words);
-  const drawn = elements.every((e) => e.name === 'svg');
+  // Also a component that is a drawing, such as an icon.
+  const drawn = elements.every((e) => e.name === 'svg') || nodes.every((n) => n.tag === 'svg');
   const lines =
     drawn &&
-    elements.every(
-      ({ props: { fill, stroke } }) => stroke && fill && 'value' in fill && fill.value === 'none',
+    elements.every(({ name, props: { fill, stroke } }) =>
+      name === 'svg'
+        ? stroke && fill && 'value' in fill && fill.value === 'none'
+        : laid('fill') === 'none',
     ) &&
     // What somebody gave it can be seen and changed.
     !['background', 'backgroundColor', 'borderRadius', 'boxShadow', 'padding'].some((name) =>
@@ -240,7 +243,7 @@ export function ColourField({
           disabled={inCode(value)}
           aria-label={heard(label, said)}
         >
-          {fill ? (
+          {fill || look.drawn ? (
             <span className="dz-swatch dz-bar-fill" style={{ background: shows }} />
           ) : (
             <span className="dz-bar-color">

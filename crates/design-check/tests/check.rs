@@ -423,7 +423,7 @@ fn until_it_is_drawn_the_code_says_what_it_can() {
     );
     assert_eq!(
         phone[0].message,
-        "This is 36px high to press, and a finger needs at least 44px each way. Give it `size=\"lg\"`."
+        "This is 36 px high to press, and a finger needs at least 44 px each way. Give it `size=\"lg\"`."
     );
     assert!(check_on(1280.0, source, &[]).iter().all(|f| f.rule != "tap-target"));
     // What a page measured takes the place of both guesses.
@@ -442,7 +442,7 @@ fn what_is_below_the_edge_is_told_once() {
     let found = check_on(1280.0, source, &[long(false), long(true)]);
     let [one] = &found[..] else { panic!("{found:?}") };
     assert_eq!((one.rule.as_str(), one.severity), ("below-edge", Severity::Warning));
-    assert!(one.message.starts_with("120px of what it holds are below its edge."), "{one:?}");
+    assert!(one.message.starts_with("120 px of what it holds are below its edge."), "{one:?}");
 }
 
 #[test]
@@ -500,7 +500,7 @@ fn what_a_page_measured_is_held_to_the_rules() {
                 button,
                 4,
                 Severity::Error,
-                "This is 20 by 60px to press, and a finger needs at least 44px each way."
+                "This is 20 by 60 px to press, and a finger needs at least 44 px each way."
             ),
         ]
     );

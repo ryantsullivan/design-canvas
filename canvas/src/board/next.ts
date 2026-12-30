@@ -230,12 +230,52 @@ export function besideEdge(items: Items, before: Item, after: Item): Item {
   return least > most ? after : { ...after, x: Math.min(most, Math.max(least, now.x)) };
 }
 
-/** What changes for an item that got lower as it was written in: the section it is in grows, as for a new one.
- * Not for one that went over the edge before. */
-export function roomFor(items: Items, before: Item, after: Item): Item[] {
-  const home = items.get(sectionsOf(items).get(before.id) ?? '');
+/** What goes down when a note gets lower, since it would lie over that: what is right under it, and what is under
+ * that in turn, with the stickers and strokes on it. Nothing when one of them is locked. */
+function pushed(items: Items, before: Item, after: Item): Item[] {
+  const homes = homesOf(items);
+  const home = homes.get(before.id);
   const [was, now] = [boxOf(before), boxOf(after)];
-  if (!home || now.y + now.h <= was.y + was.h) return [];
+  const under = [...items.values()]
+    .filter(
+      (i) => !['arrow', 'section', 'sticker', 'stroke'].includes(i.type) && i.id !== before.id,
+    )
+    .filter((i) => homes.get(i.id) === home && boxOf(i).y >= was.y + was.h)
+    .sort((a, b) => boxOf(a).y - boxOf(b).y);
+  const put = new Map<string, Item>();
+  const lies = [{ was, now }];
+  for (const item of under) {
+    const box = boxOf(item);
+    const by = Math.max(
+      0,
+      ...lies
+        .filter((l) => meets({ ...l.now, h: l.now.h + 1 }, box))
+        .map((l) => l.now.y + l.now.h + Math.min(GAP.note, box.y - l.was.y - l.was.h) - box.y),
+    );
+    if (by <= 0) continue;
+    if (item.locked) return [];
+    const moves = [item, ...[...items.values()].filter((i) => homes.get(i.id) === item.id)];
+    for (const one of moves) put.set(one.id, shifted(one, { x: 0, y: by }));
+    lies.push({ was: box, now: { ...box, y: box.y + by } });
+  }
+  return [...put.values()];
+}
+
+/** What changes for an item that got lower as it was written in: what a note would come to lie on goes down, and
+ * the section it is in grows, as for a new one. Not for one that went over the edge before. */
+export function roomFor(items: Items, before: Item, after: Item): Item[] {
+  const [was, now] = [boxOf(before), boxOf(after)];
+  if (now.y + now.h <= was.y + was.h) return [];
+  const down = before.type === 'note' ? pushed(items, before, after) : [];
+  const lowest = down.map(boxOf).reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a), now);
+  return [...down, ...grownFor(items, before, lowest)];
+}
+
+/** The section around `before` made to reach under `now`, and what that changes. */
+function grownFor(items: Items, before: Item, now: Box): Item[] {
+  const home = items.get(sectionsOf(items).get(before.id) ?? '');
+  if (!home) return [];
+  const was = boxOf(before);
   const around = boxOf(home);
   const { edge } = spaces(items, before as Item & { type: 'note' | 'shape' }, home.id);
   const height = now.y + now.h + edge(around) - around.y;

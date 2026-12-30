@@ -250,6 +250,7 @@ const PROPERTIES = [
   'boxShadow',
   'color',
   'display',
+  'fill',
   'flexDirection',
   'fontFamily',
   'fontSize',

@@ -1281,8 +1281,8 @@ async fn claudes_step(
         THINGS.iter().zip(counts).map(|((name, _), n)| (*name, n)).collect::<BTreeMap<_, _>>()
     };
     Ok(Json(match step {
-        Step::Done { went, came, kept } => json!({
-            "done": true, "spent": false, "went": of(went), "came": of(came), "kept": kept
+        Step::Done { went, came, kept, back } => json!({
+            "done": true, "spent": false, "went": of(went), "came": of(came), "kept": kept, "back": back
         }),
         Step::Kept => json!({ "done": false, "spent": false, "kept": 1 }),
         other => json!({ "done": false, "spent": other == Step::Spent, "kept": 0 }),

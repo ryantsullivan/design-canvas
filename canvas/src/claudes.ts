@@ -236,13 +236,22 @@ export class Claudes {
       body: JSON.stringify({ doc: this.name, again }),
     }).catch(() => null);
     if (!answer?.ok) return this.silent();
-    const { done, spent, kept, went, came } = (await answer.json()) as {
+    const {
+      done,
+      spent,
+      kept,
+      went,
+      came,
+      back: same = [],
+    } = (await answer.json()) as {
       done: boolean;
       spent: boolean;
       /** How many things stay, because the person changed the same in them since. */
       kept: number;
       went: Counts;
       came: Counts;
+      /** What stays and is as it was, in sentences. */
+      back?: string[];
     };
     if (done && again) {
       this.undoing?.dropClaudes();
@@ -251,6 +260,7 @@ export class Claudes {
       this.undoing?.tookClaudes();
       const [gone, back] = [things(went), things(came)];
       const what = [gone && `${gone} went away.`, back && `${back} came back.`].filter(Boolean);
+      what.push(...same);
       if (kept > 0) what.push('What you changed since stays.');
       this.say(['The last AI change is undone.', ...what].join(' '));
     } else if (kept > 0) {

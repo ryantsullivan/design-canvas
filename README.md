@@ -71,7 +71,7 @@ template or a tool.
 
 ## What it does
 
-### Work with Claude on the same designs
+### Work with the AI on the same designs
 
 Select, drag, resize, align and retype. Everything you do is written into the artboard's code, without
 asking the AI. The toolbar at the bottom draws text, shapes, lines, notes and new artboards.
@@ -88,7 +88,7 @@ small table, where you type names and numbers, add rows and series, or paste cel
 and the month of a calendar are chosen there too: type a day as you would write it, or pick it from a month. A
 calendar also has a first and a last day and can leave out weekends, and an icon comes from a grid of the kit's icons that you
 search by everyday words, such as money or delete. What the design works out by itself has a button to ask
-AI.
+the AI.
 
 **Insert** in the top bar, or `I`, shows every component of the design's kit as a picture: buttons, forms, cards,
 charts, dialogs and more. Press one to put it after the last thing on the artboard, or where there is still room once the
@@ -150,7 +150,7 @@ You see which artboard the AI is working on, and the AI sees what you selected, 
 about it. When you both change an artboard, the two are merged. When they cannot be, the AI reads your version and
 starts from there.
 
-Once an artboard has content, a change from AI waits as a suggestion with its reason. Look at it before
+Once an artboard has content, a change from the AI waits as a suggestion with its reason. Look at it before
 and after, then accept or reject it. When the AI changed several things, each has its own reason, and you can
 take the headline and leave the button. Until then you can go on working on the same artboard: where you
 changed the same words, yours stay, that suggestion stays open, and the AI can be asked again. The suggestion you are at has a card, and a
@@ -158,15 +158,15 @@ small mark leads to each of the others where its card would cover your work. You
 suggested, or every change made at once. `Ctrl+Z` takes back what you did. `Alt+Z` takes back the last AI
 change, also one that you accepted, and says what went.
 
-![A comment sent to AI, its answer in the same thread, and its suggestion with the reason and the buttons to accept or reject it](assets/readme/suggestion.png)
+![A comment sent to the AI, its answer in the same thread, and its suggestion with the reason and the buttons to accept or reject it](assets/readme/suggestion.png)
 
 A design is a draft, in review or approved, with a list of what was decided. Once it leaves draft, everything
 the AI changes is a suggestion. The state is beside the title, and a press on it opens the list, where you can edit
 or delete what you recorded.
 
-### Ask Claude about anything
+### Ask AI about anything
 
-Press `C` and click anything to write a comment there. Send it to AI, or write `@ai` in it, and the AI makes
+Press `C` and click anything to write a comment there. Send it to the AI, or write `@ai` in it, and the AI makes
 the change and answers in the same thread. Under the comment you read whether it waits for the AI, the AI has seen
 it, or the AI is not listening now, and then what to do. A comment that does neither stays for people. One that is
 not sent yet is still there when you open the design again. **Ask AI** in the right-click menu, or `Alt+Shift+A`, sends a question
@@ -193,11 +193,11 @@ On All files, **Ask AI** sends a request about any file or about none. The answe
 the AI is not listening, the page says so and keeps your words. **Waiting for you**, at the top, leads to every file
 where the AI left a suggestion or an answer.
 
-![The page of all files: a picture of each design and board, a search, and the buttons to ask AI and to start a new one](assets/readme/home.png)
+![The page of all files: a picture of each design and board, a search, and the buttons to ask the AI and to start a new one](assets/readme/home.png)
 
 ### Turn screens into a prototype
 
-Links lead from a button or a row to another artboard. Ask AI to link the screens, or press `Shift+L`,
+Links lead from a button or a row to another artboard. Ask the AI to link the screens, or press `Shift+L`,
 select what is pressed and drag its blue dot to the artboard it opens.
 
 ![The Flow view, with lines from buttons to the screens they open](assets/readme/flow.png)
@@ -213,7 +213,7 @@ breakpoints of the kit and the screen's own, and each one can be used.
 
 ### Draw every state
 
-A screen also needs to work when it is empty, loading or failing. Ask AI to add those states, or add them from the
+A screen also needs to work when it is empty, loading or failing. Ask the AI to add those states, or add them from the
 properties. Sample data can be switched on the canvas, so you see a screen with a few rows and with far too many. An export has
 the set you are looking at.
 
@@ -234,7 +234,7 @@ that is hard to read, controls that are too small, missing states and links that
 
 ### Add motion, film and 3D
 
-An artboard can animate, play a film of your project, run a shader or show a 3D scene. Ask AI for the effect
+An artboard can animate, play a film of your project, run a shader or show a 3D scene. Ask the AI for the effect
 you want. The libraries come with the plugin, so nothing is fetched, and an exported page plays offline too. The AI
 cannot see a film, a shader or a 3D scene for itself, so look at those on the canvas.
 
@@ -243,12 +243,12 @@ cannot see a film, a shader or a 3D scene for itself, so look at those on the ca
 Press `Shift+H` for the versions of a design or a board, which are its git commits. Compare any two side by side. **Bring back**, in
 the menu of a version or beside an artboard you compare, puts one artboard as it was then on the canvas as a
 suggestion. On a board you see a picture of each version, and **Bring back** puts all of it back, which you can undo.
-You can also ask AI what changed.
+You can also ask the AI what changed.
 
 ### Think on a whiteboard
 
 A whiteboard has sticky notes, shapes, arrows and sections, and shows pictures and plays videos. Start from a
-retro, a brainstorm, a journey map, a roadmap or a priorities grid, or ask AI for a draft of one: it fills in
+retro, a brainstorm, a journey map, a roadmap or a priorities grid, or ask the AI for a draft of one: it fills in
 what it knows, adds ideas, and asks on a note what only you can say. The AI can also map out a process,
 sort notes into themes, turn them into a timeline and suggest what is missing. Arrows stay attached when
 you move things. Paste cells or a list, and each one
@@ -291,11 +291,11 @@ right click on the board, and a template then goes beside what is there.
 When the thinking is done, the Export button makes something of the board, or of one section of it: a picture,
 a PDF, a document, slides, or wireframes to go on designing with, linked where arrows join their
 screens. Documents and slides open in doc-canvas and deck-canvas, with the board's words and shapes there to
-edit. You can also ask AI, such as "turn this board into slides".
+edit. You can also ask the AI, such as "turn this board into slides".
 
 ### Bring in what you have
 
-Give AI a photo of a sketch, a screenshot, or a PDF, Word, PowerPoint or Excel file, or drop it on the
+Give the AI a photo of a sketch, a screenshot, or a PDF, Word, PowerPoint or Excel file, or drop it on the
 canvas. It stays beside the design as a reference, and each artboard says what it took from it.
 
 ### Use your app's own components
@@ -314,13 +314,13 @@ screen, the links between them, their states, the values you chose, what was dec
 screen of what must be true when it is done. Pictures of each screen in light and dark show what the result
 should look like.
 
-Ask AI to build it right away, or copy the folder to your product's repository and start there. A session
+Ask the AI to build it right away, or copy the folder to your product's repository and start there. A session
 without this plugin can build from it too.
 
 ### Export
 
 Press `Ctrl+Shift+E` or press Export to download the whole design, or only the artboard you selected.
-You can also ask AI, or use `/design-canvas:export`.
+You can also ask the AI, or use `/design-canvas:export`.
 
 ![The export dialog open over the canvas, with the formats to choose from](assets/readme/export.png)
 
@@ -336,7 +336,7 @@ You can also ask AI, or use `/design-canvas:export`.
 | Design files   | The design's folder in a `.zip`, with the prototype, for another project          |
 | Deck           | Slides for deck-canvas                                                            |
 
-For a video, say how long the artboard runs in its properties, or ask AI for one. The open canvas records it
+For a video, say how long the artboard runs in its properties, or ask the AI for one. The open canvas records it
 picture by picture, so it comes out smooth on a slow computer too. You can go on working meanwhile.
 
 The AI can also put artboards in a doc-canvas document as pictures, or keep one live on a deck-canvas slide, which
@@ -452,9 +452,9 @@ project holds only exports and working files, and does not need to be committed.
 - **An artboard says that it cannot be drawn.** Something in its code is wrong. Press **Ask AI to repair it**
   there, or undo the last AI change. The design's other artboards are not affected.
 - **A design or whiteboard cannot be opened.** One of its files is damaged, or has both sides of a git merge in it. The
-  page says which, and has a button to ask AI to repair it. It opens by itself once that is done.
+  page says which, and has a button to ask the AI to repair it. It opens by itself once that is done.
 - **It says "Not saved".** The file of the open design or whiteboard was damaged, such as by a git merge. Keep the
-  page open. Ask AI to repair the file with the button there, or save what is open over it. The damaged file is
+  page open. Ask the AI to repair the file with the button there, or save what is open over it. The damaged file is
   kept.
 - **An export cannot be saved on Windows.** Close the file in the other program, such as PowerPoint, and export it
   again.

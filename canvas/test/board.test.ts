@@ -576,7 +576,8 @@ it('the next one after a note that got high for its words is as high as usual', 
 it('many words that are pasted make a larger note, to be read as they are', () => {
   const made = roomy(note('n', 0, 0, { text: 'Mind the tram lines on Hill Street. '.repeat(20) }));
   expect(sizeOf(made)).toBe(16);
-  expect(made.width).toBe(made.height);
+  expect(made.width).toBeGreaterThan(300);
+  expect(made.height).toBeLessThanOrEqual(made.width!);
   expect(roomy(note('n', 0, 0, { text: 'Band' }))).toEqual(note('n', 0, 0, { text: 'Band' }));
 });
 

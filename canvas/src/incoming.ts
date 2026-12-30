@@ -306,7 +306,10 @@ export class Incoming {
       const step = tag ?? `picture ${Date.now()}`;
       let made: string[] = [];
       done = await editor.putIn(id, 'a picture', make, step, (ids) => (made = ids));
-      if (done && !dropped && flows) await editor.makeRoom(id, made, step);
+      if (done && !dropped && flows) {
+        const shapes = pictures.map(({ width: w, height: h }) => (w && h ? h / w : null));
+        await editor.makeRoom(id, made, step, undefined, shapes);
+      }
       if (done) editor.set({ spoken: pictures.length > 1 ? 'Pictures added.' : 'Picture added.' });
     }
     return { done, problem: problemsOf(all) };

@@ -4909,7 +4909,14 @@ export class Editor implements Ground {
    * `p` has its middle there from then on. It is part of that step, so nothing moves when something else was
    * done since.
    */
-  async makeRoom(artboard: string, ids: string[], tag: string, p?: Point) {
+  async makeRoom(
+    artboard: string,
+    ids: string[],
+    tag: string,
+    p?: Point,
+    /** How high each is for its width, where that is known before it is drawn. */
+    shapes: (number | null)[] = [],
+  ) {
     const rev = this.revOf(artboard);
     // In line at once, ahead of what the person does next.
     void this.inTurn(artboard, () => this.settled(artboard));
@@ -4922,9 +4929,11 @@ export class Editor implements Ground {
         const a = this.state.design.artboards.find((x) => x.id === artboard);
         if (!a || this.lastTag?.tag !== tag) return null;
         const board = { x: 0, y: 0, w: a.width, h: a.height };
-        const put = ids.flatMap(
-          (id) => this.node(artboard, this.now(artboard, id, rev) ?? '') ?? [],
-        );
+        const put = ids.flatMap((id, i): LaidOut[] => {
+          const node = this.node(artboard, this.now(artboard, id, rev) ?? '');
+          const [high, box] = [shapes[i], node?.box];
+          return node && box ? [high ? { ...node, box: { ...box, h: box.w * high } } : node] : [];
+        });
         if (!p && put.length > 0 && put.every((n) => !n.free)) {
           const { ops, foot } = this.offOthers(artboard, put, board);
           high = foot;

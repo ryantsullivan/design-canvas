@@ -231,7 +231,10 @@ export function roomy(item: Item): Item {
     side += 40;
     next = { ...item, width: side, height: side };
   }
-  return fitted(next);
+  if (next === item) return fitted(item);
+  // Not much higher than they need, with a line to spare, as not every line is measured alike.
+  const need = tallAt(next, room(next, boxOf(next)).w, sizeOf(next)) + lineOf(sizeOf(next));
+  return fitted({ ...next, height: Math.min(boxOf(next).h, sideFor(next, 'h', need)) });
 }
 
 /** Words alone have no edge to see, so their box is just as high as they are. */

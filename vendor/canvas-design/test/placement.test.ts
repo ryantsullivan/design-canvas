@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeToolbar, type Box } from '../src/components/placement';
+import { placeMenu, placeToolbar, type Box } from '../src/components/placement';
 
 const box = (left: number, top: number, width: number, height: number): Box => ({
   left,
@@ -103,5 +103,48 @@ describe('where a toolbar stands', () => {
     const content = box(20, 300, 460, 260);
     expect(placeToolbar({ over, view: narrow, size, content })?.top).toBe(246);
     expect(placeToolbar({ over, view, size, content })?.top).toBe(346);
+  });
+});
+
+describe('a menu that keeps off what it is about', () => {
+  const view = { width: 1440, height: 900 };
+  const size = { width: 320, height: 340 };
+  const place = (button: Box, keep: Box, on = view) => placeMenu(button, keep, size, on);
+
+  it('opens under its button when nothing is there, and over it when that is free', () => {
+    expect(place(box(600, 500, 32, 32), box(500, 400, 300, 40))).toEqual({
+      side: 'bottom',
+      sideOffset: 6,
+    });
+    expect(place(box(600, 400, 32, 32), box(500, 450, 300, 40))).toEqual({
+      side: 'top',
+      sideOffset: 6,
+    });
+  });
+  it('goes past it on the nearest side when there is no room over it', () => {
+    expect(place(box(600, 70, 32, 32), box(500, 120, 300, 40))).toEqual({
+      side: 'bottom',
+      sideOffset: 64,
+    });
+    // Something high has no room under it, and most beside it on the left.
+    expect(place(box(1000, 70, 32, 32), box(900, 120, 400, 700))).toEqual({
+      side: 'left',
+      sideOffset: 106,
+    });
+  });
+  it('stays under its button when that is near, also with less of a way to a side', () => {
+    expect(place(box(520, 70, 32, 32), box(500, 120, 300, 40))?.side).toBe('bottom');
+    expect(place(box(520, 70, 32, 32), box(500, 120, 300, 300))?.side).toBe('left');
+  });
+  it('goes to the side that is away from it, and past it whichever way is nearer', () => {
+    const high = { width: 320, height: 500 };
+    expect(placeMenu(box(1000, 440, 32, 32), box(500, 440, 300, 40), high, view)).toEqual({
+      side: 'right',
+      sideOffset: 6,
+    });
+    expect(place(box(520, 70, 32, 32), box(150, 120, 850, 90))?.side).toBe('bottom');
+  });
+  it('has its usual place when it fits nowhere', () => {
+    expect(place(box(600, 70, 32, 32), box(0, 120, 1440, 780))).toBeNull();
   });
 });

@@ -12,8 +12,8 @@ use zip::{CompressionMethod, ZipWriter};
 
 use super::pdf::{Link, To};
 use super::slides::{
-    Called, Cuts, From, Slide, alike, arrange, edges, hyphened, indented, is_back, leftward, lines,
-    pitch, reached, spare, title, upright,
+    Called, Cuts, From, Slide, alike, arrange, edges, hyphened, indented, is_apart, is_back,
+    leftward, lines, pitch, reached, spare, title, upright,
 };
 
 /// How many of a slide's units a CSS pixel has, and the largest slide there may be.
@@ -388,6 +388,9 @@ impl Writer {
             for (n, run) in line.runs.iter().enumerate() {
                 let mut text = if n == 0 { indented(&run.text) } else { run.text.clone() };
                 text = text.replace(['\n', '\r', '\t'], " ");
+                if n > 0 && is_apart(line.runs[n - 1], run) {
+                    text.insert(0, ' ');
+                }
                 let last = n + 1 == line.runs.len();
                 if last && (line.ends || headed) {
                     text.truncate(text.trim_end().len());

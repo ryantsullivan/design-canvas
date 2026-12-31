@@ -398,6 +398,7 @@ export function cardAt(
   const wanted = keep.filter((k) => k.counts === COUNTS.wanted).map((k) => k.box);
   const first = Math.min(...(wanted.length > 0 ? wanted : [at]).map((b) => b.y));
   const beside = Math.max(8, Math.min(first, foot - height));
+  const [from, to] = [Math.max(0, at.y), Math.min(foot, at.y + at.h)];
   const ways = [
     { ...usual, x: at.x + at.w + 8, y: beside },
     { ...usual, x: at.x - w - 8, y: beside },
@@ -405,17 +406,18 @@ export function cardAt(
     { ...usual, y: at.y + at.h - height - 8 },
     { ...usual, y: at.y + 8 },
     { ...usual, y: first - height - 8 },
-    // Anywhere else on it, where nothing is.
-    ...Array.from(
-      { length: Math.max(0, Math.min(40, Math.floor((at.h - height) / STEP))) },
-      (_, i) => ({
-        ...usual,
-        y: at.y + (i + 1) * STEP,
-      }),
-    ),
+    // Anywhere else on what is in view of it, where nothing is.
+    ...Array.from({ length: Math.max(0, Math.floor((to - from - height) / STEP)) }, (_, i) =>
+      [x, at.x + 8, at.x + at.w - w - 8].map((x) => ({ ...usual, x, y: from + (i + 1) * STEP })),
+    ).flat(),
   ].filter((b) => b.x >= 8 && b.y >= 8 && b.x + b.w <= room.w - 8 && b.y + b.h <= foot);
+  // What is wanted is often only a word or two. Any part of that counts for more than all else it could cover.
+  const lost = (b: Box, k: Kept) =>
+    k.counts === COUNTS.wanted
+      ? (covered(b, k.box) / Math.max(1, k.box.w * k.box.h)) * w * height * COUNTS.bar
+      : 0;
   const over = (b: Box, kept: Kept[]) =>
-    kept.reduce((sum, k) => sum + k.counts * covered(b, k.box), 0);
+    kept.reduce((sum, k) => sum + k.counts * covered(b, k.box) + lost(b, k), 0);
   const seen = keep.filter((k) => k.counts === COUNTS.seen);
   const rest = keep.filter((k) => k.counts !== COUNTS.seen);
   const all = [usual, ...ways].map((b) => ({ ...b, covers: over(b, rest), hides: over(b, seen) }));

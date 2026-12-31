@@ -30,7 +30,7 @@ import {
 import { useHandBack } from '../handBack';
 import { rove } from '../roving';
 import { besidePanel, Lying } from '../Side';
-import { useTellsPlace } from '../barPlace';
+import { onScreen, useTellsPlace } from '../barPlace';
 import { around, contains, meets, type Box } from '../geometry';
 import { useDark } from '../TopBar';
 import { pinsOf, useTalk } from '../Comments';
@@ -288,6 +288,7 @@ export function SelectionBar({
           <Menu
             align="center"
             label="Color"
+            keepOff={() => onScreen(lies.current, at)}
             trigger={
               <button
                 type="button"

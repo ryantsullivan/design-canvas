@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 
 use super::Made;
 use super::slides::{
-    Cuts, From, Slide, arrange, edges, hyphened, indented, is_back, lines, over, spare, title,
-    upright,
+    Cuts, From, Slide, arrange, edges, hyphened, indented, is_apart, is_back, lines, over, spare,
+    title, upright,
 };
 
 /// The page of a deck.
@@ -123,6 +123,9 @@ fn words(part: &Part, fit: Fit, colour: Rgba) -> (Area, String, Value) {
         for (n, run) in line.runs.iter().enumerate() {
             let heavy = run.weight >= 600.0;
             let words = if n == 0 { plain(&indented(&run.text)) } else { plain(&run.text) };
+            if n > 0 && is_apart(line.runs[n - 1], run) {
+                row.push(' ');
+            }
             if words.trim().is_empty() {
                 row.push_str(&words);
                 continue;

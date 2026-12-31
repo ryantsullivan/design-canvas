@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Kbd } from './Button';
 import { useKeysBack } from './focus';
+import { useMenuPlace, type Box } from './placement';
 import { notOutside, useOutsideOnlyCloses } from './press';
 
 /** A dropdown menu on Radix primitives, styled by the design system. */
@@ -11,6 +12,7 @@ export function Menu({
   align = 'end',
   label,
   open: held,
+  keepOff,
 }: {
   trigger: ReactNode;
   children: ReactNode;
@@ -18,11 +20,21 @@ export function Menu({
   label?: string;
   /** Holds the menu open, as in the gallery. Leave it out in products. */
   open?: boolean;
+  /** What stays in view while the menu is open, on the screen, such as the words that it colors. */
+  keepOff?: () => Box | null;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const back = useKeysBack();
+  const { place, came, look } = useMenuPlace(() => button.current, keepOff);
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      content.current = el;
+      came(el);
+    },
+    [came],
+  );
   const press = () => {
     back.dismissed();
     setOpen(false);
@@ -42,6 +54,8 @@ export function Menu({
         // A menu chosen from while it was still coming in stays until that ends. When it opens again
         // before then, it does not take the focus by itself.
         if (opens) content.current?.focus({ preventScroll: true });
+        // What it is about may have moved since.
+        if (opens) look();
       }}
     >
       <DropdownMenu.Trigger asChild ref={button}>
@@ -49,10 +63,11 @@ export function Menu({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          ref={content}
+          ref={ref}
           className="dc-menu"
           align={align}
-          sideOffset={6}
+          side={place?.side ?? 'bottom'}
+          sideOffset={place?.sideOffset ?? 6}
           collisionPadding={8}
           aria-label={label}
           onPointerDownOutside={notOutside(content, button)}

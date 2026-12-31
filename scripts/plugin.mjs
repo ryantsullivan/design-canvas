@@ -43,22 +43,11 @@ const DESIGN = 'vendor/canvas-design';
 const LOOK = `${DESIGN}/engine/crates/canvas-look/fonts`;
 
 /** Packages in files that are built from outside the page: the starter kit, and the engine's renderer. */
-const BUILT_IN = [
-  { from: 'starter-kit', names: ['cmdk', 'radix-ui', 'react-day-picker', 'sonner', 'esbuild'] },
-  { from: DESIGN, names: ['linkedom', 'esbuild'] },
-];
-
-/** Security notices for {@link BUILT_IN} that do not matter here, each with why. */
-const UNUSED = 'linkedom only takes the parser of htmlparser2, which never calls domutils.';
-/** @type {Record<string, string>} */
-const LOOKED_AT = {
-  'GHSA-42h4-gpjh-8xhf': UNUSED,
-  'GHSA-5pwf-qwq7-cwxj': UNUSED,
-  'GHSA-67qx-9g9r-35qr': UNUSED,
-  'GHSA-f3vc-4w2g-4762': UNUSED,
-  'GHSA-pvqx-4ghw-x6gp': UNUSED,
-  'GHSA-qx47-vpjg-465w': UNUSED,
+const STARTER_KIT = {
+  from: 'starter-kit',
+  names: ['cmdk', 'radix-ui', 'react-day-picker', 'sonner', 'esbuild'],
 };
+const BUILT_IN = [STARTER_KIT, { from: DESIGN, names: ['linkedom', 'esbuild'] }];
 
 /** What is not a package, with the file that has its licence. */
 const PARTS = [
@@ -110,8 +99,8 @@ function folderOf(name, from) {
   }
 }
 
-/** The packages of {@link BUILT_IN} and all they depend on. */
-function builtIn() {
+/** The packages of {@link BUILT_IN}, or of some of it, and all they depend on. */
+function builtIn(of = BUILT_IN) {
   /** @type {Map<string, Package>} */
   const found = new Map();
   /** @type {(name: string, from: string) => void} */
@@ -134,7 +123,7 @@ function builtIn() {
     ];
     for (const next of needs) if (!next.startsWith('@types/')) visit(next, dir);
   };
-  for (const { from, names } of BUILT_IN) for (const name of names) visit(name, join(repo, from));
+  for (const { from, names } of of) for (const name of names) visit(name, join(repo, from));
   return [...found.values()];
 }
 
@@ -290,13 +279,13 @@ export function forThisSystem(args) {
 }
 
 /**
- * Whether no security notice is out for the packages of {@link BUILT_IN}. The shared script looks up only those
- * of the page.
+ * Whether no security notice is out for the packages of the starter kit. The shared script looks up those of the
+ * page and of the engine's renderer.
  */
 async function builtInIsClear() {
   /** @type {Record<string, string[]>} */
   const asked = {};
-  for (const { name, version } of builtIn()) (asked[name] ??= []).push(version);
+  for (const { name, version } of builtIn([STARTER_KIT])) (asked[name] ??= []).push(version);
   const answer = await fetch('https://registry.npmjs.org/-/npm/v1/security/advisories/bulk', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -306,20 +295,16 @@ async function builtInIsClear() {
   if (!answer.ok) throw new Error(`The npm registry answered ${answer.status}.`);
   /** @type {Record<string, { url: string, title: string, severity: string }[]>} */
   const notices = await answer.json();
-  const all = Object.entries(notices).flatMap(([name, list]) =>
+  const open = Object.entries(notices).flatMap(([name, list]) =>
     list.map(({ url, title, severity }) => {
       const id = url.split('/').at(-1) ?? url;
-      return { why: LOOKED_AT[id], what: `${name}: ${title}, ${severity} (${id})` };
+      return `${name}: ${title}, ${severity} (${id})`;
     }),
   );
-  for (const { what, why } of all) if (why) console.log(`Note: ${what} Accepted: ${why}`);
-  const open = all.filter(({ why }) => !why);
-  for (const { what } of open) console.error(what);
+  for (const what of open) console.error(what);
   if (open.length === 0) {
     const count = Object.keys(asked).length;
-    console.log(
-      `Nothing else stands in the way, for the ${count} packages in the starter kit and the engine's renderer.`,
-    );
+    console.log(`Nothing stands in the way for the ${count} packages in the starter kit.`);
   }
   return open.length === 0;
 }

@@ -6,19 +6,36 @@
  *
  * Crates are looked up in the RustSec notices, as the OSV project publishes them, and npm packages in the npm
  * registry. This is the one script that needs a network. It sends the registry the names and versions of the
- * packages and nothing else. A canvas that has looked at a notice, and ships all the same, says why in
+ * packages and nothing else. The npm packages are those of the page, and those in the built files that the engine's
+ * crates carry, such as its renderer. A canvas that has looked at a notice, and ships all the same, says why in
  * `accepted`.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { crates, npm } from './notices.mjs';
+import { carriedPackages, crates, npm } from './notices.mjs';
 
 /** @import { Canvas } from './canvas.mjs' */
 
 const RUSTSEC = 'https://storage.googleapis.com/osv-vulnerabilities/crates.io/all.zip';
 const NPM = 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk';
+
+const PARSER_ONLY =
+  'It is in the renderer, where linkedom only takes the parser of htmlparser2, which never calls the domutils that comes with it.';
+/**
+ * Notices for what the engine's crates carry that do not matter, each with why. They hold for every canvas, and
+ * only there: the same package in a page is looked at anew.
+ * @type {Record<string, string>}
+ */
+const ACCEPTED_IN_ENGINE = {
+  'GHSA-42h4-gpjh-8xhf': PARSER_ONLY,
+  'GHSA-5pwf-qwq7-cwxj': PARSER_ONLY,
+  'GHSA-67qx-9g9r-35qr': PARSER_ONLY,
+  'GHSA-f3vc-4w2g-4762': PARSER_ONLY,
+  'GHSA-pvqx-4ghw-x6gp': PARSER_ONLY,
+  'GHSA-qx47-vpjg-465w': PARSER_ONLY,
+};
 
 /** @typedef {{ id: string, what: string, about: string, isNote?: boolean }} Notice */
 
@@ -27,8 +44,19 @@ export async function checkAdvisories(canvas) {
   const { repo, builds, page = 'canvas', accepted = {} } = canvas;
   const rust = unique(builds.flatMap(([crate, target]) => crates(repo, crate, target)));
   const js = unique(npm(join(repo, page)));
-  const [ofRust, ofJs] = await Promise.all([rustNotices(rust), npmNotices(js)]);
-  const all = [...ofRust, ...ofJs];
+  const inPage = new Set(js.map(({ name, version }) => `${name} ${version}`));
+  const inEngine = unique(carriedPackages(repo, builds)).filter(
+    ({ name, version }) => !inPage.has(`${name} ${version}`),
+  );
+  const [ofRust, ofJs, ofEngine] = await Promise.all([
+    rustNotices(rust),
+    npmNotices(js),
+    npmNotices(inEngine),
+  ]);
+  for (const { id, what, about } of ofEngine.filter((one) => ACCEPTED_IN_ENGINE[one.id])) {
+    console.log(`Note: ${what}: ${about} (${id}) Accepted: ${ACCEPTED_IN_ENGINE[id]}`);
+  }
+  const all = [...ofRust, ...ofJs, ...ofEngine.filter((one) => !ACCEPTED_IN_ENGINE[one.id])];
   for (const id of Object.keys(accepted)) {
     if (!all.some((one) => one.id === id)) console.log(`${id} is accepted, and no longer applies.`);
   }
@@ -39,7 +67,7 @@ export async function checkAdvisories(canvas) {
   }
   const open = all.filter((one) => !one.isNote && !accepted[one.id]);
   for (const { id, what, about } of open) console.error(`${what}: ${about} (${id})`);
-  const counted = `${rust.length} crates and ${js.length} npm packages`;
+  const counted = `${rust.length} crates and ${js.length + inEngine.length} npm packages`;
   if (open.length === 0) console.log(`No security notice stands in the way, for ${counted}.`);
   return open.length === 0;
 }
@@ -128,6 +156,7 @@ export function compare(a, b) {
 
 /** @param {{ name: string, version: string }[]} packages @returns {Promise<Notice[]>} */
 async function npmNotices(packages) {
+  if (packages.length === 0) return [];
   /** @type {Record<string, string[]>} */
   const asked = {};
   for (const { name, version } of packages) (asked[name] ??= []).push(version);

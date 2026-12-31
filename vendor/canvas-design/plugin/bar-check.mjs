@@ -136,7 +136,12 @@ export async function barProblems(
       await page.waitForTimeout(100);
     }
     if (over) problems.push(`At ${width} pixels the bar is ${over} pixels too wide.`);
-    const shown = await buttons(page);
+    // What is folded away and what it is folded into do not change at once.
+    let shown = await buttons(page);
+    for (let tries = 0; tries < 20 && !shown.some((b) => b === 'View' || b === 'More'); tries++) {
+      await page.waitForTimeout(100);
+      shown = await buttons(page);
+    }
     for (const name of ['Insert', 'Undo', AI, 'Review', ...(presents ? ['Present'] : [])])
       if (!shown.includes(name)) problems.push(`At ${width} pixels the bar has no ${name}.`);
     if (!shown.includes('View') && !shown.includes('More'))

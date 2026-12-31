@@ -7,8 +7,9 @@ import {
   ToolbarButton,
   ToolbarSeparator,
 } from '@canvas/design';
-import { useTellsPlace } from './barPlace';
+import { onScreen, useTellsPlace } from './barPlace';
 import { beside } from './beside';
+import { KeepOff } from './BesideView';
 import type { Artboard } from './design';
 import type { Editor, State } from './editor';
 import { meets, type Point, type Side } from './geometry';
@@ -205,6 +206,8 @@ export function FloatingBar({
   const here = { x: left, y: top, w: Math.min(size.w, free.w - 16), h: size.h };
   const away = keepOff.some((b) => meets(b, here));
 
+  const about = () => onScreen(shown.current, at);
+
   const look = lookOf(editor, state);
   const sides = SIDES.filter(({ side }) => editor.canAlign(side));
   const order = orderOf(editor);
@@ -237,22 +240,24 @@ export function FloatingBar({
                 <Replace size={16} aria-hidden="true" />
               </ToolbarButton>
             )}
-            {look?.holdsWords && (
-              <LengthField
-                editor={editor}
-                state={state}
-                look={look}
-                bar
-                of="fontSize"
-                label="Text size"
-              />
-            )}
-            {look?.hasColour && (
-              <ColourField editor={editor} state={state} look={look} of="text" bar />
-            )}
-            {look?.hasFill && (
-              <ColourField editor={editor} state={state} look={look} of="fill" bar />
-            )}
+            <KeepOff.Provider value={about}>
+              {look?.holdsWords && (
+                <LengthField
+                  editor={editor}
+                  state={state}
+                  look={look}
+                  bar
+                  of="fontSize"
+                  label="Text size"
+                />
+              )}
+              {look?.hasColour && (
+                <ColourField editor={editor} state={state} look={look} of="text" bar />
+              )}
+              {look?.hasFill && (
+                <ColourField editor={editor} state={state} look={look} of="fill" bar />
+              )}
+            </KeepOff.Provider>
           </>
         ) : (
           artboard && (

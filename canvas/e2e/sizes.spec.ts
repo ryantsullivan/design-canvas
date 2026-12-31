@@ -12,6 +12,8 @@ test('text takes any size, from the properties and typed into the list', async (
   const open = page.getByRole('dialog', { name: 'Another size' });
   const field = open.getByRole('textbox', { name: 'Size in pixels' });
   await expect(field).toBeFocused();
+  // Not while it is still coming in, when it is paler.
+  await page.waitForFunction(() => document.getAnimations().length === 0);
   const { violations } = await new AxeBuilder({ page }).include('.dz-another').analyze();
   expect(violations).toEqual([]);
   const words = canvas.frame('Launch poster').getByText('One inbox for every approval');

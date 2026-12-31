@@ -8,7 +8,7 @@ import { ChevronDown, ChevronRight, Search, X } from './icons';
 /** Where the bar is on the screen, for what keeps off it. As `.dz-find` in canvas.css. */
 export function findBarIn(room: Size, lying: 'left' | 'right' | null): Box {
   const free = besidePanel(room.w, lying);
-  const w = Math.min(320, free.w - 24);
+  const w = Math.min(320, Math.max(240, free.w * 0.39), free.w - 24);
   return { x: free.x + free.w - 12 - w, y: 12, w, h: 40 };
 }
 

@@ -116,7 +116,14 @@ export {
   ToolbarSeparator,
   type ToolbarButtonProps,
 } from './components/Toolbar';
-export { placeToolbar, useToolbarPlace, type Box } from './components/placement';
+export {
+  placeMenu,
+  useMenuPlace,
+  placeToolbar,
+  useToolbarPlace,
+  type Box,
+  type MenuPlace,
+} from './components/placement';
 
 export {
   Caret,

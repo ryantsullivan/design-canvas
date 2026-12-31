@@ -82,6 +82,9 @@ const others = (packages) =>
       dir: dirname(p.manifest_path),
     }));
 
+/** What canvas-design carries itself, in a canvas. */
+const SHARED = 'vendor/canvas-design/THIRD-PARTY-NOTICES.txt';
+
 /** Before the crates that carry a part, at the end of its line in canvas-design's own notices. */
 export const CARRIED = ', in ';
 
@@ -113,6 +116,31 @@ export function carried(text, names) {
     })
     .filter((entry) => entry.names.length > 0);
 }
+
+/**
+ * The npm packages in the built scripts and the page that the crates of canvas-design carry, for a build that links
+ * those crates. They are in no `package.json` of the canvas.
+ * @param {string} repo
+ * @param {[crate: string, target: string][]} builds
+ * @returns {{ name: string, version: string }[]}
+ */
+export function carriedPackages(repo, builds) {
+  const shared = join(repo, SHARED);
+  if (!existsSync(shared)) return [];
+  const built = builds.flatMap(([crate, target]) => linked(repo, crate, target));
+  const own = new Set(built.filter((p) => p.source === null).map((p) => p.name));
+  return packagesOf(carried(readFileSync(shared, 'utf8'), own).flatMap(({ names }) => names));
+}
+
+/**
+ * Those of the parts that are packages, such as `linkedom 0.18.15 (ISC)`. A font has no version.
+ * @param {string[]} parts
+ */
+export const packagesOf = (parts) =>
+  parts.flatMap((part) => {
+    const [, name, version] = /^(\S+) (\d+\.\d+\.\d+\S*) \(/.exec(part) ?? [];
+    return name && version ? [{ name, version }] : [];
+  });
 
 /**
  * Whether a crate in the repository is someone else's with changes of ours, which comes with its licence.
@@ -236,7 +264,7 @@ export function notices({ repo, name, page = 'canvas', builds, licenceOf = {}, n
     if (!byText.has(body)) byText.set(body, new Set());
     byText.get(body)?.add(`${p.name} ${p.version} (${p.licence})`);
   }
-  const shared = join(repo, 'vendor/canvas-design/THIRD-PARTY-NOTICES.txt');
+  const shared = join(repo, SHARED);
   if (existsSync(shared)) {
     const own = new Set(built.filter((p) => p.source === null).map((p) => p.name));
     for (const { names, body } of carried(readFileSync(shared, 'utf8'), own)) {

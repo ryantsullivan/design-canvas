@@ -1209,10 +1209,17 @@ button.dz-problem[data-state='open'] {
 
 /* From afar there is only room to say that something is wrong. */
 .dz-broken-far {
-  align-content: center;
-  gap: var(--space-1);
   color: var(--color-danger);
   font-size: var(--size-xs);
+}
+
+/* On a ground of its own, since an artboard can have any color and is light in the dark theme too. */
+.dz-broken-far > div {
+  display: grid;
+  place-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .dz-broken {
@@ -2577,6 +2584,15 @@ body:has(.dc-connection-banner):has(.dz-find) .dz-suggestions ~ .dz-notes {
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dz-widths h2 b {
+  font-weight: inherit;
+}
+
+.dz-widths h2 b[data-hidden] {
+  position: absolute;
+  clip-path: inset(50%);
 }
 
 .dz-widths h2 span {
@@ -5490,7 +5506,8 @@ span.dz-icon-picture {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  width: 320px;
+  /* In a small window it leaves room beside it for the bar over what it found. */
+  width: clamp(240px, calc(var(--dz-free) * 0.39), 320px);
   max-width: calc(var(--dz-free) - 2 * var(--space-3));
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   border: 1px solid var(--color-border);

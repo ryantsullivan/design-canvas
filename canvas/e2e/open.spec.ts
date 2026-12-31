@@ -141,6 +141,13 @@ test('a broken artboard keeps its name, and says from afar that something is wro
     Math.abs((await middle(sign)) - (await middle(canvas.label('Inbox, phone')))),
   ).toBeLessThan(1.5);
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/broken-far.png' });
+  // It has a ground of its own, so it can be read on an artboard of any color in both themes.
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const { violations } = await new AxeBuilder({ page }).include('.dz-broken-far > div').analyze();
+    expect(violations).toEqual([]);
+    await expect(far.locator('> div')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
   await sign.click();
   await expect(page.getByRole('dialog', { name: 'Inbox, phone cannot be drawn' })).toBeVisible();
   await page.keyboard.press('Escape');

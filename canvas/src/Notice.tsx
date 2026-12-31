@@ -17,6 +17,8 @@ export interface Offer {
 
 /** What the bars at the bottom of the canvas take. */
 const FOOT = 132;
+/** How much more a name counts than as much of its artboard. */
+const NAMED = 10;
 
 /** How far a note at the foot of the canvas goes so that it covers none of the cards and bars there. */
 export function clearAtFoot(own: Rect, room: Rect, cards: Rect[]): { x: number; y: number } {
@@ -98,26 +100,33 @@ export function Notice({
     for (const c of cards.sort((a, b) => a.top - b.top))
       if (c.left < own.right && c.right > own.left && c.top < top + own.height && c.bottom > top)
         top = c.bottom + 8;
-    if (top === own.top) return;
-    // Or at the foot, when it covers less of the artboards and their names there.
-    const things = [
-      ...here.parentElement!.querySelectorAll('.dz-artboard, .dz-label, .dz-suggestion-at'),
-    ].map((one) => one.getBoundingClientRect());
-    const covers = (y: number) =>
-      things.reduce((sum, b) => {
-        const w = Math.min(b.right, own.right) - Math.max(b.left, own.left);
-        const h = Math.min(b.bottom, y + own.height) - Math.max(b.top, y);
+    const boxes = (which: string) =>
+      [...here.parentElement!.querySelectorAll(which)].map((one) => one.getBoundingClientRect());
+    const names = boxes('.dz-label');
+    const under = (box: Rect, all: Rect[]) =>
+      all.reduce((sum, b) => {
+        const w = Math.min(b.right, box.right) - Math.max(b.left, box.left);
+        const h = Math.min(b.bottom, box.bottom) - Math.max(b.top, box.top);
         return sum + Math.max(0, w) * Math.max(0, h);
       }, 0);
+    if (top === own.top && under(own, names) === 0) return;
+    // Or at the foot, or as far to a side as there is room on both, where it covers less of the artboards and
+    // their names.
+    const things = boxes('.dz-artboard, .dz-suggestion-at');
     const foot = room.bottom - FOOT - own.height;
-    const free = !cards.some(
-      (c) =>
-        c.left < own.right && c.right > own.left && c.top < foot + own.height && c.bottom > foot,
-    );
-    const under = top < foot;
-    if (under && (!free || covers(top) <= covers(foot)))
-      here.style.marginTop = `${top - own.top}px`;
-    else if (free && foot > own.top) here.style.marginTop = `${foot - own.top}px`;
+    const slack = Math.max(0, Math.min(own.left - room.left, room.right - own.right) - 8);
+    const spots = [top, foot, own.top].flatMap((y) => [0, -slack, slack].map((x) => ({ x, y })));
+    let best = { x: 0, y: top };
+    let least = Infinity;
+    for (const { x, y } of spots) {
+      const left = own.left + x;
+      const box = { left, right: left + own.width, top: y, bottom: y + own.height };
+      if (y < own.top || y > foot || under({ ...own, ...box }, cards) > 0) continue;
+      const cost = under({ ...own, ...box }, things) + NAMED * under({ ...own, ...box }, names);
+      if (cost < least) [best, least] = [{ x, y }, cost];
+    }
+    if (best.y > own.top) here.style.marginTop = `${best.y - own.top}px`;
+    if (best.x) here.style.translate = `${best.x}px 0`;
   });
   return (
     <div ref={at} className="dz-notes" role="status">

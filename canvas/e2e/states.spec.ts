@@ -81,6 +81,18 @@ test('a missing state is added below its screen, and playing goes from state to 
   await expect(page.locator('.dz-notice')).toContainText(
     '“Inbox, phone, loading” begins as a copy of Inbox, phone.',
   );
+  // The name of what it is about stays in view.
+  const [note, name] = await Promise.all(
+    [page.locator('.dz-notice'), canvas.label('Inbox, phone, loading')].map((one) =>
+      one.boundingBox(),
+    ),
+  );
+  const isApart =
+    note!.x + note!.width <= name!.x ||
+    name!.x + name!.width <= note!.x ||
+    note!.y + note!.height <= name!.y ||
+    name!.y + name!.height <= note!.y;
+  expect(isApart).toBe(true);
   // The next key is for the new artboard, and not for a field of the panel.
   await expect(page.locator('.dz-stage')).toBeFocused();
   // What it offers goes with it once the person changes something.

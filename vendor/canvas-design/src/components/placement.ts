@@ -1,5 +1,5 @@
 // Where a floating toolbar stands: over what it is about, clear of what is around it, inside the view.
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 /** A box on the screen, as `getBoundingClientRect` gives it. */
 export interface Box {
@@ -196,4 +196,120 @@ export function useToolbarPlace(
     },
     [],
   );
+}
+
+/** How far a menu stands from its button, or from what it keeps off. */
+const GAP = 6;
+
+/** Where a menu opens from its button, as the menus of Radix take it. */
+export interface MenuPlace {
+  side: 'top' | 'right' | 'bottom' | 'left';
+  /** How far from that side of the button. */
+  sideOffset: number;
+}
+
+/**
+ * Where a menu of `size` opens so that it covers none of `keep`, such as the words that it colors: under its
+ * button or over it, else past what it keeps off, and there as near as it can. Null when it fits nowhere like
+ * that, and the usual place is as good as any.
+ */
+export function placeMenu(
+  button: Box,
+  keep: Box,
+  size: { width: number; height: number },
+  view: { width: number; height: number },
+): MenuPlace | null {
+  const { width, height } = size;
+  const within = (at: number, long: number, room: number) =>
+    Math.max(EDGE, Math.min(at, room - EDGE - long));
+  // Along its side a menu moves into the view by itself. This is all that it can cover, however it is aligned.
+  const rowed = (top: number): Box => ({
+    left: within(button.right - width, width, view.width),
+    top,
+    right: within(button.left, width, view.width) + width,
+    bottom: top + height,
+  });
+  const columned = (left: number): Box => ({
+    left,
+    top: within(button.bottom - height, height, view.height),
+    right: left + width,
+    bottom: within(button.top, height, view.height) + height,
+  });
+  const at = (side: MenuPlace['side'], sideOffset: number) => {
+    if (sideOffset < GAP) return null;
+    const box = {
+      top: () => rowed(button.top - sideOffset - height),
+      bottom: () => rowed(button.bottom + sideOffset),
+      left: () => columned(button.left - sideOffset - width),
+      right: () => columned(button.right + sideOffset),
+    }[side]();
+    const fits =
+      box.left >= EDGE &&
+      box.top >= EDGE &&
+      box.right <= view.width - EDGE &&
+      box.bottom <= view.height - EDGE;
+    return fits && under(box, keep) === 0 ? { side, sideOffset } : null;
+  };
+  const nearest = (...places: (MenuPlace | null)[]) =>
+    places
+      .filter((place) => place !== null)
+      .sort((a, b) => a.sideOffset - b.sideOffset)
+      .at(0);
+  const rows = nearest(
+    at('bottom', keep.bottom - button.bottom + GAP),
+    at('top', button.top - keep.top + GAP),
+  );
+  // Past a line or two it is still seen to belong to its button, and a menu is looked for under it.
+  const near = rows && rows.sideOffset <= FAR ? rows : null;
+  const usual = at('bottom', GAP) ?? at('top', GAP) ?? near;
+  if (usual) return usual;
+  const columns = [
+    at('right', GAP),
+    at('left', GAP),
+    at('right', keep.right - button.right + GAP),
+    at('left', button.left - keep.left + GAP),
+  ];
+  return nearest(rows ?? null, ...columns) ?? null;
+}
+
+/**
+ * The place of a menu that keeps off something, found again whenever it opens or changes size, or the window does.
+ * `came` is the `ref` of the menu, and `look` finds the place at once. Null is its usual place.
+ */
+export function useMenuPlace(
+  button: () => Element | null | undefined,
+  keepOff: (() => Box | null) | undefined,
+): { place: MenuPlace | null; came: (el: HTMLElement | null) => void; look: () => void } {
+  const [place, setPlace] = useState<MenuPlace | null>(null);
+  const latest = useRef({ button, keepOff });
+  latest.current = { button, keepOff };
+  const menu = useRef<HTMLElement | null>(null);
+  const watch = useRef<ResizeObserver | null>(null);
+  const look = useCallback(() => {
+    const el = menu.current;
+    if (!el) return;
+    const keep = latest.current.keepOff?.();
+    const from = latest.current.button()?.getBoundingClientRect();
+    const size = { width: el.offsetWidth, height: el.offsetHeight };
+    const view = { width: innerWidth, height: innerHeight };
+    const next = keep && from ? placeMenu(from, keep, size, view) : null;
+    const isSame = (was: MenuPlace | null) =>
+      was?.side === next?.side && was?.sideOffset === next?.sideOffset;
+    setPlace((was) => (isSame(was) ? was : next));
+  }, []);
+  const came = useCallback(
+    (el: HTMLElement | null) => {
+      menu.current = el;
+      watch.current?.disconnect();
+      removeEventListener('resize', look);
+      if (!el || !latest.current.keepOff) return;
+      // Before it is seen, and then as it grows.
+      look();
+      watch.current = new ResizeObserver(look);
+      watch.current.observe(el);
+      addEventListener('resize', look);
+    },
+    [look],
+  );
+  return { place, came, look };
 }

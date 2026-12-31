@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from 'vitest';
-import { carried } from '../plugin/notices.mjs';
+import { carried, packagesOf } from '../plugin/notices.mjs';
 import { notices } from '../scripts/notices.mjs';
 
 const committed = await readFile(new URL('../THIRD-PARTY-NOTICES.txt', import.meta.url), 'utf8');
@@ -23,4 +23,16 @@ test('a canvas takes the notices of the crates that it links, and no others', ()
   for (const { body } of carried(committed, new Set(['canvas-look']))) {
     expect(body).toMatch(/permi|licen[cs]e/i);
   }
+});
+
+test('the packages that a crate carries can be looked up by name and version', () => {
+  const lookedUp = (...crates: string[]) =>
+    packagesOf(carried(committed, new Set(crates)).flatMap(({ names }) => names));
+  for (const crate of ['canvas-look', 'canvas-motion']) {
+    expect(lookedUp(crate)).toContainEqual({ name: 'linkedom', version: '0.18.15' });
+  }
+  const engine = lookedUp('canvas-engine').map(({ name }) => name);
+  expect(engine).toContain('@radix-ui/react-dialog');
+  expect(engine).not.toContain('linkedom');
+  expect(packagesOf(['Inter (font)', 'Twemoji, made into a font'])).toEqual([]);
 });

@@ -44,6 +44,15 @@ pub(crate) fn cells(plan: &Plan, ids: &[String], columns: Option<usize>) -> Plac
 
 /// The same for what is as large as `rects`.
 pub(crate) fn in_cells(rects: &[Rect], columns: Option<usize>) -> Vec<Rect> {
+    // A low, wide one before the others is their heading, and stands above them.
+    if let ([head, rest @ ..], None) = (rects, columns)
+        && !rest.is_empty()
+        && rest.iter().all(|r| r.width < head.width && r.height > head.height * 2.0)
+    {
+        let down = head.height + GAP;
+        let below = in_cells(rest, None).into_iter().map(|r| Rect { y: r.y + down, ..r });
+        return std::iter::once(Rect { x: 0.0, y: 0.0, ..*head }).chain(below).collect();
+    }
     let widest = rects.iter().map(|r| r.width).fold(0.0, f64::max) + GAP;
     let height = rects.iter().map(|r| r.height + GAP).sum::<f64>() / rects.len().max(1) as f64;
     let count = columns.unwrap_or_else(|| {

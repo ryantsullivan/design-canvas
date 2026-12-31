@@ -1,11 +1,13 @@
 import type { ComponentProps } from 'react';
 import { NavigationMenu as RNav, Tabs as RTabs } from 'radix-ui';
 import { Icon, type IconName } from './icon';
-import { cx, part } from './lib';
+import { cx, part, useDirection } from './lib';
 
 /** Switches between views of the same thing. */
 export function Tabs({ className, ...rest }: ComponentProps<typeof RTabs.Root>) {
-  return <RTabs.Root className={cx('k-tabs', className)} {...rest} />;
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
+  return <RTabs.Root className={cx('k-tabs', className)} {...rest} dir={dir} />;
 }
 export interface TabsListProps extends ComponentProps<typeof RTabs.List> {
   /** Line for the sections of a page, segmented for a small switch. @default "line" */
@@ -58,6 +60,10 @@ export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'onChange'>
 }
 /** Moves through a long list a page at a time. */
 export function Pagination({ page, pages, onPageChange, className, ...rest }: PaginationProps) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
+  const [back, on]: IconName[] =
+    dir === 'rtl' ? ['chevron-right', 'chevron-left'] : ['chevron-left', 'chevron-right'];
   const near = [1, page - 1, page, page + 1, pages].filter((p) => p >= 1 && p <= pages);
   const shown = [...new Set(near)].sort((a, b) => a - b);
   const step = (to: number, label: string, icon: IconName) => (
@@ -73,7 +79,7 @@ export function Pagination({ page, pages, onPageChange, className, ...rest }: Pa
   );
   return (
     <nav aria-label="Pages" className={cx('k-pagination', className)} {...rest}>
-      {step(page - 1, 'Previous page', 'chevron-left')}
+      {step(page - 1, 'Previous page', back!)}
       {shown.map((p, i) => (
         <span key={p} className="k-page-slot">
           {i > 0 && p - shown[i - 1]! > 1 && <span className="k-page-gap">…</span>}
@@ -88,7 +94,7 @@ export function Pagination({ page, pages, onPageChange, className, ...rest }: Pa
           </button>
         </span>
       ))}
-      {step(page + 1, 'Next page', 'chevron-right')}
+      {step(page + 1, 'Next page', on!)}
     </nav>
   );
 }
@@ -154,8 +160,10 @@ export const SidebarFooter = part('div', 'k-sidebar-footer');
 
 /** A row of links where some open a panel, for the top of a public site. */
 export function NavigationMenu({ className, children, ...rest }: ComponentProps<typeof RNav.Root>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
-    <RNav.Root className={cx('k-navmenu', className)} {...rest}>
+    <RNav.Root className={cx('k-navmenu', className)} {...rest} dir={dir}>
       <RNav.List className="k-navmenu-list">{children}</RNav.List>
     </RNav.Root>
   );

@@ -1885,7 +1885,10 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
               <div key={a.id} className="dz-picked" style={place(toScreen(view, shownBox(a)))} />
             ))}
         {!dragging && hoveredOn && hoveredNode && !selection.keys.includes(hoveredNode.key) && (
-          <div className="dz-hovered" style={place(onScreen(hoveredOn, hoveredNode.box))} />
+          <div
+            className="dz-hovered"
+            style={place(onScreen(hoveredOn, hoveredNode.opens ?? hoveredNode.box))}
+          />
         )}
         {picked &&
           !retyping &&
@@ -1897,7 +1900,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
                   key={key}
                   className="dz-picked"
                   data-element={key}
-                  style={place(onScreen(picked, n.box))}
+                  style={place(onScreen(picked, n.opens ?? n.box))}
                 />
               )
             );

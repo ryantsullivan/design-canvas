@@ -6,7 +6,7 @@ use std::path::Path;
 
 use board_layout::{
     Direction, Group, MADE, fit_text, flow, grid, grow_quietly, move_into, move_to, pack, place_at,
-    place_new, place_quietly, refit, slip_into, stays_small, themes, timeline, tree,
+    place_new, place_quietly, refit, slip_into, stays_small, themes, timeline, tree, widen_text,
 };
 use canvas_engine::docs::LiveDoc;
 use canvas_engine::tools::{arg_opt_str, arg_str};
@@ -404,6 +404,9 @@ fn make(
         };
         let mut item = Item::new(&id, kind);
         set_fields(&mut item, args)?;
+        if args["width"].is_null() {
+            widen_text(&mut item);
+        }
         if args["height"].is_null() {
             fit_text(&mut item);
         }

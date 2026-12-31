@@ -2909,7 +2909,9 @@ export class Editor implements Ground {
       return !!parent && (keys.has(parent.key) || carried(parent));
     };
     const changes = (e?: SourceElement) => !!(e?.parent ?? e?.component);
-    return nodes.filter((n) => !carried(n) && !n.fixed && changes(this.element(artboard, n.key)));
+    return nodes.filter(
+      (n) => !n.opens && !carried(n) && !n.fixed && changes(this.element(artboard, n.key)),
+    );
   }
 
   /**
@@ -5732,7 +5734,8 @@ export class Editor implements Ground {
       return around(design.references.filter((r) => references.includes(r.id)).map(boxOf));
     const a = this.current;
     if (a && selection.keys.length > 0) {
-      const box = around(selection.keys.flatMap((k) => this.node(a.id, k)?.box ?? []));
+      const nodes = selection.keys.flatMap((k) => this.node(a.id, k) ?? []);
+      const box = around(nodes.map((n) => n.opens ?? n.box));
       // Not drawn yet: the artboard stands for what is on it.
       return box ? { ...box, x: box.x + a.x, y: box.y + a.y } : boxOf(a);
     }

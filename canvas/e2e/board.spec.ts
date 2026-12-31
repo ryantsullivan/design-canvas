@@ -4132,6 +4132,8 @@ test('bold words are still bold when they are pasted on a board, and in a note',
 });
 
 test('a link that is pasted on a board keeps its address in words', async ({ board, page }) => {
+  // The file has them by their ids, which are made up.
+  const texts = () => board.items().map((i) => i.text);
   await board.stage.focus();
   await pasteRich(
     page,
@@ -4145,16 +4147,14 @@ test('a link that is pasted on a board keeps its address in words', async ({ boa
     'guide.example/felt',
     '<a href="https://guide.example/felt">guide.example/felt</a>',
   );
-  await expect.poll(() => board.items()[1]?.text).toBe('guide.example/felt');
+  await expect.poll(texts).toContain('guide.example/felt');
 
   // In the middle of open words it is not run into what comes after it.
   await page.keyboard.press('Enter');
   await expect(page.locator('textarea.dz-words')).toBeFocused();
   await page.keyboard.press('Control+Home');
   await pasteRich(page, 'See this', '<a href="https://guide.example/brim">See this</a>');
-  await expect
-    .poll(() => board.items()[1]?.text)
-    .toBe('See this\nhttps://guide.example/brim\nguide.example/felt');
+  await expect.poll(texts).toContain('See this\nhttps://guide.example/brim\nguide.example/felt');
 });
 
 test('a long list becomes notes, and one that is too long says why it is not', async ({

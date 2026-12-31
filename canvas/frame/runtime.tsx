@@ -370,6 +370,18 @@ function measure(): LaidOut[] {
     const above = el.parentElement?.closest('[data-dc-id]');
     return (above && keys.get(above)) ?? null;
   };
+  /** What is drawn elsewhere on the page by a component that `el` begins, or is only there to hold. */
+  const openOf = (el: Element, wrap?: Wrap): Element | undefined => {
+    const [first, ...more] = el.children;
+    const all = wrap
+      ? [wrap]
+      : first && more.length === 0
+        ? wraps.filter((w) => w.tops[0] === first)
+        : [];
+    // The shade behind a dialog comes before it.
+    const away = all.flatMap((w) => w.tops.slice(1).filter((top) => !host.contains(top)));
+    return away.at(-1);
+  };
   const loose = new Map<LaidOut, Loose>();
   for (const [, key] of whole) if (key.includes('~')) looped.add(idOf(key));
   const nodes = whole.map(([el, key, wrap]) => {
@@ -388,6 +400,8 @@ function measure(): LaidOut[] {
       free,
     };
     if (wrap) node.part = true;
+    const open = openOf(el, wrap);
+    if (open) node.opens = boxOf(open.getBoundingClientRect());
     const icon = leadIcon(el);
     if (icon !== null) node.icon = icon;
     if (fixed.has(wrap ? key : el)) node.fixed = true;

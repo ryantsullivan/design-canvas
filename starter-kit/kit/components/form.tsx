@@ -16,7 +16,7 @@ import {
   Switch as RSwitch,
 } from 'radix-ui';
 import { Icon } from './icon';
-import { cx, part } from './lib';
+import { cx, part, useDirection } from './lib';
 
 interface FieldState {
   id: string;
@@ -217,12 +217,16 @@ export function Checkbox({ className, ...rest }: ComponentProps<typeof RCheckbox
 /** A list where one choice is picked. */
 export function RadioGroup({ className, ...rest }: ComponentProps<typeof RRadioGroup.Root>) {
   const labelledBy = useFieldLabel();
+  const field = useField(rest);
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RRadioGroup.Root
       className={cx('k-radio-group', className)}
       aria-labelledby={labelledBy}
-      {...useField(rest)}
+      {...field}
       {...rest}
+      dir={dir}
     />
   );
 }
@@ -274,8 +278,16 @@ export function Slider({ className, label, ...rest }: SliderProps) {
   const labelledBy = useFieldLabel();
   const thumbs = (rest.value ?? rest.defaultValue ?? [0]).length;
   const { id, disabled, ...described } = useField(rest);
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
-    <RSlider.Root id={id} disabled={disabled} className={cx('k-slider', className)} {...rest}>
+    <RSlider.Root
+      id={id}
+      disabled={disabled}
+      className={cx('k-slider', className)}
+      {...rest}
+      dir={dir}
+    >
       <RSlider.Track className="k-slider-track">
         <RSlider.Range className="k-slider-range" />
       </RSlider.Track>

@@ -124,6 +124,9 @@ const plain = (e: SourceElement, name: string, from: 'props' | 'style' = 'props'
   return v && 'value' in v ? v.value : undefined;
 };
 
+/** The components that open over the page. */
+const OPENS = /^(Alert)?(Dialog|Sheet|Drawer|Popover|HoverCard|Tooltip|DropdownMenu)$/;
+
 /** Whether an element shows by itself: it has a fill or a border. */
 const painted = (e: SourceElement) =>
   ['background', 'backgroundColor', 'border'].some((name) => e.style[name] !== undefined);
@@ -168,6 +171,9 @@ export function kindOf(e: SourceElement, inside: SourceElement[] = [], outermost
         ? { name: 'Row', sort: 'row' }
         : { name: 'Stack', sort: 'stack' };
     if (inside.length > 1 && !painted(e)) return { name: 'Group', sort: 'box' };
+    // One that is only there to hold what opens over the page is called what that is.
+    const [only] = inside;
+    if (only && OPENS.test(only.name)) return kindOf(only);
   }
   return TAGS[e.name] ?? { name: spaced(e.name), sort: 'box' };
 }

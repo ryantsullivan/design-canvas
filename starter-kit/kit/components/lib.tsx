@@ -1,4 +1,6 @@
 import {
+  useLayoutEffect,
+  useRef,
   useState,
   type ComponentProps,
   type CSSProperties,
@@ -104,4 +106,23 @@ export function part<
   return function Part({ className: given, ...rest }: ComponentProps<T>): ReactNode {
     return <Tag className={cx(className, given)} {...extra} {...rest} />;
   };
+}
+
+export type Direction = 'ltr' | 'rtl';
+/**
+ * The way the words around a part run. Its behaviour has to know it, and only the page does. Until it is
+ * read, which is before anything shows, the part draws the mark that stands in its place.
+ */
+export function useDirection(given?: string): [Direction | undefined, ReactNode] {
+  const [found, setFound] = useState<Direction>();
+  const mark = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const at = mark.current;
+    if (!at) return;
+    // Exports are drawn without a browser, where only the attribute says it.
+    const near = at.closest('[dir]')?.getAttribute('dir');
+    setFound(getComputedStyle(at).direction === 'rtl' || near === 'rtl' ? 'rtl' : 'ltr');
+  }, []);
+  const known = given === 'rtl' || given === 'ltr' ? given : found;
+  return [known, known ? null : <span ref={mark} hidden />];
 }

@@ -10,7 +10,7 @@ import {
 } from 'radix-ui';
 import { Toaster as SonnerToaster, toast } from 'sonner';
 import { Icon, type IconName } from './icon';
-import { cx, part } from './lib';
+import { cx, part, useDirection } from './lib';
 import { keepFocusOutside } from './select';
 
 /** A window over the page for one short task. Set defaultOpen to design it open. */
@@ -47,6 +47,8 @@ export function DialogContent({
   children,
   ...rest
 }: DialogContentProps) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RDialog.Portal>
       <RDialog.Overlay className="k-scrim" />
@@ -55,6 +57,7 @@ export function DialogContent({
         onOpenAutoFocus={keepFocusOutside}
         aria-describedby={undefined}
         {...rest}
+        dir={dir}
       >
         {children}
         {closeButton && <CloseCorner />}
@@ -90,6 +93,8 @@ export function AlertDialogTrigger(props: ComponentProps<typeof RAlert.Trigger>)
 }
 /** The window of an AlertDialog. */
 export function AlertDialogContent({ className, ...rest }: ComponentProps<typeof RAlert.Content>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RAlert.Portal>
       <RAlert.Overlay className="k-scrim" />
@@ -97,6 +102,7 @@ export function AlertDialogContent({ className, ...rest }: ComponentProps<typeof
         className={cx('k-dialog', 'k-dialog-sm', className)}
         onOpenAutoFocus={keepFocusOutside}
         {...rest}
+        dir={dir}
       />
     </RAlert.Portal>
   );
@@ -149,6 +155,8 @@ export interface SheetContentProps extends ComponentProps<typeof RDialog.Content
 }
 /** The panel of a Sheet. It needs a DialogTitle. */
 export function SheetContent({ side = 'right', className, children, ...rest }: SheetContentProps) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RDialog.Portal>
       <RDialog.Overlay className="k-scrim" />
@@ -157,6 +165,7 @@ export function SheetContent({ side = 'right', className, children, ...rest }: S
         onOpenAutoFocus={keepFocusOutside}
         aria-describedby={undefined}
         {...rest}
+        dir={dir}
       >
         {children}
         <CloseCorner />
@@ -180,6 +189,8 @@ export function PopoverContent({
   sideOffset = 6,
   ...rest
 }: ComponentProps<typeof RPopover.Content>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RPopover.Portal>
       <RPopover.Content
@@ -189,6 +200,7 @@ export function PopoverContent({
         className={cx('k-popover', className)}
         onOpenAutoFocus={keepFocusOutside}
         {...rest}
+        dir={dir}
       />
     </RPopover.Portal>
   );
@@ -208,6 +220,8 @@ export function HoverCardContent({
   sideOffset = 6,
   ...rest
 }: ComponentProps<typeof RHover.Content>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RHover.Portal>
       <RHover.Content
@@ -215,6 +229,7 @@ export function HoverCardContent({
         collisionPadding={8}
         className={cx('k-popover', className)}
         {...rest}
+        dir={dir}
       />
     </RHover.Portal>
   );
@@ -237,6 +252,8 @@ export function Tooltip({
   children,
   ...rest
 }: TooltipProps) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <RTooltip.Provider delayDuration={400}>
       <RTooltip.Root defaultOpen={defaultOpen}>
@@ -248,6 +265,7 @@ export function Tooltip({
             collisionPadding={8}
             className={cx('k-tooltip', className)}
             {...rest}
+            dir={dir}
           >
             {content}
           </RTooltip.Content>
@@ -259,8 +277,10 @@ export function Tooltip({
 
 /** A list of actions that opens from a button. */
 export function DropdownMenu({ modal = false, ...rest }: ComponentProps<typeof RMenu.Root>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   // Not modal: a modal menu hides the page from assistive tech while its controls stay focusable.
-  return <RMenu.Root modal={modal} {...rest} />;
+  return <RMenu.Root modal={modal} {...rest} dir={dir} />;
 }
 /** Opens the DropdownMenu. Use asChild around a Button or IconButton. */
 export function DropdownMenuTrigger(props: ComponentProps<typeof RMenu.Trigger>) {
@@ -344,7 +364,9 @@ export function DropdownMenuSeparator({
 
 /** Actions for the thing under the pointer, opened with the other mouse button. */
 export function ContextMenu({ modal = false, ...rest }: ComponentProps<typeof RContext.Root>) {
-  return <RContext.Root modal={modal} {...rest} />;
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
+  return <RContext.Root modal={modal} {...rest} dir={dir} />;
 }
 /** The area the ContextMenu belongs to. */
 export function ContextMenuTrigger(props: ComponentProps<typeof RContext.Trigger>) {
@@ -397,6 +419,8 @@ export function ContextMenuSeparator({
 
 /** Where toasts appear. Put one at the end of the screen, then call toast("Saved"). */
 export function Toaster({ className, ...rest }: ComponentProps<typeof SonnerToaster>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <SonnerToaster
       className={cx('k-toaster', className)}
@@ -418,6 +442,7 @@ export function Toaster({ className, ...rest }: ComponentProps<typeof SonnerToas
         },
       }}
       {...rest}
+      dir={dir}
     />
   );
 }

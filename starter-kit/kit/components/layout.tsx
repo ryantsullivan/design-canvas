@@ -1,6 +1,16 @@
 import type { ComponentProps, CSSProperties, ElementType } from 'react';
 import { ScrollArea as RScrollArea, Separator as RSeparator } from 'radix-ui';
-import { cx, flex, part, space, styles, type Align, type Justify, type Space } from './lib';
+import {
+  cx,
+  flex,
+  part,
+  space,
+  styles,
+  type Align,
+  type Justify,
+  type Space,
+  useDirection,
+} from './lib';
 
 type Surface = 'none' | 'canvas' | 'surface' | 'sunken' | 'accent';
 
@@ -223,8 +233,10 @@ export function ScrollArea({
   children,
   ...rest
 }: ComponentProps<typeof RScrollArea.Root>) {
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
-    <RScrollArea.Root className={cx('k-scroll', className)} {...rest}>
+    <RScrollArea.Root className={cx('k-scroll', className)} {...rest} dir={dir}>
       <RScrollArea.Viewport className="k-scroll-view" tabIndex={0}>
         {children}
       </RScrollArea.Viewport>

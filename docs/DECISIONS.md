@@ -1053,3 +1053,6 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-31: One paste makes at most 1,000 notes on a board. More comes as one note, and the page says why. Bold words stay bold. A board shows links only as addresses, so the address behind a pasted link goes on a line of its own, when there is only one.
 - 2026-12-31: The card of a suggestion on a board covers no words when there is room beside, above or below. With none, it keeps off the other suggestions first.
 - 2026-12-31: Accepting or rejecting what is out of view, with no suggestion to go on to, brings it into view, so that nothing changes unseen.
+- 2026-12-31: A part of the kit whose behavior has to know the direction reads it from the page around it when it appears, so an artboard needs no other setting than `dir`. A sheet keeps the side that its code names.
+- 2026-12-31: An element that only holds a dialog, a menu or a panel that is open has its frame round what is open, without handles or a size, and is called what that is.
+- 2026-12-31: Words the AI puts on a board without a width are as wide as their longest line, up to 30 times their size, so that a heading stays on one line. When they are the first of what is added, the rest stands below them.

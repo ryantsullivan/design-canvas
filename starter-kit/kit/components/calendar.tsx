@@ -3,7 +3,7 @@ import { DayPicker } from 'react-day-picker';
 import { Popover as RPopover } from 'radix-ui';
 import { useField, useFieldLabel } from './form';
 import { Icon } from './icon';
-import { cx, useValue } from './lib';
+import { cx, useDirection, useValue } from './lib';
 import { keepFocusOutside } from './select';
 
 const CLASSES = {
@@ -63,6 +63,8 @@ export function Calendar({
     ...(lastDay ? [{ after: lastDay }] : []),
     ...(weekends ? [] : [{ dayOfWeek: [0, 6] }]),
   ];
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   return (
     <DayPicker
       showOutsideDays
@@ -75,6 +77,7 @@ export function Calendar({
         ),
       }}
       {...rest}
+      dir={dir}
       disabled={off}
     />
   );
@@ -128,6 +131,9 @@ export function DatePicker(props: DatePickerProps) {
   const labelId = useFieldLabel();
   const shownId = useId();
   const label = rest['aria-label'];
+  const field = useField(rest);
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
   const named = label
     ? { 'aria-label': `${label}, ${shown}` }
     : labelId
@@ -146,7 +152,7 @@ export function DatePicker(props: DatePickerProps) {
             className,
           )}
           data-placeholder={picked ? undefined : ''}
-          {...useField(rest)}
+          {...field}
           {...rest}
           {...named}
         >
@@ -164,6 +170,7 @@ export function DatePicker(props: DatePickerProps) {
           aria-label={placeholder}
           className="k-popover k-popover-calendar"
           onOpenAutoFocus={focusDay}
+          dir={dir}
         >
           <Calendar
             mode="single"

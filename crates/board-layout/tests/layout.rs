@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use board_layout::{
     Direction, Group, LayoutError, Scale, cut_at, fit_text, flow, grid, place_new, place_quietly,
-    refit, stays_small, themes, timeline, tree,
+    refit, stays_small, themes, timeline, tree, widen_text,
 };
 use design_model::{Board, End, Item, ItemKind, Rect, Shape};
 
@@ -405,6 +405,39 @@ fn an_item_is_made_large_enough_for_its_words() {
     diamond.text = "fair.example/".repeat(6);
     fit_text(&mut diamond);
     assert!(diamond.width.unwrap() <= 320.0);
+}
+
+#[test]
+fn a_heading_without_a_width_stays_on_one_line() {
+    let made = |text: &str, size: f64| {
+        let mut item = Item::new("t", ItemKind::Text);
+        item.set_rect(Rect::new(0.0, 0.0, 320.0, 40.0));
+        item.font_size = Some(size);
+        item.text = text.into();
+        widen_text(&mut item);
+        fit_text(&mut item);
+        item.rect().unwrap()
+    };
+    let title = made("Spring concert, May 21", 48.0);
+    assert!(title.width > 480.0 && title.width < 720.0 && title.height < 70.0, "{title:?}");
+    assert_eq!(made("Plan", 16.0).width, 320.0);
+    let long = made("Everything we want to have done before the first guests come in", 48.0);
+    assert!(long.width < 700.0 && long.height > 120.0, "{long:?}");
+}
+
+#[test]
+fn a_heading_stands_above_what_comes_with_it() {
+    let mut board = Board::new("Plan");
+    for (id, width, height) in [("head", 560.0, 65.0), ("a", 200.0, 200.0), ("b", 200.0, 200.0)] {
+        let kind = if id == "head" { ItemKind::Text } else { ItemKind::Note };
+        let mut item = Item::new(id, kind);
+        item.set_rect(Rect::new(0.0, 0.0, width, height));
+        board.items.insert(id.into(), item);
+    }
+    grid(&mut board, &ids(["head", "a", "b"]), None).unwrap();
+    let (head, a, b) = (at(&board, "head"), at(&board, "a"), at(&board, "b"));
+    assert_eq!((a.x, a.y), (head.x, head.bottom() + 40.0));
+    assert_eq!((b.x, b.y), (a.right() + 40.0, a.y));
 }
 
 #[test]

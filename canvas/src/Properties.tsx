@@ -621,7 +621,8 @@ function ElementProperties({
         </p>
       )}
 
-      {!root && (
+      {/* Those of the button that opens a dialog would say nothing about the dialog that is seen. */}
+      {!root && !node?.opens && (
         <Section title="Place and size">
           <AlignRow editor={editor} />
           <div className="dz-numbers">

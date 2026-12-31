@@ -1,11 +1,13 @@
 import type { ComponentProps } from 'react';
 import { Accordion as RAccordion, Collapsible as RCollapsible } from 'radix-ui';
 import { Icon } from './icon';
-import { cx, outer } from './lib';
+import { cx, outer, useDirection } from './lib';
 
 /** Sections that open one at a time (type "single") or together (type "multiple"). */
 export function Accordion({ className, ...rest }: ComponentProps<typeof RAccordion.Root>) {
-  return <RAccordion.Root className={cx('k-accordion', className)} {...rest} />;
+  const [dir, mark] = useDirection(rest.dir);
+  if (!dir) return mark;
+  return <RAccordion.Root className={cx('k-accordion', className)} {...rest} dir={dir} />;
 }
 /** One section. */
 export function AccordionItem({ className, ...rest }: ComponentProps<typeof RAccordion.Item>) {

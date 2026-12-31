@@ -266,7 +266,7 @@ test('the person gives an artboard a length and exports the video', async ({
 
   await add(engine, 'entrance', 'Entrance');
   await canvas.label('Entrance').click();
-  const length = page.getByRole('textbox', { name: 'Seconds in a video' });
+  const length = page.getByRole('textbox', { name: 'Length, seconds in a video' });
   await length.fill('0,5');
   await length.press('Enter');
   await expect

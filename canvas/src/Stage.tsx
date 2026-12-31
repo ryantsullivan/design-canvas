@@ -49,6 +49,7 @@ import {
 } from './geometry';
 import { idOf, type LaidOut } from './protocol';
 import { NoteBar, Sketches, StickyNote, useDrawing } from './DrawingView';
+import { marksOf } from './findings';
 import { Findings } from './FindingsView';
 import { MarkedBar } from './MarkedBar';
 import { FloatingBar } from './FloatingBar';
@@ -197,6 +198,8 @@ const NAME = 200;
 
 /** The least height a name can be read at. */
 const LEAST = 12;
+/** Up to this much room for a name, it is worth more than the mark of the check beside it. */
+const BARE = 96;
 
 /** How far apart two artboards are at most that people see as one row. */
 const BESIDE = 200;
@@ -1368,6 +1371,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
   const cards = design.references.map((r) => boxes[cardOf(r.id)] ?? boxOf(r));
   const shownBox = (a: Artboard) => boxes[a.id] ?? editor.shownBox(a);
   /** How high the names are that can be read, and the lowest of those in a row: beside each other they are level. */
+  const widths = new Map<string, number>();
   const heights = new Map(
     design.artboards.map((a) => {
       const s = toScreen(view, shownBox(a));
@@ -1376,14 +1380,18 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         ...editor.addedBoxes(),
       ];
       const row = { x: s.x, y: s.y - LABEL, w: s.w, h: LABEL };
-      return [
-        a.id,
-        heightOf(
-          row,
-          others.map((b) => toScreen(view, b)),
-        ),
-      ] as const;
+      const near = others.map((b) => toScreen(view, b));
+      const all = [...near, ...cards.map((b) => toScreen(view, b))];
+      widths.set(a.id, labelWidth(row, all, state.window.w));
+      return [a.id, heightOf(row, near)] as const;
     }),
+  );
+  // Artboards of one size have a mark from the check or none has, whatever room the last in a row has. A mark on
+  // that one alone would say that something is wrong with it and with no other.
+  const bare = new Set(
+    design.artboards
+      .filter((a) => widths.get(a.id)! <= BARE && marksOf(editor.foundOn(a)?.list ?? []).length > 0)
+      .map((a) => Math.round(shownBox(a).w)),
   );
   const lows = new Map<string, number>();
   // One that is dragged is in no row until it lands.
@@ -1691,15 +1699,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         const on = selection.artboards.includes(a.id);
         const number = variantNumber(design, a);
         const row = { x: s.x, y: s.y - LABEL, w: s.w, h: LABEL };
-        const beside = [
-          ...design.artboards.filter((b) => b.id !== a.id).map(shownBox),
-          ...editor.addedBoxes(),
-        ];
-        const width = labelWidth(
-          row,
-          [...beside, ...cards].map((b) => toScreen(view, b)),
-          state.window.w,
-        );
+        const width = widths.get(a.id)!;
         // Close under another artboard the name is smaller. With no room for that either it makes way.
         const own = heights.get(a.id)!;
         const height = own < LEAST ? own : Math.min(own, lows.get(a.id) ?? own);
@@ -1715,6 +1715,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
             data-broken={errors.length > 0 || undefined}
             data-crowded={crowded || undefined}
             data-tight={tight || undefined}
+            data-bare={width <= BARE || bare.has(Math.round(shownBox(a).w)) || undefined}
             // Another screen can show in its place, whose name is in the bar.
             data-played={
               (playing?.place === 'here' && playing.start === a.id) || under || undefined

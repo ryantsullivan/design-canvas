@@ -189,3 +189,33 @@ test('the bar over a playing design does not cut its words where there is room',
       .evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).length);
   await expect.poll(cut).toBe(0);
 });
+
+test('the command menu adds a state, shows other data and says where the design stands', async ({
+  canvas,
+  page,
+}) => {
+  const find = async (words: string, name: string | RegExp) => {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type(words);
+    const option = page.getByRole('option', { name });
+    await expect(option).toBeVisible();
+    return option;
+  };
+  giveSamples(canvas);
+  await canvas.label('Inbox, phone').click();
+  const phone = canvas.frame('Inbox, phone');
+  await expect(phone.getByText('Leon', { exact: true })).toBeVisible();
+  await (await find('sample data', /^Show the sample data “Far too many”/)).click();
+  await expect(phone.getByText('Leon, Priya, Sam')).toBeVisible();
+  await (await find('position', /^Set the position/)).click();
+  await expect(canvas.properties.getByLabel(/^Left/)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await (await find('state loading', /^Add a state: loading/)).click();
+  await expect
+    .poll(() => canvas.artboard('inbox-phone-loading'))
+    .toMatchObject({ of: 'inbox-phone', state: 'loading' });
+  await (await find('always suggest', /always suggest/)).click();
+  await expect.poll(() => canvas.studio.doc.getMap('canvas').get('mode')).toBe('"suggest"');
+  await (await find('approved', /^Mark the design as approved/)).click();
+  await expect(page.locator('.dc-bar-state')).toHaveText('Approved');
+});

@@ -1527,9 +1527,9 @@ export class BoardEditor implements Ground {
     if (this.state.tool === 'arrow') this.set({ plain: true });
   };
 
-  /** Over everything it lies on. */
+  /** Over everything it lies on, also what is only suggested. */
   private above(box: Box): { z?: number } {
-    const under = this.state.order.filter(
+    const under = [...this.filled.values()].filter(
       (i) => i.type !== 'arrow' && i.type !== 'section' && meets(boxOf(i), box),
     );
     return under.length > 0 ? { z: Math.max(...under.map((i) => i.z ?? 0)) + 1 } : {};
@@ -1555,6 +1555,8 @@ export class BoardEditor implements Ground {
     // One that is put down in a section by a press is all in it. A sticker may be on its edge.
     if (!wasDrawn && tool !== 'sticker' && tool !== 'section')
       box = settledIn(this.filled.values(), at, box)?.[1] ?? box;
+    // What the AI only suggests is not covered by accident, and does not hide what is new.
+    if (!wasDrawn && tool !== 'sticker' && tool !== 'section') box = this.offSuggested(box);
     if (wasDrawn && tool === 'section') box = titled(box, this.state.items.values());
     const color = this.colors.get(tool);
     return {
@@ -1568,6 +1570,16 @@ export class BoardEditor implements Ground {
       ...(tool === 'shape' ? { shape } : {}),
       ...(tool === 'sticker' ? { sticker } : {}),
     };
+  }
+  /** A box a little further, where it would lie on something that is only suggested. */
+  private offSuggested(box: Box): Box {
+    const { items } = this.state;
+    const lies = [...this.filled.values()].some(
+      (i) => !items.has(i.id) && holdsWords(i) && i.type !== 'arrow' && meets(boxOf(i), box),
+    );
+    if (!lies) return box;
+    const by = this.clear(box, undefined, { x: box.x + box.w / 2, y: box.y + box.h / 2 });
+    return { ...box, x: box.x + by.x, y: box.y + by.y };
   }
   /** Put that down, with its words open for typing. */
   put(at: Point, drawn?: Box): void {

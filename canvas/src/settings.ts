@@ -8,10 +8,16 @@ import type { Lettering } from './protocol';
 /** The control in the properties with this name, in the section with this title or in any. */
 const control = (name: string, section?: string): HTMLElement | null => {
   const panel = document.querySelector('.dz-properties');
-  const all = panel?.querySelectorAll<HTMLElement>('button[aria-label], input[aria-label]') ?? [];
+  const all =
+    panel?.querySelectorAll<HTMLElement>(
+      'button[aria-label], input[aria-label], [role="group"][aria-label]',
+    ) ?? [];
   const titled = (el: HTMLElement) =>
     !section || el.closest('.dz-section')?.querySelector('h3')?.textContent === section;
-  return [...all].find((el) => (el.ariaLabel ?? '').split(': ')[0] === name && titled(el)) ?? null;
+  const found = [...all].find((el) => (el.ariaLabel ?? '').split(': ')[0] === name && titled(el));
+  if (found?.getAttribute('role') !== 'group') return found ?? null;
+  // Of a few buttons side by side, the one that is on.
+  return found.querySelector<HTMLElement>('[aria-pressed="true"]') ?? found.querySelector('button');
 };
 
 /** Go to a field in the properties, once the panel shows it, and open its menu when it has one. */
@@ -21,8 +27,9 @@ export function openField(find: () => HTMLElement | null, lacks: () => void, tri
     if (!el) return tries > 0 ? openField(find, lacks, tries - 1) : lacks();
     el.focus();
     if (el instanceof HTMLInputElement) el.select();
-    if (el.getAttribute('aria-haspopup') === 'dialog') el.click();
-    else if (el instanceof HTMLButtonElement)
+    const has = el.getAttribute('aria-haspopup');
+    if (has === 'dialog') el.click();
+    else if (has && el instanceof HTMLButtonElement)
       el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   });
 }
@@ -30,9 +37,9 @@ export function openField(find: () => HTMLElement | null, lacks: () => void, tri
 export const settingField = (name: string) => (): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.dz-properties [data-setting="${CSS.escape(name)}"]`);
 export const backgroundField = () => control('Color', 'Background');
-export const animationField = () => control('Seconds in a video', 'Animation');
+export const animationField = () => control('Length, seconds in a video', 'Animation');
 
-type On = 'words' | 'color' | 'fill' | 'element' | 'any';
+type On = 'words' | 'color' | 'fill' | 'element' | 'any' | 'opens';
 const SETTINGS: {
   name: string;
   section: string;
@@ -92,6 +99,50 @@ const SETTINGS: {
     title: 'Set the width and height',
     on: 'any',
     keywords: ['size', 'resize', 'wide', 'tall', 'dimensions', 'pixels'],
+  },
+  {
+    name: 'Left',
+    section: 'Place and size',
+    title: 'Set the position',
+    on: 'any',
+    keywords: ['place', 'move', 'left', 'top', 'coordinates'],
+  },
+  {
+    name: 'Text alignment',
+    section: 'Text',
+    own: 'Align',
+    title: 'Align the text',
+    on: 'words',
+    keywords: ['center', 'centre', 'left', 'right', 'font'],
+  },
+  {
+    name: 'Direction',
+    section: 'Layout',
+    title: 'Set the direction of the layout',
+    on: 'element',
+    keywords: ['row', 'column', 'across', 'down', 'stack', 'horizontal', 'vertical'],
+  },
+  {
+    name: 'Along',
+    section: 'Layout',
+    title: 'Place things along the layout',
+    on: 'element',
+    keywords: ['justify', 'distribute', 'space between', 'center'],
+  },
+  {
+    name: 'Across',
+    section: 'Layout',
+    title: 'Place things across the layout',
+    on: 'element',
+    keywords: ['align items', 'center', 'stretch', 'middle'],
+  },
+  {
+    name: 'Opens',
+    section: 'Links',
+    own: 'Also opens',
+    title: 'Choose what this opens',
+    on: 'opens',
+    keywords: ['open', 'opens', 'link', 'click', 'prototype', 'go to', 'connect', 'navigate'],
   },
   {
     name: 'Outline',
@@ -172,7 +223,12 @@ export function settingCommands(editor: Editor, state: State, show: () => void):
     any:
       !!editor.picked()?.elements.some((e) => e.parent) ||
       (state.selection.artboards.length === 1 && state.selection.keys.length === 0),
+    opens: false,
   };
+  has.opens =
+    state.design.artboards.length > 1 &&
+    state.selection.artboards.length === 1 &&
+    state.selection.keys.length < 2;
   const letters = letteringOf(editor, state);
   return [
     ...LETTERING.map(({ id, title, keys, keywords }): Command => ({

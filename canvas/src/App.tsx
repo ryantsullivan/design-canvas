@@ -16,6 +16,7 @@ import {
 import { Away } from './Away';
 import { CommandMenu } from './CommandMenu';
 import { Compare, ExplorationsStrip, useExplorations } from './ExplorationsView';
+import { choiceCommands, modeCommands } from './choices';
 import { FIND, settleAll, UNDO, useCommandKeys, type Command } from './commands';
 import { Comments, CommentsPanel, useTalk } from './Comments';
 import type { Mode } from './design';
@@ -394,6 +395,8 @@ function Canvas({ editor }: { editor: Editor }) {
       ...settingCommands(editor, state, () => {
         if (!shows('properties')) toggle('properties');
       }),
+      ...choiceCommands(editor, state),
+      ...modeCommands(design.mode, editable, MODES, editor.setMode),
       homeCommand(() => toAllFiles(allFiles, (note) => editor.set({ note }))),
       {
         id: 'title',

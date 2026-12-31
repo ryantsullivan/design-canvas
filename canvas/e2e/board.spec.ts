@@ -3935,3 +3935,78 @@ test('undo keeps the view where an arrow that comes back is in it', async ({ boa
   await expect(zoom).toHaveAttribute('aria-label', was!);
   expect(await board.middle('b')).toEqual([to, y]);
 });
+
+test('a new note goes beside what is suggested, however it is made', async ({ board, page }) => {
+  await board.call('add_items', { items: [{ id: 'a', text: 'Plants', x: 0, y: 0 }] });
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'Nobody has it yet.',
+    items: [{ id: 'c', text: 'Rain plan', x: 240, y: 0 }],
+  });
+  await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  const [x, y] = await board.middle('a');
+  await page.keyboard.press('Escape');
+  const c = { x: 240, y: 0, w: 200, h: 200 };
+  const own = (text: string) => board.items().find((i) => i.text === text);
+  for (const [words, start] of [
+    ['Biscuits', () => page.mouse.dblclick(x + 240, y + 190)],
+    [
+      'Tea',
+      async () => {
+        await page.keyboard.press('n');
+        await page.mouse.click(x + 400, y - 150);
+      },
+    ],
+  ] as const) {
+    await start();
+    await page.keyboard.type(words);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => own(words)).toBeTruthy();
+    expect(meets(boxed(own(words)!), c)).toBe(false);
+  }
+});
+
+test('the Insert menu has each shape and sticker in one press, with the keys too', async ({
+  board,
+  page,
+}) => {
+  await board.call('add_items', { items: [{ id: 'a', text: 'Plants', x: 0, y: 0 }] });
+  const stage = (await page.locator('#dz-stage').boundingBox())!;
+  const insert = page.getByRole('button', { name: 'Insert', exact: true });
+  const tile = (name: string) => page.getByRole('menuitemradio', { name, exact: true });
+  await insert.click();
+  const found = await new AxeBuilder({ page }).include('.dc-menu').analyze();
+  expect(found.violations).toEqual([]);
+  await tile('Diamond').click();
+  await expect(page.locator('#dz-stage')).toBeFocused();
+  await page.mouse.click(stage.x + 200, stage.y + 500);
+  await expect.poll(() => board.items().map((i) => i.shape)).toContain('diamond');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  // Down from the last row of the shapes to the stickers, and up again.
+  await insert.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Sticky note' })).toBeFocused();
+  await tile('Hexagon').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(tile('Thumbs up')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(tile('Cylinder')).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  // And by its name.
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('sticker star');
+  await expect(page.getByRole('option').first()).toContainText('Sticker: star');
+  await page.keyboard.press('Enter');
+  // The command runs once its menu has given the keys back.
+  await expect(page.getByRole('button', { name: 'Sticker', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.mouse.click(stage.x + 200, stage.y + 200);
+  await expect.poll(() => board.items().some((i) => i.type === 'sticker')).toBe(true);
+});

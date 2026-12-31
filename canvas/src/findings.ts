@@ -88,3 +88,7 @@ function plainly({ rule, message, missing }: Finding): string {
     );
   return said;
 }
+
+/** What a mark beside the name stands for. What a design still lacks is only in the list. */
+export const marksOf = (list: Finding[]): Finding[] =>
+  list.filter((f) => f.rule !== 'missing-state');

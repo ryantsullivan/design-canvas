@@ -1033,3 +1033,9 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
   the repository for good. The version is that of `plugin.json` with the number of the run as its last part.
 - 2026-12-30: The plugin is put together, tried and published by the scripts that all canvases share. They
   also look for the names that must stay out.
+- 2026-12-31: a new note keeps clear of what the AI only suggests, as if that lay there already. A shape or a section that
+  a person draws goes where it was drawn, over it.
+- 2026-12-31: artboards of one size all have the mark of the check beside their names, or none has. The one with the
+  least room decides, so that the last in a row does not look like the only one with a fault.
+- 2026-12-31: the Insert menu of a board has the shapes and the stickers as pictures, not behind another menu. What is
+  chosen in a menu or a panel is in the command menu too, once people type a word for it.

@@ -260,7 +260,7 @@ there.
 The titles of sections stay large enough to read when you zoom out, and are cut short where there is no room. The board stays where you are while the AI works,
 and says when something changed out of view. With nothing
 selected, press `Shift+F` to follow the AI. What it suggests shows with a dashed line and moves nothing of yours. What you add
-keeps off it, and a section takes it along.
+keeps off it, and a section takes it along. **Insert** in the top bar has every shape and sticker as a picture.
 
 Notes are quick to write in a row. Double-click the empty board for the first one, and press `Ctrl+Enter` for
 the next one beside it. In a section they fill its rows, the empty notes of a template first, and the
@@ -387,7 +387,7 @@ You do not need the commands. Asking in plain words works as well.
 
 ### Keys
 
-Press `Ctrl+K` for the command menu, which finds every command and every file of the project,
+Press `Ctrl+K` for the command menu, which finds every command, setting, shape and sticker, and every file of the project,
 and `Ctrl+/` for all the keys. Use Command instead of Ctrl on a Mac.
 
 | Key                | What it does                    |

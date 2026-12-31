@@ -866,3 +866,51 @@ test('a link whose start is gone says so, and a press removes it', async ({
   await page.keyboard.press('Control+z');
   await expect.poll(() => engine.manifest().flows).toHaveLength(2);
 });
+
+test('cards of one size all have a mark, or none has', async ({ engine, canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  await engine.call('add_artboard', {
+    artboards: Array.from({ length: 12 }, (_, i) => ({
+      name: `Ticket number ${i + 1}`,
+      kind: 'visual',
+      x: 2000 + i * 340,
+      y: 0,
+      width: 300,
+      height: 400,
+      source: `import { Text } from '@kit';
+export default () => <Text style={{ color: '#a1b2c3' }}>Hi</Text>;`,
+    })),
+  });
+  const attached = page.locator('.dz-findings[aria-label^="Ticket number"]');
+  await expect(attached).toHaveCount(12);
+  await page.locator('#dz-stage').focus();
+  await page.keyboard.press('Control+0');
+  const zoom = page.getByRole('button', { name: /^Zoom, / });
+  const seen = new Set<number>();
+  for (let last = await zoom.innerText(); parseInt(last) < 60; last = await zoom.innerText()) {
+    seen.add(await attached.evaluateAll((all) => all.filter((el) => el.checkVisibility()).length));
+    await page.keyboard.press('Control+=');
+    await expect(zoom).not.toHaveText(last);
+  }
+  expect([...seen].sort((a, b) => a - b)).toEqual([0, 12]);
+});
+
+test('what is beside a name takes a press on 24 by 24 pixels', async ({ engine, canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  await add(engine, 'Card', `<Text style={{ color: '#a1b2c3' }}>Hi</Text>`);
+  await page.locator('#dz-stage').focus();
+  await page.keyboard.press('Control+0');
+  const reach = (el: Element) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    const [cx, cy] = [x + width / 2, y + height / 2];
+    const hit = (dx: number, dy: number) =>
+      [-1, 1].every((s) => el.contains(document.elementFromPoint(cx + s * dx, cy + s * dy)));
+    return hit(11.5, 0) && hit(0, 11.5);
+  };
+  const mark = badge(page, 'Card');
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate(reach)).toBe(true);
+  const play = page.getByRole('button', { name: 'Play from Card', exact: true });
+  await play.hover();
+  expect(await play.evaluate(reach)).toBe(true);
+});

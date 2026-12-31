@@ -91,7 +91,7 @@ export function AnimationField({ editor, artboard: a }: { editor: Editor; artboa
     <Section title="Animation">
       <NumberField
         label="Length"
-        name="Seconds in a video"
+        name="Length, seconds in a video"
         unit="s"
         shows="Not set"
         value={a.animation?.seconds ?? null}

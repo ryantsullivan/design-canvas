@@ -283,6 +283,11 @@ impl DesignModule {
         Ok(self.store.posted.asked(path, &request_key(path, id, thread)))
     }
 
+    /// Whether Claude listens for what is asked in the design or the board at `path`.
+    pub(crate) fn is_heard(&self, path: &str) -> bool {
+        self.store.posted.is_heard(path)
+    }
+
     pub(crate) async fn feedback(
         &self,
         engine: &Arc<Engine>,

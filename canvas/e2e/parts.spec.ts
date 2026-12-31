@@ -100,7 +100,8 @@ test('a double click on words that a part is given leads to their field', async 
   await make(engine, canvas, page);
   await page.mouse.dblclick(...(await at(page, 'The slow kettle')));
   await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Host card');
-  await expect(page.locator(':focus')).toHaveValue('The slow kettle');
+  // The canvas has the keyboard for a moment first, which is no field.
+  await expect(page.locator('input:focus, textarea:focus')).toHaveValue('The slow kettle');
   await page.keyboard.press('Control+a');
   await page.keyboard.type('The quick kettle');
   await page.keyboard.press('Enter');

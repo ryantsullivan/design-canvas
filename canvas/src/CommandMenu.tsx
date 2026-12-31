@@ -1,4 +1,9 @@
-import { CommandMenu as Shared, projectFiles, type Command as Shown } from '@canvas/design';
+import {
+  CommandMenu as Shared,
+  projectFiles,
+  useThemeCommands,
+  type Command as Shown,
+} from '@canvas/design';
 import { shownKeys, type Command } from './commands';
 
 const shown = (c: Command, group: string = c.group): Shown => ({
@@ -22,12 +27,14 @@ export function CommandMenu({
   onOpenChange: (open: boolean) => void;
 }) {
   const first = suits.flatMap((id) => commands.find((c) => c.id === id && c.enabled) ?? []);
+  const themes = useThemeCommands();
   const others = commands.filter((c) => !first.includes(c));
   return (
     <Shared
       commands={[
         ...first.map((c) => shown(c, 'Selection')),
         ...others.filter((c) => !c.searched).map((c) => shown(c)),
+        ...themes,
       ]}
       more={others.filter((c) => c.searched).map((c) => shown(c))}
       open={open}

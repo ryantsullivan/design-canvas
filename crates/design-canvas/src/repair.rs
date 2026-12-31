@@ -220,7 +220,7 @@ impl DesignModule {
             Some(broken) => err(broken.why),
             // Repaired a moment ago. The page opens it when it looks again.
             None if engine.docs.open(&key).await.is_ok() => Ok(()),
-            None => err("AI could not be asked to repair this. Ask for it in Claude Code."),
+            None => err("The AI could not be asked to repair this. Ask for it in Claude Code."),
         }
     }
 

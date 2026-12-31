@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { Download, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { test } from './engine';
+import { openExport, share } from './bar';
 
 const axe = async (page: Page) =>
   expect((await new AxeBuilder({ page }).exclude('iframe').analyze()).violations).toEqual([]);
@@ -11,7 +12,7 @@ const axe = async (page: Page) =>
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Export the design' });
 
 async function openDialog(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await openExport(page);
   await expect(dialog(page)).toBeVisible();
 }
 
@@ -115,11 +116,23 @@ test('a prototype begins where the person says, and what it leaves out is named'
   await engine.call('add_artboard', {
     artboards: ['One', 'Two', 'Three'].map((name) => ({ name, id: name.toLowerCase(), source })),
   });
+  // A state has the links of its screen and nothing leads to it, and it is not where this begins.
+  const busy = {
+    name: 'One, busy',
+    id: 'one-busy',
+    of: 'one',
+    kind: 'state',
+    x: -2000,
+    y: 0,
+    source,
+  };
+  await engine.call('add_artboard', { artboards: [busy] });
   await engine.call('link', {
     links: [
       { from: 'one', to: 'two' },
       { from: 'two', to: 'one' },
       { from: 'three', to: 'inbox' },
+      { from: 'one-busy', to: 'two' },
     ],
   });
   await expect(canvas.label('Three')).toBeVisible();
@@ -128,13 +141,13 @@ test('a prototype begins where the person says, and what it leaves out is named'
   const begins = canvas.field('Begins on', dialog(page));
   await expect(begins).toHaveText('One');
   await expect(
-    dialog(page).getByText(/^No links from there lead to .*Three.* left out/),
+    dialog(page).getByText(/^No links from there lead to .* and 2 more, so they are left out/),
   ).toBeVisible();
   await axe(page);
   await canvas.choose('Begins on', 'Three', dialog(page));
   await expect(begins).toHaveText('Three');
   await expect(
-    dialog(page).getByText(/^No links from there lead to .*One.* left out/),
+    dialog(page).getByText(/^No links from there lead to .*“One” and 2 more, so they are left out/),
   ).toBeVisible();
   const file = await run(page);
   const html = readFileSync(await file.path(), 'utf8');
@@ -172,8 +185,7 @@ test('comments from a copy come back onto the canvas', async ({ page, canvas }) 
   };
   const bring = async (content: string) => {
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'More ways to share' }).click();
-    await page.getByRole('menuitem', { name: 'Bring comments back' }).click();
+    await share(page, /^Bring comments back/);
     const file = { name: 'said.json', mimeType: 'application/json', buffer: Buffer.from(content) };
     await (await chooser).setFiles(file);
   };
@@ -225,8 +237,7 @@ test('comments that cannot be attached yet say why, and are attached later', asy
   });
   const bring = async () => {
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'More ways to share' }).click();
-    await page.getByRole('menuitem', { name: 'Bring comments back' }).click();
+    await share(page, 'Bring comments back');
     const file = { name: 'said.json', mimeType: 'application/json', buffer: Buffer.from(saved) };
     await (await chooser).setFiles(file);
   };
@@ -252,9 +263,8 @@ test('comments that cannot be attached yet say why, and are attached later', asy
 
 test('the design is handed off by asking Claude', async ({ page, canvas, engine }) => {
   await expect(canvas.stage).toBeVisible();
-  await page.getByRole('button', { name: 'More ways to share' }).click();
-  await page.getByRole('menuitem', { name: 'Hand off to Claude Code' }).click();
-  await expect(page.locator('.dz-thread')).toContainText('Waiting for AI.');
+  await share(page, /^Hand off to Claude Code/);
+  await expect(page.locator('.dz-thread')).toContainText('Waiting for the AI.');
   const asked = () => engine.threads().flatMap((t) => t.comments.map((c) => c.body));
   await expect.poll(asked).toEqual(['Hand the whole design off, with /design-canvas:handoff.']);
 });

@@ -173,7 +173,7 @@ export function HistoryPanel({ editor, state, onClose }: Props & { onClose: () =
             <p className="dz-review-note">
               {picked && list.versions.length > 0
                 ? `No version here touched ${picked.name}.`
-                : 'There are no versions yet. Each time changes to the design are saved to the project’s history (a git commit), they show here as a version. Ask AI to do it.'}
+                : 'There are no versions yet. Each time changes to the design are saved to the project’s history (a git commit), they show here as a version. Ask the AI to do it.'}
             </p>
           )}
           <ol className="dz-versions" aria-label="Versions, newest first">
@@ -253,7 +253,7 @@ export function HistoryPanel({ editor, state, onClose }: Props & { onClose: () =
                         );
                       }}
                     >
-                      Copy its ID for AI
+                      Copy its ID for the AI
                     </MenuItem>
                   </Menu>
                 </li>

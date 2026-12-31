@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Text } from 'yjs';
-import { expect, test } from './canvas';
+import { expect, resized, test } from './canvas';
 import { TALL, drop } from './files';
+import { claudeMenu } from './bar';
 
 const shout = (source: string) => source.replace('Requests, sorted', 'Decide faster');
 const button = (name: string) => ({ name, exact: true });
@@ -249,8 +250,8 @@ test('shows an artboard where the suggestion would put it', async ({ canvas, pag
 });
 
 test('Claude’s edits can be set to wait or not', async ({ canvas, page }) => {
-  await page.getByRole('button', { name: 'AI edits' }).click();
-  await page.getByRole('menuitemradio', { name: 'Suggest every change' }).click();
+  await claudeMenu(page).click();
+  await page.getByRole('menuitemradio', { name: /^Always suggest/ }).click();
   await expect
     .poll(() => canvas.studio.doc.getMap('canvas').get('mode'))
     .toBe(JSON.stringify('suggest'));
@@ -599,7 +600,7 @@ test('zoomed in to 400% the only suggestion opens with its reason', async ({ can
   canvas.suggest('inbox', 'Clearer.', (code) => code.replace(before, 'All three'));
   const card = page.locator('.dz-suggestion');
   await expect(card).toBeVisible();
-  await page.setViewportSize({ width: 360, height: 225 });
+  await resized(page, 360, 225);
   const dock = page.locator('.dz-dock');
   await expect(dock).toBeHidden();
   const stage = (await page.locator('.dz-suggestions').boundingBox())!;
@@ -608,10 +609,10 @@ test('zoomed in to 400% the only suggestion opens with its reason', async ({ can
   expect(reason.y + reason.height).toBeLessThanOrEqual(stage.y + stage.height);
 
   // At something on an artboard, the tools are back.
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await resized(page, 1280, 720);
   await canvas.click('Launch poster', 60, 60);
   await expect(canvas.picked.first()).toBeVisible();
-  await page.setViewportSize({ width: 360, height: 225 });
+  await resized(page, 360, 225);
   await expect(dock).toBeVisible();
   await expect(card).toHaveCount(0);
   await expect(page.locator('.dc-review-bar')).toBeVisible();

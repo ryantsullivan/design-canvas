@@ -1,7 +1,7 @@
 // An artboard that cannot be drawn: said in plain words on the artboard and beside its name, with a way
 // to have it repaired.
 import { useState, useSyncExternalStore, type SyntheticEvent } from 'react';
-import { Button } from '@canvas/design';
+import { AI_COMMANDS, Button } from '@canvas/design';
 import { Popover } from 'radix-ui';
 import type { Artboard } from './design';
 import { Disclosure } from './Disclosure';
@@ -74,7 +74,7 @@ function Explained({
           <AskToRepair editor={editor} id={artboard.id} />
           <Button size="sm" onClick={() => void editor.undoClaudes()}>
             <Undo2 size={14} aria-hidden="true" />
-            Undo the last AI change
+            {AI_COMMANDS.undo}
           </Button>
         </div>
       )}

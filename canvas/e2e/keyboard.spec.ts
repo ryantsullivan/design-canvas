@@ -314,7 +314,7 @@ test('the word that turned a view on finds the way to turn it off', async ({ can
   };
   for (const [words, off] of [
     ['wireframe', 'Switch to full fidelity'],
-    ['dark', 'Show artboards in light'],
+    ['artboards dark', 'Show artboards in light'],
   ] as const) {
     await first(words);
     await page.keyboard.press('Enter');

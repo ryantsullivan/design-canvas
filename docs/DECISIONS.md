@@ -1006,3 +1006,13 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-30: a copy of a copy is called "Inbox copy 2", so that no two artboards have one name in the menus.
 - 2026-12-30: the command menu puts what has the typed words in its name first, artboards and sections too, then files, then what is found by other words.
 - 2026-12-30: the check marks labels with spaced letters and animations without an end. Both are only the starter kit's rules, so a kit of one's own can leave them out.
+- 2026-12-30: the top bar is the shared one of all canvases (`CanvasBar`). The state of a design is chosen in the menu beside Review, where every canvas has it, and the list of decisions opens from there. A board has the same bar, without states, and with its kinds of items under Insert.
+- 2026-12-30: suggestions have the keys that every canvas has. The older ones (`]`, `[`, `Ctrl+Enter`, `Ctrl+Backspace`) go on working where they did.
+- 2026-12-30: a prototype and a presentation never begin on a state or a variant while there is a screen, and a state that leads to a screen does not make that screen a later one. A copy has the links of its screen and nothing leads to it, so it looked like the start.
+- 2026-12-30: what is dropped into a box that lies freely, holds nothing and lays nothing out, such as a drawn rectangle, stays where it is let go. Into a card with something in it, it goes in line with that.
+- 2026-12-30: a line on a board ends at the hyphens, dashes, question marks and three dots inside a word where the browser ends it, so that words look the same while they are written and after.
+- 2026-12-30: with nothing selected, "Ask AI" asks about the middle of what is in view. The AI menu says that the AI is not listening only after it was asked twice, since it stops for a moment each time it has read something.
+- 2026-12-30: people read "the AI" in a sentence and "AI" on a button, a menu and a tag, as in all the canvases.
+- 2026-12-30: the AI's mark of a suggested arrow stands over the start of the arrow's words, and a comment on an arrow
+  has its pin at the end of them and its glow around them. An arrow without words has both halfway along it. At a
+  corner of all that an arrow spans, as with other items, they lay on its words or in the shape beside it.

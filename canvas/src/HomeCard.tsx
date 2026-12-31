@@ -1,27 +1,16 @@
 // One design or board on the page of all of them: its picture, its title, and what can be done with it.
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button, IconButton } from '@canvas/design';
 import { byKeys } from './ContextMenu';
 import { Field } from './FileTitle';
 import { addressOf, coverOf, lastOf, sizeOf, titleOf, type hitOf, type Listed } from './home';
 import { Frame, MoreHorizontal, Sparkles, StickyNote, TriangleAlert } from './icons';
 import { ago } from './threads';
+import { useDark } from './TopBar';
 import { turns } from './turns';
 
 /** How long until a picture that did not come is asked for again, which doubles each time. */
 const RETRY = 15_000;
-const DARK = '(prefers-color-scheme: dark)';
-
-const useDark = () =>
-  useSyncExternalStore(
-    (heard) => {
-      const scheme = matchMedia(DARK);
-      scheme.addEventListener('change', heard);
-      return () => scheme.removeEventListener('change', heard);
-    },
-    () => matchMedia(DARK).matches,
-  );
-
 /** A browser asks for six things at once. Pictures leave room for the list and for a new design. */
 const take = turns(3);
 
@@ -180,7 +169,7 @@ export function Card({
       {problem ? (
         <span>
           This {kind} cannot be opened. {problem}
-          {file.asked && ' Waiting for AI.'}
+          {file.asked && ' Waiting for the AI.'}
         </span>
       ) : (
         <>

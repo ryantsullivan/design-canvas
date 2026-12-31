@@ -295,7 +295,7 @@ impl Repo {
             if why.contains("dubious ownership") {
                 "This project belongs to another user, so git does not read it. Its answer says how to allow that: run `git status` in the project.".to_string()
             } else if why.contains("not a git repository") {
-                "This project does not keep a history yet, so there are no versions. Ask AI to put it in git.".to_string()
+                "This project does not keep a history yet, so there are no versions. Ask the AI to put it in git.".to_string()
             } else {
                 why
             }

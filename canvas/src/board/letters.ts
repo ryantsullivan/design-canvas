@@ -65,6 +65,21 @@ function widthOf(letter: string): number {
 export const boldWidth = (line: string): number =>
   [...line].reduce((sum, letter) => sum + widthOf(letter), 0) * (BOLD / 1000);
 
+const ALPHABETIC = /[\p{Alphabetic}\p{N}]/u;
+const DIGIT = /\p{N}/u;
+/**
+ * Whether a line may end after `last`, with `before` ahead of it and `next` following: at a hyphen, a dash, a
+ * question mark and three dots inside what has no space, as the field does in which words are written.
+ */
+export function endsAfter(before: string, last: string, next: string): boolean {
+  if (next === '—') return ALPHABETIC.test(last);
+  if (!ALPHABETIC.test(next)) return false;
+  // A minus belongs to its number.
+  if (last === '-' || last === '‐') return !DIGIT.test(next) || ALPHABETIC.test(before);
+  if (last === '–') return before.trim() !== '';
+  return last === '—' || last === '?' || last === '…';
+}
+
 /** How many lines words take in a width, in thousandths of their size. A word that is longer than a line breaks
  * where that is allowed, and otherwise there is no answer. */
 function linesIn(text: string, width: number, breaks: boolean): number | null {
@@ -73,11 +88,13 @@ function linesIn(text: string, width: number, breaks: boolean): number | null {
     lines += 1;
     let [used, gap, word] = [0, 0, 0];
     let letters: number[] = [];
-    for (const letter of `${line} `) {
-      if (letter !== ' ' && letter !== '\t' && letter !== '\r') {
+    const all = [...line, ' '];
+    for (const [i, letter] of all.entries()) {
+      const isSpace = letter === ' ' || letter === '\t' || letter === '\r';
+      if (!isSpace) {
         letters.push(widthOf(letter));
         word += widthOf(letter);
-        continue;
+        if (!endsAfter(all[i - 1] ?? '', letter, all[i + 1]!)) continue;
       }
       if (word > width) {
         if (!breaks) return null;
@@ -98,7 +115,7 @@ function linesIn(text: string, width: number, breaks: boolean): number | null {
         used = used > 0 && more > width ? word : more;
         [gap, word] = [0, 0];
       }
-      gap += WIDTHS.ascii[0]!;
+      if (isSpace) gap += WIDTHS.ascii[0]!;
     }
   }
   return lines;

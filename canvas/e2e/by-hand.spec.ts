@@ -281,16 +281,12 @@ test('what is added after a delete goes on that artboard, until something else i
   expect(canvas.artboard('artboard')).toMatchObject({ width: 375, height: 640 });
 });
 
-test('the bars are gray while words are typed, but for the mark of the AI', async ({
-  canvas,
-  page,
-}) => {
+test('the bars are gray while words are typed', async ({ canvas, page }) => {
   const [x, y] = await canvas.at('Launch poster', 100, 70);
   await page.mouse.dblclick(x, y);
   await expect(canvas.frame('Launch poster').locator('[contenteditable]')).toBeFocused();
   const filter = (at: string) => page.locator(at).evaluate((el) => getComputedStyle(el).filter);
-  await expect.poll(() => filter('.dz-title')).toBe('grayscale(1)');
-  expect(await filter('.dc-topbar-actions')).toBe('none');
+  await expect.poll(() => filter('.dc-topbar > :first-child')).toBe('grayscale(1)');
 });
 
 test('a press while typing goes to what is under it, and drags it', async ({ canvas, page }) => {

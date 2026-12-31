@@ -119,7 +119,7 @@ export function Dropping({
               ? aim.others
                 ? `Drop to add the pictures to ${aim.artboard.name} and keep the rest as references.`
                 : `Drop to add to ${aim.artboard.name}. Hold Alt to keep it as a reference.`
-              : 'Drop to keep as a reference for AI to draw from.'}
+              : 'Drop to keep as a reference for the AI to draw from.'}
         </Landing>
       )}
     </div>

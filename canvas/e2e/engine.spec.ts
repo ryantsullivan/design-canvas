@@ -426,10 +426,10 @@ test('a comment sent to Claude reaches it, its change lands and its answer is in
   await page.keyboard.press('c');
   await canvas.click('Launch poster', 150, 70);
   await page.keyboard.type('Say what the person gains');
-  await page.getByRole('checkbox', { name: 'Send to AI' }).check();
+  await page.getByRole('checkbox', { name: 'Send to the AI' }).check();
   await page.keyboard.press('Control+Enter');
   const card = page.getByRole('dialog', { name: 'Comments on Heading 1, Launch poster' });
-  await expect(card).toContainText('Waiting for AI.');
+  await expect(card).toContainText('Waiting for the AI.');
 
   const { structuredContent } = JSON.parse(await waiting) as {
     structuredContent: { requests: Record<string, unknown>[] };
@@ -473,7 +473,7 @@ test('Claude is marked on the one copy that a comment is on, with its name off t
   });
   await canvas.click('Inbox, phone', x, y);
   await page.keyboard.type('Who is this?');
-  await page.getByRole('checkbox', { name: 'Send to AI' }).check();
+  await page.getByRole('checkbox', { name: 'Send to the AI' }).check();
   await page.keyboard.press('Control+Enter');
   const { structuredContent } = JSON.parse(await waiting) as {
     structuredContent: { requests: { thread: string }[] };
@@ -958,8 +958,10 @@ test('the versions in git stand in the panel, and an artboard comes back from on
   engine.commit('Start the approvals');
   const edit = { artboard: 'poster', find: 'Requests, sorted', replace: 'Loud and clear' };
   await engine.call('propose_edit', { ...edit, mode: 'direct' });
-  await expect(panel).toContainText('Not in a version yet: Launch poster changed');
-  // The new one shows by itself.
+  // Both show by themselves, the next time the panel looks.
+  await expect(panel).toContainText('Not in a version yet: Launch poster changed', {
+    timeout: 15_000,
+  });
   engine.commit('Say it louder');
   await expect(panel.getByRole('listitem')).toHaveCount(2, { timeout: 15_000 });
   await expect(panel.getByRole('listitem').first()).toContainText('Launch poster changed');
@@ -1316,7 +1318,7 @@ test('a decision that is recorded, edited and deleted is so in the file', async 
 }) => {
   await canvas.stage.focus();
   await page.keyboard.press('Alt+Shift+R');
-  const panel = page.getByRole('complementary', { name: 'Review' });
+  const panel = page.getByRole('complementary', { name: 'Decisions' });
   // There is none until something is decided.
   const at = 'designs/approvals/review.json';
   const file = () => (existsSync(engine.at(at)) ? engine.file(at) : '');

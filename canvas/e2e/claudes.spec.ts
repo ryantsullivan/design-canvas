@@ -205,7 +205,7 @@ test('undo leaves words that Claude changed since, and says so', async ({
   await rewrite(engine, 'Summer picnic', 'Staff picnic in June');
   await expect(canvas.frame('Launch poster').locator('h1')).toHaveText('Staff picnic in June');
   await page.keyboard.press('Control+z');
-  await expect(notice(page)).toContainText('Not undone: AI or somebody else changed');
+  await expect(notice(page)).toContainText('Not undone: the AI or somebody else changed');
   expect(code(engine)).toContain('> Staff picnic in June </h1>');
 
   // With Claude's words gone, the person's step can be taken after all.
@@ -273,7 +273,7 @@ test('on a board undo leaves words that Claude changed since, and says so', asyn
   // The board is one picture, so nothing tells when the page has it too.
   await page.waitForTimeout(300);
   await page.keyboard.press('Control+z');
-  await expect(notice(page)).toContainText('Not undone: AI or somebody else changed');
+  await expect(notice(page)).toContainText('Not undone: the AI or somebody else changed');
   expect(file()).toContain('Of Claude');
   await page.keyboard.press('Alt+z');
   await expect.poll(file).toContain('Mine');
@@ -350,7 +350,7 @@ test('a suggestion stays good after an edit beside it', async ({ engine, canvas,
   await expect(card).toContainText('One change is left out');
   await expect(card).not.toContainText('cannot be accepted');
   await card.getByRole('button', { name: 'Ask AI again' }).click();
-  await expect(card.getByRole('button', { name: 'Waiting for AI' })).toBeDisabled();
+  await expect(card.getByRole('button', { name: 'Waiting for the AI' })).toBeDisabled();
   // It asks for the one that does not fit.
   const comments = `${engine.root}/${DESIGN}/comments`;
   await expect.poll(() => (existsSync(comments) ? readdirSync(comments).length : 0)).toBe(1);

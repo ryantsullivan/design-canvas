@@ -227,7 +227,7 @@ impl DesignModule {
             if folder.is_symlink() || folder.join(MANIFEST).is_file() {
                 let is = if folder.is_symlink() { "a link" } else { "a design itself" };
                 return err(format!(
-                    "Nothing was made: new ones go in the folder {within}, which is {is} here. Ask AI to make it in another folder."
+                    "Nothing was made: new ones go in the folder {within}, which is {is} here. Ask the AI to make it in another folder."
                 ));
             }
             let bytes = if board {

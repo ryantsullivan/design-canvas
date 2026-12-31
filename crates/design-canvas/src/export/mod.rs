@@ -309,13 +309,17 @@ fn links(manifest: &Manifest) -> impl Iterator<Item = &Flow> {
 }
 
 /// The artboard that a design is played from: the first, in canvas order, that others are linked
-/// from and that is linked to by none, except those that it leads to itself.
+/// from and that is linked to by none, except those that it leads to itself. What a state or a variant
+/// of another leads to is no later for it, and one of those is where to begin only when no screen
+/// leads on.
 fn first(manifest: &Manifest) -> Option<&Artboard> {
     let (on, back) = ways(manifest);
-    manifest.artboards.iter().find(|a| {
+    let is_screen = |id: &str| manifest.artboard(id).is_some_and(|a| a.of.is_none());
+    let screen = manifest.artboards.iter().filter(|a| a.of.is_none()).find(|a| {
         let to = along(&on, &a.id);
-        to.len() > 1 && along(&back, &a.id).is_subset(&to)
-    })
+        to.len() > 1 && along(&back, &a.id).iter().all(|id| to.contains(id) || !is_screen(id))
+    });
+    screen.or_else(|| manifest.artboards.iter().find(|a| on.contains_key(a.id.as_str())))
 }
 
 /// Every artboard that can be got to from `start`, in canvas order, itself included.
@@ -654,7 +658,8 @@ fn make(
             boards =
                 manifest.artboards.iter().filter(|a| boards.iter().any(|b| b.id == a.id)).collect();
             let start = first(manifest).filter(|a| boards.iter().any(|b| b.id == a.id));
-            let start = start.unwrap_or(boards[0]);
+            let screen = || boards.iter().copied().find(|b| b.of.is_none());
+            let start = start.or_else(screen).unwrap_or(boards[0]);
             let file = format!("{name}-review");
             let shows = Shows::Review { name, comments };
             let page = copy::page(making, shows, &boards, &start.id)?;
@@ -909,5 +914,13 @@ mod tests {
         let back = linked(&["list", "add", "mine", "gone-up"], &back);
         assert_eq!(first(&back).unwrap().id, "list");
         assert!(first(&linked(&["a"], &[("a", "a")])).is_none());
+        // A state is a copy with the links of its screen, and nothing leads to it.
+        let mut states = linked(&["busy", "list", "item"], &[("list", "item"), ("item", "list")]);
+        states.flows.extend(linked(&["busy", "item"], &[("busy", "item")]).flows);
+        states.artboards[0].of = Some("list".into());
+        assert_eq!(first(&states).unwrap().id, "list");
+        // It is where to begin when it alone leads on.
+        states.flows.retain(|f| f.from.artboard == "busy");
+        assert_eq!(first(&states).unwrap().id, "busy");
     }
 }

@@ -119,7 +119,7 @@ export class Review {
     const [error] = preview?.drawn?.errors ?? [];
     if (preview?.stale) return preview.stale;
     if (error || preview?.failed)
-      return 'It cannot be drawn, because something in its code is wrong. Your design is as it was. Reject it, or ask AI to try again.';
+      return 'It cannot be drawn, because something in its code is wrong. Your design is as it was. Reject it, or ask the AI to try again.';
     return null;
   }
 
@@ -170,7 +170,7 @@ export class Review {
       });
     for (const s of fresh) if (this.busyIn(s.artboard)) this.lent.add(s.id);
     const news = this.opened && fresh.filter((s) => s.author.kind === 'claude').at(-1);
-    if (news) this.editor.set({ spoken: `AI suggests: ${this.nameOf(news)}. ${news.reason}` });
+    if (news) this.editor.set({ spoken: `The AI suggests: ${this.nameOf(news)}. ${news.reason}` });
     this.opened = true;
     for (const s of design.suggestions) void this.work(s.id);
     for (const id of this.frames.keys()) this.send(id);
@@ -630,7 +630,7 @@ export class Review {
       } else this.editor.person(put);
       return null;
     }
-    return 'AI changed this suggestion just now. Look at it again.';
+    return 'The AI changed this suggestion just now. Look at it again.';
   }
 
   /** Wait until it is worked out what a suggestion comes to now. Says whether that came. */

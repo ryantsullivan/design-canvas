@@ -27,6 +27,7 @@ import {
   fontOf,
   footOf,
   isBroken,
+  labelBox,
   labelOf,
   linkedIn,
   linesOf,
@@ -377,12 +378,13 @@ function within(pen: Pen, scene: Scene, part: Box): boolean {
   };
 
   const label = (item: Item, at: Point) => {
-    const { lines, width } = labelOf(item);
-    const top = at.y - (lines.length * LINE) / 2;
+    const { lines } = labelOf(item);
+    const ground = labelBox(item, at);
+    const top = ground.y;
     const wash = washes.findLast(([b]) => contains(b, at))?.[1];
     pen.fillStyle = wash ?? look.paper;
     pen.beginPath();
-    pen.roundRect(at.x - width / 2 - 6, top, width + 12, lines.length * LINE, 6);
+    pen.roundRect(ground.x, top, ground.w, ground.h, 6);
     pen.fill();
     pen.fillStyle = wash ? LIGHT.white.ink : look.ink;
     pen.font = `14px ${FONT}`;

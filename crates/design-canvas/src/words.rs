@@ -119,6 +119,18 @@ fn is_said(literal: &Literal, text: &str, styles: &HashSet<&str>) -> bool {
     !is_prop || named || text.trim().contains(char::is_whitespace)
 }
 
+fn is_tweak(literal: &Literal) -> bool {
+    literal.element.is_none() && literal.path.first().is_some_and(|first| first == "tweaks")
+}
+/// Which tweak it is of.
+fn name(literal: &Literal) -> &str {
+    literal.path.get(1).map_or("", String::as_str)
+}
+/// What the controls of an artboard are made of, in the order of the code.
+pub(crate) fn tweaks(reading: &Reading) -> impl Iterator<Item = &Literal> {
+    reading.literals.iter().filter(|literal| is_tweak(literal))
+}
+
 pub(crate) fn said(reading: &Reading) -> Vec<String> {
     let styles = reading.styles.iter().map(String::as_str).collect();
     let shown = reading.elements.iter().flat_map(|e| e.texts.iter().cloned());
@@ -129,7 +141,17 @@ pub(crate) fn said(reading: &Reading) -> Vec<String> {
     // An option without words of its own shows its value.
     let choices =
         ids(&|e| CHOOSES.contains(&e.name.as_str()) || (e.name == "option" && !e.texts.is_empty()));
+    // The controls of an artboard are not on it, but for the words that one puts there.
+    let lists: HashSet<&str> = tweaks(reading)
+        .filter(|l| l.path.get(2).is_some_and(|p| p == "options"))
+        .map(name)
+        .collect();
     let kept = reading.literals.iter().filter_map(|literal| {
+        if is_tweak(literal)
+            && (lists.contains(name(literal)) || literal.path.get(2).is_some_and(|p| p != "value"))
+        {
+            return None;
+        }
         let on =
             |all: &HashSet<&str>| literal.element.as_deref().is_some_and(|id| all.contains(id));
         // The name of an icon says which drawing it is.

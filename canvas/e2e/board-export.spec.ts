@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 import { startEngine, type Engine } from './engine';
+import { openExport } from './bar';
 
 const PATH = 'boards/plan';
 const ITEMS = [
@@ -40,7 +41,7 @@ test('a board and a section of it download as a picture and as a drawing', async
   page,
   engine,
 }) => {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await openExport(page);
   await axe(page);
   const whole = page.waitForEvent('download');
   await make(page);

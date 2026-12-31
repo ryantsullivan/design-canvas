@@ -12,10 +12,10 @@ import {
 import { Popover } from 'radix-ui';
 import { ClearButton } from './ClearButton';
 import { useKeysBack } from './handBack';
-import { IconButton } from '@canvas/design';
+import { BarInsert } from '@canvas/design';
 import type { Editor, State } from './editor';
 import { chooseFiles } from './files';
-import { ChevronDown, ArrowLeft, Image, Plus, Search } from './icons';
+import { ArrowLeft, Image, Search } from './icons';
 import { ArtboardFrame } from './ArtboardFrame';
 import { callsFor, grouped, piecesOf, type Piece } from './insertable';
 import { IconGrid, IconTiles } from './IconGrid';
@@ -83,16 +83,7 @@ export function Insert({
       }}
     >
       <Popover.Trigger asChild>
-        <IconButton
-          label="Insert"
-          shortcut="I"
-          className="dz-worded"
-          disabled={!editor.editable || !!state.playing}
-        >
-          <Plus size={16} aria-hidden="true" />
-          <span className="dz-word">Insert</span>
-          <ChevronDown size={12} aria-hidden="true" className="dz-word" />
-        </IconButton>
+        <BarInsert disabled={!editor.editable || !!state.playing} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content

@@ -2,14 +2,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { crowded, expect, resized, test } from './canvas';
+import { claudeMenu, more, reviewButton } from './bar';
 
-const more = (page: Page) =>
-  page.locator('.dz-top').getByRole('button', { name: 'More', exact: true });
 const over = (page: Page) => page.locator('[data-over]');
 
 test('the top bar is short, and the View menu has the rest', async ({ canvas, page }) => {
   const bar = page.locator('.dc-topbar-actions');
-  await expect(bar.locator('button:visible')).toHaveCount(9); // Export is two halves.
+  await expect(bar.locator('button:visible')).toHaveCount(9); // Review is two halves.
   await page.getByRole('button', { name: 'View', exact: true }).click();
   const item = (name: string) => page.getByRole('menuitemcheckbox', { name });
   await expect(item('Layers')).toBeChecked();
@@ -51,13 +50,12 @@ test('the top bar gives up its words first, and the title and Export last', asyn
     expect(await whole()).toBe(true);
   };
   await at(1440);
-  await expect(button('View')).toHaveText('View');
+  await expect(button('View')).toBeVisible();
   await expect(more(page)).toBeHidden();
   await stays();
 
   await at(720);
-  await expect(button('View').locator('.dz-word')).toBeHidden();
-  await expect(button('Export').locator('.dz-word')).toBeHidden();
+  await expect(button('Export').locator('.dc-bar-word')).toHaveCSS('position', 'absolute');
   await expect(button('Redo')).toBeVisible();
   await expect(more(page)).toBeHidden();
   await stays();
@@ -67,13 +65,13 @@ test('the top bar gives up its words first, and the title and Export last', asyn
   await expect(button('View')).toBeHidden();
   await stays();
   await more(page).click();
-  for (const name of [/^Redo/, /^Review: /, /^AI edits/, /^View/, /^Command menu/])
+  for (const name of [/^Redo/, /^Find/, /^Command menu/])
     await expect(page.getByRole('menuitem', { name })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /^Export/ })).toHaveCount(0);
   // The menu goes with its button when there is room again.
   await at(1440);
   await expect(page.getByRole('menu')).toHaveCount(0);
-  await expect(button('View')).toHaveText('View');
+  await expect(button('View')).toBeVisible();
 
   // "Saved" is a dot in the end, and still says so.
   await at(370);
@@ -86,9 +84,9 @@ test('the top bar gives up its words first, and the title and Export last', asyn
   await title.click();
   await page.keyboard.type('Approvals for travel, equipment and everything else we ask for');
   await page.keyboard.press('Enter');
-  await at(780);
+  await at(740);
   await expect(more(page)).toBeVisible();
-  expect(await title.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(239);
+  expect(await title.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(199);
   // Nothing moves while it is renamed.
   await title.click();
   await expect(page.locator('.dz-title-field')).toBeVisible();
@@ -96,7 +94,7 @@ test('the top bar gives up its words first, and the title and Export last', asyn
   await page.keyboard.press('Escape');
   await at(500);
   await expect(button('Export')).toBeVisible();
-  expect(await title.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(95);
+  expect(await title.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(87);
   await expect.poll(() => crowded(page)).toEqual([]);
 });
 
@@ -125,7 +123,7 @@ test('one panel at a time lies over a narrow canvas', async ({ canvas, page }) =
   // The list of comments counts as one.
   await canvas.view('Kit');
   await expect(canvas.kit).toBeVisible();
-  await page.getByRole('button', { name: 'Comments', exact: true }).click();
+  await reviewButton(page).click();
   const list = page.getByRole('complementary', { name: 'All comments' });
   await expect(list).toBeVisible();
   await expect(canvas.kit).toHaveCount(0);
@@ -175,7 +173,7 @@ test('playing in a narrow window ends with one Escape, and leaves a panel open',
   canvas.link('inbox', 'inbox-phone', { trigger: 'delay', delay: 1500 });
   await page.setViewportSize({ width: 768, height: 760 });
   await canvas.label('Inbox').click();
-  await page.getByRole('button', { name: 'Comments', exact: true }).click();
+  await reviewButton(page).click();
   await expect(page.locator('.dz-threads')).toBeVisible();
   await page.keyboard.press('Alt+Enter');
   await canvas.view('Layers');
@@ -183,7 +181,7 @@ test('playing in a narrow window ends with one Escape, and leaves a panel open',
   await expect(page.locator('.dz-playbar-name')).toHaveText('Inbox, phone');
   await expect(canvas.layers).toBeVisible();
   await page.getByRole('button', { name: 'Close the panel' }).click();
-  await page.getByRole('button', { name: 'Comments' }).focus();
+  await reviewButton(page).focus();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('toolbar', { name: 'Playing' })).toHaveCount(0);
 });
@@ -199,7 +197,7 @@ test('a comment’s card keeps its place when it is pressed beside the list', as
   await page.keyboard.type('Make it warmer');
   await page.keyboard.press('Control+Enter');
   const card = page.locator('[data-card]');
-  await page.getByRole('button', { name: 'Comments, 1 open' }).click();
+  await reviewButton(page).click();
   const list = page.locator('.dz-threads');
   await list.getByRole('button', { name: /Make it warmer/ }).click();
   await card.getByRole('textbox').click();
@@ -234,19 +232,16 @@ test('the narrowest windows have the rest under More, for the keyboard too', asy
   page,
 }) => {
   await page.setViewportSize({ width: 370, height: 760 });
-  await more(page).click();
-  await page.getByRole('menuitem', { name: 'AI edits' }).click();
-  await page.getByRole('menuitemradio', { name: 'Suggest every change' }).click();
+  await claudeMenu(page).click();
+  await page.getByRole('menuitemradio', { name: /^Always suggest/ }).click();
   await expect
     .poll(() => canvas.studio.doc.getMap('canvas').get('mode'))
     .toBe(JSON.stringify('suggest'));
 
   await more(page).focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('menuitem', { name: 'View', exact: true }).focus();
-  await page.keyboard.press('ArrowRight');
   const layers = page.getByRole('menuitemcheckbox', { name: 'Layers' });
-  await expect(layers).toBeFocused();
+  await layers.focus();
   const box = (await page.getByRole('menu').last().boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(370);
@@ -256,7 +251,8 @@ test('the narrowest windows have the rest under More, for the keyboard too', asy
   await expect(canvas.layers).toHaveCount(0);
 
   await more(page).click();
-  await page.getByRole('menuitem', { name: 'Export the design' }).click();
+  await page.getByRole('menuitem', { name: 'Export', exact: true }).click();
+  await page.getByRole('menuitem', { name: /^As a picture/ }).click();
   await expect(page.getByRole('dialog', { name: 'Export the design' })).toBeVisible();
 });
 
@@ -298,8 +294,6 @@ for (const theme of ['light', 'dark'] as const)
     await check('500');
     await more(page).click();
     await check('More');
-    await page.getByRole('menuitem', { name: 'View', exact: true }).click();
-    await check('View under More');
   });
 
 test('the toolbar of the selection stays beside a panel that lies over the canvas', async ({

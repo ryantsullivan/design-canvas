@@ -1,5 +1,6 @@
 // The dialog that makes files of the board, or something else of it in the project.
 import { useState } from 'react';
+import { shownTheme } from '@canvas/design';
 import { Elsewhere, useLacks } from '../elsewhere';
 import { Check, ExportForm, ExportShell, Option, Sharpness, useExport } from '../Export';
 import { httpStudio } from '../studio';
@@ -53,7 +54,7 @@ function Form({ editor, state }: { editor: BoardEditor; state: State }) {
   const [format, setFormat] = useState<Format>('png');
   const [section, setSection] = useState(sections.some((s) => s.id === picked) ? picked : '');
   const [scale, setScale] = useState(2);
-  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  const [dark, setDark] = useState(() => shownTheme() === 'dark');
   // One that was removed meanwhile cannot be asked for.
   const there = sections.some((s) => s.id === section) ? section : '';
   // A suggestion that adds an item is in the section that the item would be in.

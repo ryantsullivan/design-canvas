@@ -602,6 +602,13 @@ export async function askedIn(kind: 'design' | 'board', path: string, thread: st
   return ((await response.json()) as { state: Asked }).state;
 }
 
+/** Whether the AI listens for what is asked of it in a design or a board. */
+export async function isListening(path: string): Promise<boolean> {
+  const response = await fetch(`/api/design/listening?${new URLSearchParams({ path })}`);
+  if (!response.ok) throw new Error(await response.text());
+  return ((await response.json()) as { listening: boolean }).listening;
+}
+
 /** What a page says when the studio answers and what it should show is not in the project. */
 const gone = (what: string) => {
   const title = `This ${what} is not here`;

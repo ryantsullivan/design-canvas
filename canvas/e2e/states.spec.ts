@@ -145,7 +145,7 @@ test('Claude is asked for the states that are missing', async ({ canvas }) => {
   await ask.click();
   // Where it stands is in sight, and a second press shows the same.
   const card = canvas.page.locator('.dz-thread', { hasText: 'Draw the empty' });
-  await expect(card).toContainText('Waiting for AI.');
+  await expect(card).toContainText('Waiting for the AI.');
   await canvas.page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
   await ask.click();
@@ -168,7 +168,7 @@ test('Claude can be asked for a state that was just added', async ({ canvas, pag
   await expect
     .poll(() => [...canvas.studio.doc.getMap<string>('comments').values()].join())
     .toContain('Draw the empty state of this screen');
-  await expect(page.locator('.dz-thread')).toContainText('Waiting for AI.');
+  await expect(page.locator('.dz-thread')).toContainText('Waiting for the AI.');
 });
 
 test('the bar over a playing design does not cut its words where there is room', async ({

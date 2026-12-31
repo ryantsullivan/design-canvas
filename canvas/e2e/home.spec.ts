@@ -165,7 +165,7 @@ test('a broken one says why, and a link to nothing leads to all files', async ({
   await page.goto(new URL('./?list', page.url()).href);
   const torn = page.getByRole('listitem').filter({ hasText: 'designs/torn' });
   await expect(torn).toContainText(
-    'This design cannot be opened. Its file canvas.json is damaged.',
+    'This design cannot be opened. The file canvas.json is damaged.',
   );
   await expect(torn.getByRole('link')).toHaveCount(0);
 
@@ -594,7 +594,7 @@ test('a damaged file says what is wrong, and Claude can be asked to repair it', 
     await expect(page.getByRole('heading', { name: `This ${kind} cannot be opened` })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(`Its file ${file} is damaged.`)).toBeVisible();
+    await expect(page.getByText(`The file ${file} is damaged.`)).toBeVisible();
     await expect(page.getByText('Connecting')).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     const ask = page.getByRole('button', { name: 'Ask AI to repair it' });

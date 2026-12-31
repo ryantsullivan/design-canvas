@@ -232,8 +232,20 @@ export function revealed(v: View, box: Box, window: Size, room = 40): View {
 /** Where to look so that one of `boxes` is in view: as it is when one is already. */
 export function seeing(v: View, boxes: Box[], window: Size): View {
   const seen = { x: 0, y: 0, w: window.w, h: window.h - DOCK };
-  const all = around(boxes);
-  return !all || boxes.some((b) => meets(toScreen(v, b), seen)) ? v : revealed(v, all, window);
+  const isSeen = (at: View) => boxes.some((b) => meets(toScreen(at, b), seen));
+  if (boxes.length === 0 || isSeen(v)) return v;
+  const all = revealed(v, around(boxes)!, window);
+  if (isSeen(all)) return all;
+  // Too far apart to be seen together, so it goes to the nearest.
+  const far = (b: Box) => {
+    const at = toScreen(v, b);
+    return Math.hypot(at.x + at.w / 2 - seen.w / 2, at.y + at.h / 2 - seen.h / 2);
+  };
+  return revealed(
+    v,
+    boxes.reduce((a, b) => (far(b) < far(a) ? b : a)),
+    window,
+  );
 }
 
 /** Moved or scaled by the wheel, in a window at `at`: Control or Command scales, and Shift goes across. */

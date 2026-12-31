@@ -110,8 +110,10 @@ export function WordsField({
     if (said.text === text && said.bolds.length === 0) return;
     e.preventDefault();
     const at = el.selectionStart;
+    // The address of a link is on a line of its own, and not run into what comes after it.
+    const ends = said.text !== text && /^[^\n]/.test(el.value.slice(el.selectionEnd)) ? '\n' : '';
     // As if it was typed, so that the browser can take it back.
-    document.execCommand('insertText', false, said.text);
+    document.execCommand('insertText', false, said.text + ends);
     editor.boldPasted(
       item.id,
       said.bolds.map(([a, b]) => [at + a, at + b]),

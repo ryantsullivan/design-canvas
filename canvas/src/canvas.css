@@ -3404,7 +3404,7 @@ button.dz-swatch:focus-visible {
 /* The system's colors leave out the backgrounds that say what is chosen. */
 @media (forced-colors: active) {
   /* Its outline is a shadow otherwise, which goes. */
-  .dz-suggestion-answers > .dc-suggestion-accept {
+  .dz-suggestion-answers > .dc-suggestion-accept:not(:focus-visible) {
     outline: 1px solid ButtonBorder;
     outline-offset: -1px;
   }

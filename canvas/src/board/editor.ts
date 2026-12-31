@@ -2083,8 +2083,15 @@ export class BoardEditor implements Ground {
   boldPasted(id: string, ranges: Range[]) {
     const item = this.item(id);
     if (!item || item.bold || ranges.length === 0 || !holdsWords(item)) return;
-    const next = withBolds(item, [...boldIn(item), ...ranges]);
-    this.change([widened(item, next)], [], this.lastTag?.tag, Infinity);
+    const next = widened(item, withBolds(item, [...boldIn(item), ...ranges]));
+    const late = this.late.get(id);
+    if (this.editable) this.change([next], [], this.lastTag?.tag, Infinity);
+    else if (late) {
+      // It waits with the words, which are not written yet either.
+      this.late.set(id, { ...late, item: next, bold: true });
+      const items = new Map(this.state.items).set(id, next);
+      this.withSuggestions({ items, order: inOrder(items) });
+    }
   }
   private setWords(to: (item: Item) => { fontSize?: number | undefined; bold?: boolean }) {
     if (!this.freed()) return;
@@ -2681,12 +2688,13 @@ export class BoardEditor implements Ground {
   /** Words typed while the canvas is away, with those that were there before. */
   private late = new Map<
     string,
-    { was: string; text: string; item: Item; on: Map<string, Item> }
+    /** `bold` is for words that became bold as well. */
+    { was: string; text: string; item: Item; on: Map<string, Item>; bold?: boolean }
   >();
   private typeLate() {
     let over = false;
     let lost = false;
-    for (const [id, { was, text, item: before, on }] of this.late) {
+    for (const [id, { was, text, item: before, on, bold }] of this.late) {
       // Someone else may have written there meanwhile, in the file, or taken it away.
       const item = this.item(id);
       if (item && (!canWrite(item) || item.locked)) {
@@ -2707,6 +2715,7 @@ export class BoardEditor implements Ground {
       else {
         const old = item ?? loosened(before, (one) => !!this.item(one), on);
         this.change(this.written(old, text), [], `write ${id}`, Infinity);
+        if (bold) this.boldPasted(id, boldIn(before));
       }
     }
     this.late.clear();
@@ -2732,9 +2741,9 @@ export class BoardEditor implements Ground {
     if (!this.editable) {
       // The canvas is away. The words stay in sight, and are written once it is back.
       const next = besideEdge(this.state.items, item, hugged(fitted(reworded(item, text))));
-      const was = this.late.get(id)?.was ?? item.text ?? '';
+      const { was = item.text ?? '', bold } = this.late.get(id) ?? {};
       const on = new Map(boundTo(item).flatMap((one) => [[one, this.item(one)!]]));
-      this.late.set(id, { was, text, item: next, on });
+      this.late.set(id, { was, text, item: next, on, bold });
       const items = new Map(this.state.items).set(id, next);
       this.withSuggestions({ items, order: inOrder(items) });
       return;

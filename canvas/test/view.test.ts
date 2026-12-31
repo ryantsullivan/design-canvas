@@ -7,6 +7,7 @@ import {
   fitted,
   partway,
   revealed,
+  seeing,
   stepped,
   tagBeside,
   toCanvas,
@@ -138,4 +139,19 @@ it('the name of the AI stays against what it is on when there is a card beside t
   expect(y).toBeLessThan(heading.y);
   expect(x).toBeGreaterThanOrEqual(heading.x);
   expect(x).toBeLessThan(heading.x + heading.w);
+});
+
+it('goes to what changed when none of it is in view, and to the nearest when it is far apart', () => {
+  const window = { w: 1000, h: 800 };
+  const still = { x: 0, y: 0, zoom: 1 };
+  const box = (x: number, y: number): Box => ({ x, y, w: 200, h: 200 });
+  const sees = (v: typeof still, b: Box) => meets(toScreen(v, b), { x: 0, y: 0, w: 1000, h: 800 });
+  expect(seeing(still, [], window)).toBe(still);
+  expect(seeing(still, [box(9000, 0), box(100, 100)], window)).toBe(still);
+  const both = [box(3000, 0), box(3300, 0)];
+  expect(both.every((b) => sees(seeing(still, both, window), b))).toBe(true);
+  expect(sees(seeing(still, [box(-5000, -5000), box(4000, 4000)], window), box(4000, 4000))).toBe(
+    true,
+  );
+  expect(sees(seeing(still, [box(0, 9000), box(8000, 0)], window), box(8000, 0))).toBe(true);
 });

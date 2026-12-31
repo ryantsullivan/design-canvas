@@ -211,6 +211,37 @@ test('so are words on a board', async ({ engine, page }) => {
     .toContain('"text":"Before and after"');
 });
 
+test('bold words pasted while the canvas is away are bold once it is back', async ({
+  engine,
+  page,
+}) => {
+  const engineLine = await line(page);
+  await page.goto(await open(engine, 'open_board', 'boards/bold'));
+  await expect(page.getByText('0 items')).toBeVisible();
+  const box = (await page.locator('#dz-stage').boundingBox())!;
+  await page.mouse.dblclick(box.x + 80, box.y + 80);
+  await page.keyboard.type('At ');
+  await expect.poll(() => engine.read('boards/bold/board.jsonl')).toContain('"text":"At');
+  engineLine.cut();
+  await expect(page.getByText('and is saved once it is back')).toBeVisible();
+  await page
+    .getByRole('textbox')
+    .first()
+    .evaluate((field) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', 'ten sharp');
+      data.setData('text/html', '<b>ten</b> sharp');
+      const more = { clipboardData: data, bubbles: true, cancelable: true };
+      field.dispatchEvent(new ClipboardEvent('paste', more));
+    });
+  await page.keyboard.type(' then');
+  engineLine.mend();
+  const file = () => engine.read('boards/bold/board.jsonl');
+  await expect.poll(file, { timeout: 15000 }).toContain('"text":"At ten sharp then"');
+  await expect.poll(file).toContain('"boldWords":[{"words":"ten"}]');
+  await expect(page.getByText('These words were changed meanwhile')).toHaveCount(0);
+});
+
 test('undo is still there after a quiet while', async ({ engine, page }) => {
   await page.clock.install();
   let lines = 0;

@@ -223,3 +223,20 @@ test('the colors of the bar leave what they color in view', async ({ canvas, pag
   await page.waitForFunction(() => document.getAnimations().length === 0);
   expect(meets(await box(mixer), await box(canvas.picked))).toBe(false);
 });
+
+test('the card for another size goes along when the words grow', async ({ canvas, page }) => {
+  await canvas.click('Launch poster', 150, 125);
+  await canvas.bar.getByRole('button', { name: /^Text size: / }).click();
+  await page.getByRole('menuitem', { name: 'Another size' }).click();
+  const card = page.getByRole('dialog', { name: 'Another size' });
+  await card.getByRole('textbox', { name: 'Size in pixels' }).fill('64');
+  const box = async (what: Locator) => {
+    const { x, y, width: w, height: h } = (await what.boundingBox())!;
+    return { x, y, w, h };
+  };
+  await expect(canvas.frame('Launch poster').getByText('One inbox for every')).toHaveCSS(
+    'font-size',
+    '64px',
+  );
+  await expect.poll(async () => meets(await box(card), await box(canvas.picked))).toBe(false);
+});

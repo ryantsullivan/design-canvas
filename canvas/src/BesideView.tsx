@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   type ReactNode,
   type RefObject,
@@ -55,7 +56,9 @@ export function Beside({
   });
   const content = useRef<HTMLDivElement>(null);
   const keepOff = useContext(KeepOff);
-  const { place, came } = useMenuPlace(button, keepOff);
+  const { place, came, look } = useMenuPlace(button, keepOff);
+  // What it changes can grow, and the bar goes along.
+  useLayoutEffect(look);
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
       content.current = el;

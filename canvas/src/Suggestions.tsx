@@ -411,11 +411,12 @@ export function cardAt(
       [x, at.x + 8, at.x + at.w - w - 8].map((x) => ({ ...usual, x, y: from + (i + 1) * STEP })),
     ).flat(),
   ].filter((b) => b.x >= 8 && b.y >= 8 && b.x + b.w <= room.w - 8 && b.y + b.h <= foot);
-  // What is wanted is often only a word or two. Any part of that counts for more than all else it could cover.
+  // What is wanted is often only a word or two, and so is what was just found. Any part of that counts for more
+  // than all else it could cover.
+  const weighs = (k: Kept) =>
+    k.counts === COUNTS.wanted ? COUNTS.bar : k.counts === COUNTS.bar ? 2 * COUNTS.bar : 0;
   const lost = (b: Box, k: Kept) =>
-    k.counts === COUNTS.wanted
-      ? (covered(b, k.box) / Math.max(1, k.box.w * k.box.h)) * w * height * COUNTS.bar
-      : 0;
+    weighs(k) * w * height * (covered(b, k.box) / Math.max(1, k.box.w * k.box.h));
   const over = (b: Box, kept: Kept[]) =>
     kept.reduce((sum, k) => sum + k.counts * covered(b, k.box) + lost(b, k), 0);
   const seen = keep.filter((k) => k.counts === COUNTS.seen);

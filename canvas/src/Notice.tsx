@@ -102,7 +102,7 @@ export function Notice({
         top = c.bottom + 8;
     const boxes = (which: string) =>
       [...here.parentElement!.querySelectorAll(which)].map((one) => one.getBoundingClientRect());
-    const names = boxes('.dz-label');
+    const names = boxes('.dz-label:not([data-crowded]) .dz-label-name');
     const under = (box: Rect, all: Rect[]) =>
       all.reduce((sum, b) => {
         const w = Math.min(b.right, box.right) - Math.max(b.left, box.left);

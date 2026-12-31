@@ -4,7 +4,7 @@ import { meets, type Box } from '../src/geometry';
 import { cardAt } from '../src/Suggestions';
 
 /** As `COUNTS` in Suggestions.tsx has them. */
-const [SEEN, WANTED] = [7, 8];
+const [SEEN, WANTED, FOUND] = [7, 8, 90];
 const room = { w: 860, h: 680 };
 
 it('covers a chart before it covers a word that the suggestion changes', () => {
@@ -22,4 +22,16 @@ it('covers a chart before it covers a word that the suggestion changes', () => {
     expect([title, label].filter((b) => meets(b, card))).toEqual([]);
     expect(card.y).toBeGreaterThanOrEqual(8);
   }
+});
+
+it('covers a part of a changed word before the word that was just found', () => {
+  const found: Box = { x: 100, y: 100, w: 60, h: 14 };
+  // Something that is changed runs along all of the rest.
+  const changed: Box = { x: 0, y: 130, w: 860, h: 550 };
+  const at = { x: -100, y: -50, w: 1200, h: 2600 };
+  const keep = [
+    { box: changed, counts: WANTED },
+    { box: found, counts: FOUND },
+  ];
+  expect(meets(cardAt(at, room, true, 120, keep)!, found)).toBe(false);
 });

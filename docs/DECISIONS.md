@@ -1016,3 +1016,8 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-30: the AI's mark of a suggested arrow stands over the start of the arrow's words, and a comment on an arrow
   has its pin at the end of them and its glow around them. An arrow without words has both halfway along it. At a
   corner of all that an arrow spans, as with other items, they lay on its words or in the shape beside it.
+- 2026-12-30: The plugin is released by hand, with the Release workflow, to a `release` branch that the marketplace
+  canvas-suite leads to. It is not published on every merge, since each release adds both engines, some 130 MB, to
+  the repository for good. The version is that of `plugin.json` with the number of the run as its last part.
+- 2026-12-30: The plugin is put together, tried and published by the scripts that all canvases share. They
+  also look for the names that must stay out.

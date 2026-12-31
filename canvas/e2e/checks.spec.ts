@@ -823,6 +823,8 @@ test('the key for what the check found says when that is nothing', async ({ canv
   );
   await page.reload();
   await expect(canvas.stage).toBeVisible();
+  // Before that, the key only says that the canvas is still connecting.
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.keyboard.press('Shift+F');
   await expect(page.locator('.dz-notice')).toContainText('The check found nothing to look at.');
 });

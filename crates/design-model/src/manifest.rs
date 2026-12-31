@@ -385,6 +385,20 @@ impl Manifest {
         self.artboards.iter().find(|a| a.id == id)
     }
 
+    /// Whether an artboard is a visual, or a variant or a state of one.
+    pub fn is_visual(&self, id: &str) -> bool {
+        let mut at = self.artboard(id);
+        // One that is of itself, by whatever way, ends there.
+        for _ in 0..=self.artboards.len() {
+            let Some(board) = at else { return false };
+            if board.kind == ArtboardKind::Visual {
+                return true;
+            }
+            at = board.of.as_deref().and_then(|of| self.artboard(of));
+        }
+        false
+    }
+
     pub fn reference(&self, id: &str) -> Option<&Reference> {
         self.references.iter().find(|r| r.id == id)
     }

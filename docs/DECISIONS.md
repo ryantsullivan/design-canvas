@@ -1047,3 +1047,6 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-31: A line keeps off all lines near it, not only those on the same items, and an extra turn is worth not to
   cross one. Little steps on its way are taken out.
 - 2026-12-31: Steps in a flow stay in the order they were given in where an arrow leads back to an earlier one.
+- 2026-12-31: Of two arrows between the same two items, the one that was there keeps its line and the later one goes around. The later one gets a higher `z`, since ids say nothing about time. Where neither is higher, the one that leads down or to the right keeps its line.
+- 2026-12-31: A free end of an arrow points the way that the line mostly goes, and a line that is up to 24 pixels off level or upright is straight, since a hand cannot do better.
+- 2026-12-31: Variants and states of a visual are visuals too, when they are presented or pasted without it.

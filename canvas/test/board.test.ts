@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { meets, type Box, type Point } from '../src/geometry';
 import {
+  afterTwins,
   boxOf,
   inOrder,
   movedWith,
@@ -21,6 +22,7 @@ import {
   write,
   type Color,
   type Item,
+  type Items,
   type ItemSide,
 } from '../src/board/items';
 import { isRtl, steppedSize } from '../src/board/letters';
@@ -1410,4 +1412,51 @@ it('goes to the next empty note of a section before it makes one', () => {
   // Without a section, only the one right beside it.
   expect([after('far'), after('beside')]).toEqual(['beside', undefined]);
   expect([after('p'), after('q')]).toEqual(['q', undefined]);
+});
+
+it('an arrow that was there keeps its line when another is drawn between the same two', () => {
+  const shape = (id: string, x: number, y: number): Item => ({
+    ...note(id, x, y),
+    type: 'shape',
+    width: 200,
+    height: 100,
+  });
+  const pathIn = (items: Items, id: string) => {
+    const lines = new Lines();
+    lines.update(items);
+    return lines.of(items.get(id)!).path;
+  };
+  const [on, back] = [arrow({ item: 'a' }, { item: 'b' }), arrow({ item: 'b' }, { item: 'a' })];
+  const shapes = [shape('a', 0, 0), { ...shape('b', 320, 0), shape: 'diamond' as const }];
+  // The ids are by chance, so neither says which was first.
+  for (const [first, second] of [
+    ['x', 'y'],
+    ['y', 'x'],
+  ])
+    for (const [was, more] of [
+      [on, back],
+      [back, on],
+      [on, on],
+    ] as const) {
+      const alone = board(...shapes, { ...was, id: first! });
+      const added = afterTwins(alone, { ...more, id: second! });
+      const both = board(...alone.values(), added);
+      expect(pathIn(both, first!)).toEqual(pathIn(alone, first!));
+      if (was !== more) expect(pathIn(both, second!)!.length).toBeGreaterThan(2);
+    }
+  // One with a free end does not go straight onto another line.
+  const free = board(
+    shape('a', 0, 0),
+    { ...arrow({ x: 230, y: 70 }, { x: 330, y: 70 }), id: 'x' },
+    { ...arrow({ item: 'a' }, { x: 420, y: 70 }), id: 'y' },
+  );
+  expect(pathIn(free, 'y')!.length).toBeGreaterThan(2);
+  // Where nothing says it, the one that leads back goes around.
+  for (const [m, n] of [
+    ['x', 'y'],
+    ['y', 'x'],
+  ]) {
+    const both = board(...shapes, { ...on, id: m! }, { ...back, id: n! });
+    expect(pathIn(both, m!)).toHaveLength(2);
+  }
 });

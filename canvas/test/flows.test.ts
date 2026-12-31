@@ -46,6 +46,14 @@ it('holds each artboard in the device of its size', () => {
   ])
     expect(deviceOf(artboard('a', w, h)), `${w} by ${h}`).toBe('desktop');
   expect(deviceOf(artboard('a', 390, 844, 'visual'))).toBe('none');
+  const poster = artboard('poster', 390, 844, 'visual');
+  const [one, screen] = ['poster', 'a'].map((of) => ({
+    ...artboard('v', 390, 844, 'variant'),
+    of,
+  }));
+  expect(deviceOf(one!, [poster, one!])).toBe('none');
+  expect(deviceOf({ ...one!, visual: true })).toBe('none');
+  expect(deviceOf(screen!, [artboard('a'), screen!])).toBe('phone');
 });
 
 it('goes back the way it came', () => {

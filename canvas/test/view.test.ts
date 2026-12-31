@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { besideAll } from '../src/Comments';
-import { meets } from '../src/geometry';
+import { meets, type Box } from '../src/geometry';
 import {
+  clearOfReview,
   closeTo,
   fitted,
   partway,
@@ -12,6 +13,7 @@ import {
   toScreen,
   zoomed,
   zoomedIn,
+  type Size,
 } from '../src/view';
 
 it('zooms around the pointer', () => {
@@ -110,4 +112,30 @@ it('zooming in goes to what is there', () => {
   expect(on.x < 400 && on.x + on.w > 0 && on.y < 200 && on.y + on.h > 0).toBe(true);
   // Out, it stays where it is.
   expect(zoomedIn(from, 0.02, [box], size)).toEqual(zoomed(from, 0.02, { x: 200, y: 100 }));
+});
+
+it('a fitted view keeps clear of the bar for suggestions where that would lie on it', () => {
+  const fit = (box: Box, window: Size, isReviewed: boolean) => {
+    const view = clearOfReview(box, window, isReviewed, (size) => fitted(box, size));
+    const at = toScreen(view, box);
+    return at.y + at.h;
+  };
+  const small = { w: 720, h: 370 };
+  const high = { x: 0, y: 0, w: 1000, h: 2000 };
+  expect(fit(high, small, true)).toBeLessThan(370 - 116);
+  expect(fit(high, small, false)).toBeGreaterThan(370 - 116);
+  // What is not that low stays where it was.
+  const flat = { x: 0, y: 0, w: 1000, h: 100 };
+  expect(fit(flat, small, true)).toBe(fit(flat, small, false));
+});
+
+it('the name of the AI stays against what it is on when there is a card beside that', () => {
+  const heading = { x: 475, y: 205, w: 137, h: 22 };
+  const words = [heading, { x: 475, y: 224, w: 300, h: 14 }];
+  const card = { x: 652, y: 170, w: 320, h: 330 };
+  const pin = { x: 616, y: 172, w: 30, h: 30 };
+  const { x, y } = tagBeside(heading, { w: 1000, h: 800 }, words, [card, pin]);
+  expect(y).toBeLessThan(heading.y);
+  expect(x).toBeGreaterThanOrEqual(heading.x);
+  expect(x).toBeLessThan(heading.x + heading.w);
 });

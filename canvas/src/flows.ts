@@ -163,9 +163,23 @@ const TABLETS = new Set(
   '1024x768 1080x810 1112x834 1133x744 1180x820 1194x834 1210x834 1366x1024 1376x1032'.split(' '),
 );
 
-/** What an artboard is held in when it is presented. */
-export function deviceOf({ kind, width, height }: Artboard): Device {
-  if (kind === 'visual') return 'none';
+/** Whether an artboard is a picture, such as a poster, or a variant or a state of one. An export says so of each,
+ * since what one is of may not be in it. */
+export function isVisual(board: Artboard, all: Artboard[]): boolean {
+  const seen = new Set<Artboard>();
+  for (let at: Artboard | undefined = board; at && !seen.has(at);) {
+    if (at.kind === 'visual' || at.visual === true) return true;
+    seen.add(at);
+    const of: string | undefined = at.of;
+    at = of === undefined ? undefined : all.find((a) => a.id === of);
+  }
+  return false;
+}
+
+/** What an artboard is held in when it is presented among `all`. */
+export function deviceOf(board: Artboard, all: Artboard[] = []): Device {
+  if (isVisual(board, all)) return 'none';
+  const { width, height } = board;
   const [short, long] = width < height ? [width, height] : [height, width];
   if (short <= 500 && long <= 1000) return 'phone';
   // The rest is a window, unless it has the size and the shape of a tablet. Laptops and windows are as large

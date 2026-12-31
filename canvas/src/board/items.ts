@@ -258,6 +258,21 @@ export function goneAlong(were: Items, items: Items, box: Box): Box | null {
 
 const layer = (item: Item) => (item.type === 'section' ? 0 : item.type === 'arrow' ? 1 : 2);
 
+/** Whether two arrows are between the same two items, whichever way each goes. */
+export function isTwin(a: Item, b: Item): boolean {
+  const [from, to] = [a.from?.item, a.to?.item];
+  if (a.id === b.id || b.type !== 'arrow' || from === undefined || to === undefined) return false;
+  const [s, t] = [b.from?.item, b.to?.item];
+  return (from === s && to === t) || (from === t && to === s);
+}
+
+/** An arrow with a `z` after those that are between the same two already, which keep their lines then. */
+export function afterTwins(items: Items, arrow: Item): Item {
+  let z = arrow.z ?? 0;
+  for (const other of items.values()) if (isTwin(arrow, other)) z = Math.max(z, (other.z ?? 0) + 1);
+  return z === (arrow.z ?? 0) ? arrow : { ...arrow, z };
+}
+
 /** From the back to the front: sections, larger ones first, then arrows, then the rest by `z`. */
 export function inOrder(items: Items): Item[] {
   return [...items.values()].sort(

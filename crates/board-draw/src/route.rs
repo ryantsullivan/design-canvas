@@ -99,6 +99,8 @@ struct Port {
     at: Point,
     /// Which way it goes from there. A free end goes any way.
     way: Option<Point>,
+    /// For a free end of a line that goes mostly one way: whether its piece there should be level.
+    level: Option<bool>,
     /// What it costs to start here when another line does.
     shared: f64,
 }
@@ -116,9 +118,11 @@ impl Placed<'_> {
     }
 
     /// The same, or only `stem`, the side by which the lines to several children leave.
-    fn ports(&self, stem: Option<&ItemSide>) -> Vec<Port> {
+    fn ports(&self, other: &Rect, stem: Option<&ItemSide>) -> Vec<Port> {
         let Some(item) = self.item else {
-            return vec![Port { at: (self.area.x, self.area.y), way: None, shared: TURN }];
+            let at = (self.area.x, self.area.y);
+            let level = main_of(&self.area, other);
+            return vec![Port { at, way: None, level, shared: TURN }];
         };
         // The answers of a decision leave by corners of their own, where there are any left.
         let decision = is_decision(item);
@@ -127,7 +131,8 @@ impl Placed<'_> {
             Some(way) => vec![way],
             None => SIDES.iter().filter_map(away).collect(),
         };
-        let port = |way| Port { at: touch(item, way, &self.area), way: Some(way), shared };
+        let port =
+            |way| Port { at: touch(item, way, &self.area), way: Some(way), level: None, shared };
         ways.into_iter().map(port).collect()
     }
 }
@@ -230,6 +235,31 @@ fn half(axis: usize, starts: &[Point], ends: &[Point]) -> Option<f64> {
     (from < to).then(|| ((from + to) * 50.0 + 0.5).floor() / 100.0)
 }
 
+/// How much room there is between two across and down.
+fn apart(a: &Rect, b: &Rect) -> Point {
+    let x = (a.x - (b.x + b.width)).max(b.x - (a.x + a.width)).max(0.0);
+    let y = (a.y - (b.y + b.height)).max(b.y - (a.y + a.height)).max(0.0);
+    (x, y)
+}
+
+/// Whether a line between two goes mostly level, when it goes far more one way than the other.
+fn main_of(a: &Rect, b: &Rect) -> Option<bool> {
+    let (x, y) = apart(a, b);
+    if x > 2.0 * y {
+        Some(true)
+    } else if y > 2.0 * x {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// What it costs a free end that its piece runs along x (0) or y (1): more than the two turns with which it runs
+/// the way that the line goes, so that its head points there.
+fn astray(port: &Port, along: usize) -> f64 {
+    if port.level.is_some_and(|level| level != (along == 0)) { 2.0 * TURN } else { 0.0 }
+}
+
 /// The shortest line along the axes with the fewest turns, on a grid through all that matters.
 fn find(
     from: &[Port],
@@ -275,8 +305,9 @@ fn find(
     for (port, p) in ends.iter().enumerate() {
         for along in [0, 1] {
             let turns = to[port].way.is_some_and(|way| (way.0 != 0.0) != (along == 0));
-            let extra =
-                if turns { TURN } else { 0.0 } + at_end(*p, to[port].at, busy, TURN, &to[port]);
+            let extra = if turns { TURN } else { 0.0 }
+                + astray(&to[port], along)
+                + at_end(*p, to[port].at, busy, TURN, &to[port]);
             let one = goal.entry(spot(*p) * 2 + along).or_insert((extra, port));
             if extra < one.0 {
                 *one = (extra, port);
@@ -293,7 +324,8 @@ fn find(
         };
         for along in ways {
             let at = spot(*p) * 2 + along;
-            let c = at_end(from[port].at, *p, busy, from[port].shared, &from[port]);
+            let c = astray(&from[port], *along)
+                + at_end(from[port].at, *p, busy, from[port].shared, &from[port]);
             if cost[at] <= c {
                 continue;
             }
@@ -450,6 +482,8 @@ fn in_way(item: &Item) -> bool {
 
 /// The largest step to one side that looks like a mistake, between two that are nearly in line.
 const JOG: f64 = 8.0;
+/// The same for a line with a free end, which a hand put there and nothing else shows the place of.
+const HAND: f64 = 24.0;
 
 /// Whether a line can end this far from the middle of a side, clear of the corners.
 fn is_wide(at: &Placed, level: bool, step: f64) -> bool {
@@ -469,7 +503,9 @@ fn unbent(path: &[Point], from: &Placed, to: &Placed) -> Vec<Point> {
     let ((a_on, a_aside), (d_on, d_aside)) = (split(a), split(d));
     let c_on = split(c).0;
     // One that turns back is something else.
-    if (d_aside - a_aside).abs() > JOG || (c_on > a_on) != (d_on > c_on) {
+    let step = (d_aside - a_aside).abs();
+    let most = if from.item.is_some() && to.item.is_some() { JOG } else { HAND };
+    if step > most || (c_on > a_on) != (d_on > c_on) {
         return path.to_vec();
     }
     let flat = |p: &Placed| is_wide(p, level, d_aside - a_aside);
@@ -477,7 +513,10 @@ fn unbent(path: &[Point], from: &Placed, to: &Placed) -> Vec<Point> {
         vec![a, split((d_on, a_aside))]
     } else if flat(from) {
         vec![split((a_on, d_aside)), d]
+    } else if step > 2.0 * JOG {
+        path.to_vec()
     } else {
+        // Between two free ends, or from a shape that comes to a point, it leans.
         vec![a, d]
     }
 }
@@ -645,7 +684,8 @@ fn route(
     let mut blocks: Vec<Rect> =
         [&from, &to].iter().filter(|p| p.item.is_some()).map(|p| p.area).collect();
     let mut known: Vec<&str> = Vec::new();
-    let (starts, ends) = (from.ports(stem), to.ports(stem.map(opposite).as_ref()));
+    let (starts, ends) =
+        (from.ports(&to.area, stem), to.ports(&from.area, stem.map(opposite).as_ref()));
     // Too close together for a line with turns.
     let Some(mut path) = find(&starts, &ends, &blocks, busy, words, stem) else { return direct() };
     // Led around what the last try ran into, until it runs into nothing new.
@@ -685,7 +725,12 @@ fn route(
     let path =
         evened(path, [&from, &to], |a, b| is_free(a, b) && shares(a, b, busy, AGAINST) == 0.0);
     let straight = unbent(&path, &from, &to);
-    let hits = straight.len() < path.len() && !is_free(straight[0], straight[1]);
+    // Nor on another line, more than it is already.
+    let shared = |path: &[Point]| -> f64 {
+        path.windows(2).map(|two| shares(two[0], two[1], busy, AGAINST)).sum()
+    };
+    let hits = straight.len() < path.len()
+        && (!is_free(straight[0], straight[1]) || shared(&straight) > shared(&path));
     Some(if hits { path } else { straight })
 }
 
@@ -717,18 +762,44 @@ fn is_decision(item: &Item) -> bool {
 /// After all that are led from a decision.
 const LATER: f64 = 1e9;
 
-/// How far apart the two ends of an arrow are, and more for one that is not an answer of a decision.
-fn long(board: &Board, arrow: &Item) -> f64 {
+/// Whether an arrow goes on as people read: down to what lies lower, and else to the right. What is far more to one
+/// side than it is lower lies beside it.
+fn goes_on(board: &Board, arrow: &Item) -> bool {
+    let ends = placed(board, arrow.from.as_ref()).zip(placed(board, arrow.to.as_ref()));
+    ends.is_none_or(|(from, to)| {
+        let (x, y) = apart(&from.area, &to.area);
+        let (m, n) = (from.area.center(), to.area.center());
+        if y > 0.0 && 2.0 * y >= x { n.1 >= m.1 } else { n.0 >= m.0 }
+    })
+}
+
+/// How many of the arrows between the same two items were there before this one: the lower ones, and where neither
+/// is, those that go on and do not lead back.
+fn twins(board: &Board, arrow: &Item, linked: &HashMap<&str, Vec<&Item>>) -> usize {
+    let rank = |one: &Item| (one.z.unwrap_or(0.0), !goes_on(board, one));
+    let own = rank(arrow);
+    let is_first = |one: &&&Item| {
+        let (z, leads_back) = rank(one);
+        let order =
+            z.total_cmp(&own.0).then(leads_back.cmp(&own.1)).then_with(|| one.id.cmp(&arrow.id));
+        arrow.is_twin(one) && order.is_lt()
+    };
+    let on = arrow.from.as_ref().and_then(|end| linked.get(end.item.as_deref()?));
+    on.into_iter().flatten().filter(is_first).count()
+}
+
+/// How far apart the two ends of an arrow are, and more for one that is not an answer of a decision, or that has
+/// a twin before it.
+fn long(board: &Board, arrow: &Item, is_back: bool) -> f64 {
     let (Some(from), Some(to)) =
         (placed(board, arrow.from.as_ref()), placed(board, arrow.to.as_ref()))
     else {
         return 0.0;
     };
     let (a, b) = (from.area, to.area);
-    let across = a.x.max(b.x) - (a.x + a.width).min(b.x + b.width);
-    let down = a.y.max(b.y) - (a.y + a.height).min(b.y + b.height);
-    let answers = from.item.is_some_and(is_decision);
-    across.max(0.0) + down.max(0.0) + if answers { 0.0 } else { LATER }
+    let (x, y) = apart(&a, &b);
+    let answers = from.item.is_some_and(is_decision) && !is_back;
+    x + y + if answers { 0.0 } else { LATER }
 }
 
 /// The most lines between other items that one keeps off.
@@ -774,16 +845,22 @@ pub fn lines(board: &Board) -> BTreeMap<&str, Line> {
     let mut linked: HashMap<&str, Vec<&Item>> = HashMap::new();
     // The answers of a decision come first, which each need a corner, and then those between things that are
     // nearer to each other, since they have the least choice. The page does the same, and so a board has the same lines everywhere.
-    let mut arrows: Vec<(f64, &Item)> =
-        board.items.values().filter(|item| item.is_arrow()).map(|a| (long(board, a), a)).collect();
-    for (_, arrow) in &arrows {
+    for arrow in board.items.values().filter(|item| item.is_arrow()) {
         for id in arrow.bound() {
             linked.entry(id).or_default().push(arrow);
         }
     }
-    arrows.sort_by(|(a, one), (b, other)| a.total_cmp(b).then_with(|| one.id.cmp(&other.id)));
+    let ranked = |arrow| {
+        let back = twins(board, arrow, &linked);
+        (long(board, arrow, back > 0), back, arrow)
+    };
+    let mut arrows: Vec<(f64, usize, &Item)> =
+        board.items.values().filter(|item| item.is_arrow()).map(ranked).collect();
+    arrows.sort_by(|(a, m, one), (b, n, other)| {
+        a.total_cmp(b).then(m.cmp(n)).then_with(|| one.id.cmp(&other.id))
+    });
     let mut found: Vec<Found> = Vec::new();
-    for (_, arrow) in arrows {
+    for (_, _, arrow) in arrows {
         let reach = reach(board, arrow);
         // It keeps off all lines on the same items, and those of the last ones found that can be near it.
         let mut others = 0;

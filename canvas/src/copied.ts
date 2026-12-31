@@ -29,6 +29,8 @@ export interface Whole {
   sample?: string;
   /** The links that lead out of it. */
   flows?: Flow[];
+  /** Whether it is a picture and not a screen, also as a variant of one that may not come along. */
+  visual?: boolean;
 }
 
 export interface HeldElements {

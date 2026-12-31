@@ -514,7 +514,7 @@ function Canvas({ editor }: { editor: Editor }) {
         title: 'Present full screen',
         group: 'Prototype',
         keys: 'Mod-Shift-Enter',
-        keywords: ['play', 'preview', 'prototype', 'demo', 'device'],
+        keywords: ['play', 'preview', 'prototype', 'demo', 'device', 'fullscreen', 'slideshow'],
         enabled: design.artboards.length > 0,
         run: () =>
           state.playing

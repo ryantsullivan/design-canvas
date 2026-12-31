@@ -167,7 +167,16 @@ test('a page is the artboard alone: a screen fills the window, a visual keeps it
   page,
 }) => {
   const artboards = ['inbox', 'inbox-phone', 'poster'];
-  await engine.call('export', { format: 'page', artboards });
+  // A variant of the poster is one too, also without it.
+  await engine.call('add_artboard', {
+    artboards: [
+      {
+        ...{ name: 'Blue', kind: 'variant', of: 'poster', x: 5000, y: 0, width: 1400, height: 900 },
+        source: 'export default () => <h1>Blue</h1>;',
+      },
+    ],
+  });
+  await engine.call('export', { format: 'page', artboards: [...artboards, 'blue'] });
   const asked = await open(page, engine, 'approvals-inbox.html');
   await expect(page).toHaveTitle('Inbox, Approvals');
   await expect(playing(page, 'Inbox').locator('h1')).toBeVisible();
@@ -187,4 +196,7 @@ test('a page is the artboard alone: a screen fills the window, a visual keeps it
   await open(page, engine, 'approvals-launch-poster.html');
   await expect(playing(page, 'Launch poster').locator('h1')).toBeVisible();
   expect(await frame.boundingBox()).toEqual({ x: 230, y: 110, width: 640, height: 480 });
+  await open(page, engine, 'approvals-blue.html');
+  await expect(playing(page, 'Blue').locator('h1')).toBeVisible();
+  expect(await frame.boundingBox()).toMatchObject({ width: 1400, height: 900 });
 });

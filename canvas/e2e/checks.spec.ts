@@ -453,7 +453,10 @@ export default function Tuned({ ink }) {
   await expect.poll(hard).toEqual([]);
   await canvas.page.keyboard.press('Control+0');
   await canvas.label('Tuned').click();
-  await canvas.properties.getByRole('slider', { name: 'Ink' }).focus();
+  const slider = canvas.properties.getByRole('slider', { name: 'Ink' });
+  await slider.focus();
+  // Drawn like the fields around it, and not the browser's own.
+  expect(await slider.evaluate((e) => getComputedStyle(e).appearance)).toBe('none');
   await page.keyboard.press('Home');
   await expect.poll(hard).toEqual(['ink']);
   await page.keyboard.press('End');

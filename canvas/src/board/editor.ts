@@ -56,12 +56,15 @@ import {
   zoomed,
   type Size,
   type View,
+  clearOfReview,
   toCanvas,
 } from '../view';
 import {
   MOST,
   SIZES,
   addsTo,
+  afterTwins,
+  isTwin,
   loosened,
   boundTo,
   boxOf,
@@ -583,6 +586,12 @@ export class BoardEditor implements Ground {
     { may, ghosts = [] }: { may?: ReadonlySet<string>; ghosts?: Item[] } = {},
   ) {
     const { items, shown, suggestions } = this.state;
+    put = put.map((item) => {
+      const was = items.get(item.id);
+      return item.type !== 'arrow' || (was && isTwin({ ...was, id: '' }, item))
+        ? item
+        : afterTwins(items, item);
+    });
     // What is only moved can still be seen as it was suggested.
     const moved = (item: Item) => {
       const was = items.get(item.id);
@@ -1367,8 +1376,9 @@ export class BoardEditor implements Ground {
   }
   private whole(): View {
     const box = aroundAll(this.state.layers);
-    const { window } = this.state;
-    return box ? viewOf(box, clear(window)) : { x: window.w / 2, y: window.h / 2, zoom: 1 };
+    const { window, suggestions } = this.state;
+    if (!box) return { x: window.w / 2, y: window.h / 2, zoom: 1 };
+    return clearOfReview(box, window, suggestions.length > 0, (size) => viewOf(box, size));
   }
 
   // Following Claude.

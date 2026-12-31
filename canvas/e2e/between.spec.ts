@@ -533,3 +533,42 @@ test('a component that finds no room goes below the rest, and the artboard gets 
   await expect.poll(high).toBe(600);
   expect(engine.source('full')).not.toContain('<Button');
 });
+
+test('a poster stays one when it is pasted, and so do its variants when they are presented', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const size = { width: 834, height: 1112 };
+  await add(engine, 'Fair', '<Text>Saturday</Text>', { kind: 'visual', ...size });
+  await add(engine, 'Fair, blue', '<Text>Sunday</Text>', {
+    ...{ kind: 'variant', of: 'fair', x: 4000 },
+    ...size,
+  });
+  type Board = { name: string; kind?: string };
+  const boards = () => Object.values(engine.manifest().artboards as Record<string, Board>);
+  await zoomTo(canvas, 'Fair');
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+v');
+  await expect.poll(() => boards().map((a) => a.name)).toContain('Fair copy');
+  expect(boards().find((a) => a.name === 'Fair copy')!.kind).toBe('visual');
+
+  for (const name of ['Fair copy', 'Fair, blue']) {
+    await canvas.layers.getByRole('treeitem', { name }).first().click();
+    await page.keyboard.press('Control+Shift+Enter');
+    const device = page.locator('.dz-device');
+    await expect(device, name).toHaveAttribute('data-device', 'none');
+    // The browser takes the Escape that leaves the full screen for itself.
+    await page.evaluate(() => document.exitFullscreen().catch(() => {}));
+    await page.keyboard.press('Escape');
+    await expect(device).toHaveCount(0);
+  }
+});
+
+test('the button to present has all its corners', async ({ canvas, page }) => {
+  await expect(canvas.label('Inbox')).toBeVisible();
+  const present = page.getByRole('button', { name: 'Present', exact: true });
+  const corners = await present.evaluate((e) => getComputedStyle(e).borderRadius);
+  expect(corners).toMatch(/^[1-9]\d*px$/);
+});

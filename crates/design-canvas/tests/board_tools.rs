@@ -117,6 +117,18 @@ async fn one_call_maps_out_a_plan() {
     check_tidy(&board);
     assert_eq!(board.sections()["lunch"], "week-one");
     assert!(board.items.contains_key("meet-the-team-to-lunch"));
+
+    // One that leads back is over the one that was there, which keeps its line.
+    let back = json!({ "path": "b", "arrows": [{ "from": "lunch", "to": "meet-the-team" }] });
+    ok(&engine, "connect", back).await;
+    let board = self::board(dir.path());
+    let z = |id: &str| board.items[id].z;
+    assert_eq!((z("meet-the-team-to-lunch"), z("lunch-to-meet-the-team")), (None, Some(1.0)));
+    // It keeps its place when only its side changes.
+    let side = json!({ "path": "b", "items": [
+        { "id": "meet-the-team-to-lunch", "from": { "item": "meet-the-team", "side": "bottom" } } ] });
+    ok(&engine, "update_items", side).await;
+    assert_eq!(self::board(dir.path()).items["meet-the-team-to-lunch"].z, None);
 }
 
 #[tokio::test(flavor = "multi_thread")]

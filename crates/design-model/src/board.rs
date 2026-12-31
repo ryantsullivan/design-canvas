@@ -459,6 +459,16 @@ impl Item {
         [width, height].iter().all(|side| (least..=*SIDE.end()).contains(side))
     }
 
+    /// Whether two arrows are between the same two items, whichever way each goes.
+    pub fn is_twin(&self, other: &Item) -> bool {
+        let ends = |one: &Item| {
+            let [from, to] = [&one.from, &one.to].map(|end| end.as_ref()?.item.clone());
+            from.zip(to).filter(|_| one.is_arrow())
+        };
+        let (Some((from, to)), Some((s, t))) = (ends(self), ends(other)) else { return false };
+        self.id != other.id && ((from == s && to == t) || (from == t && to == s))
+    }
+
     /// The items an arrow is bound to.
     pub fn bound(&self) -> impl Iterator<Item = &String> {
         let ends = [&self.from, &self.to].into_iter().flatten().filter(|_| self.is_arrow());

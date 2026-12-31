@@ -45,6 +45,23 @@ pub(crate) fn letter_width(letter: char) -> f64 {
     }
 }
 
+/// Whether a line may end after `last`, with `before` ahead of it and `next` following: at a hyphen, a dash, a
+/// question mark and three dots inside what has no space, as in the field on the page.
+fn ends_after(before: Option<char>, last: char, next: char) -> bool {
+    if next == '—' {
+        return last.is_alphanumeric();
+    }
+    if !next.is_alphanumeric() {
+        return false;
+    }
+    match last {
+        // A minus belongs to its number.
+        '-' | '‐' => !next.is_numeric() || before.is_some_and(char::is_alphanumeric),
+        '–' => before.is_some_and(|c| !c.is_whitespace()),
+        _ => matches!(last, '—' | '?' | '…'),
+    }
+}
+
 /// How many lines words take in a width. A word longer than a line breaks if it `breaks`. None when one would have
 /// to and may not.
 pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
@@ -53,11 +70,20 @@ pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
         lines += 1;
         let (mut used, mut gap, mut word) = (0.0, 0.0, 0.0);
         let mut letters = Vec::new();
-        for letter in line.chars().chain([' ']) {
-            if !matches!(letter, ' ' | '\t' | '\r') {
+        let mut before = None;
+        let mut all = line.chars().chain([' ']).peekable();
+        while let Some(letter) = all.next() {
+            let is_space = matches!(letter, ' ' | '\t' | '\r');
+            if !is_space {
                 letters.push(letter_width(letter));
                 word += letter_width(letter);
-                continue;
+                let ends = all.peek().is_some_and(|next| ends_after(before, letter, *next));
+                before = Some(letter);
+                if !ends {
+                    continue;
+                }
+            } else {
+                before = Some(letter);
             }
             if word > room {
                 if !breaks {
@@ -81,7 +107,9 @@ pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
                 used = if next { word } else { more };
                 (gap, word) = (0.0, 0.0);
             }
-            gap += letter_width(' ');
+            if is_space {
+                gap += letter_width(' ');
+            }
         }
     }
     Some(lines)

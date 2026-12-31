@@ -56,7 +56,7 @@ export function ElsewhereField({ label, onAsk }: { label: string; onAsk: () => v
         type="button"
         className="dz-choice"
         aria-label={`${label}: worked out by the design. Ask AI`}
-        data-hint="The design works this out by itself. AI can change how."
+        data-hint="The design works this out by itself. The AI can change how."
         onClick={onAsk}
       >
         <Sparkles size={12} aria-hidden="true" />

@@ -168,6 +168,7 @@ import {
   isLow,
   revealed,
   stepped,
+  toCanvas,
   toScreen,
   zoomedIn,
   zoomed,
@@ -404,8 +405,8 @@ const ADDS = new Set<Op['op']>([
 ]);
 /** How long words that are typed wait for more before they are written. */
 const TYPED = 400;
-/** How long the keyboard may take to come back from an artboard. */
-const HANDING = 500;
+/** How long the keyboard may take to come back from an artboard. The artboard says when it has, mostly at once. */
+const HANDING = 5000;
 
 /** What is larger than this has the pin of a comment where the press was, and not at its corner. */
 const LARGE = { w: 240, h: 120 };
@@ -1593,7 +1594,7 @@ export class Editor implements Ground {
     // What it throws while it runs is seen when it does, and the one on the canvas ran for longer.
     if (errors?.[0])
       throw new Error(
-        `${name} cannot be drawn, because something in its code is wrong. Ask AI to repair it.`,
+        `${name} cannot be drawn, because something in its code is wrong. Ask the AI to repair it.`,
         // For Claude, when it asked for the video.
         { cause: `Line ${errors[0].line}: ${errors[0].message}` },
       );
@@ -1678,6 +1679,17 @@ export class Editor implements Ground {
     const there = key && (this.node(artboard, key) ?? this.element(artboard, key));
     this.select({ artboards: [artboard], keys: there ? [key] : [] });
     this.reveal();
+  };
+
+  /** Open what the check found on a picked artboard, or on the first that it found something on. */
+  readFindings = () => {
+    const picked = this.state.selection.artboards;
+    const found = this.state.design.artboards.filter((a) => this.foundOn(a)?.list.length);
+    const one = found.find((a) => picked.includes(a.id)) ?? found[0];
+    if (!one) return this.set({ note: 'The check found nothing to look at.' });
+    this.select({ artboards: [one.id], keys: [] });
+    this.reveal();
+    this.set({ reading: one.id });
   };
 
   // Tweaks.
@@ -1802,6 +1814,12 @@ export class Editor implements Ground {
         this.set({ marking: m.box && { ...m.box, look: m.look } });
     } else if (m.type === 'lettered') this.lettered(id, m);
     else if (m.type === 'key') this.handed(m);
+    else if (m.type === 'handed') this.handingUntil = 0;
+    else if (m.type === 'beside') {
+      // The keys that waited for this come from there next, whether or not it ends the words.
+      this.handingUntil = performance.now() + HANDING;
+      this.post(id, { type: 'beside' });
+    }
   }
 
   /** A layout of older code, with the keys its elements have now. */
@@ -2294,13 +2312,13 @@ export class Editor implements Ground {
       (op.op === 'group' && op.ids.some((id) => this.node(artboard, id)?.fixed));
     if (ops.some(goes)) {
       this.fixed(
-        `“${name}” takes no place of its own, so it cannot lie freely. Put it in a box, or ask AI.`,
+        `“${name}” takes no place of its own, so it cannot lie freely. Put it in a box, or ask the AI.`,
       );
       return null;
     }
     const inside = this.elementsOf(artboard).some((x) => x.component === e.name);
     this.fixed(
-      `${more.length > 0 ? 'Some of these components decide their' : `“${name}” decides its`} own size and look. ${inside ? 'Change what is in it, or ask AI.' : 'AI can change that in its code.'}`,
+      `${more.length > 0 ? 'Some of these components decide their' : `“${name}” decides its`} own size and look. ${inside ? 'Change what is in it, or ask the AI.' : 'The AI can change that in its code.'}`,
     );
     return ops.filter((op) => !lost(op));
   }
@@ -4298,13 +4316,16 @@ export class Editor implements Ground {
       }
       if (written || gone) {
         if (last()) this.drafts.delete(at);
-        this.post(artboard, { type: 'unretype', ...(gone ? { key: words.key } : {}) });
+        this.post(artboard, {
+          type: 'unretype',
+          ...(gone ? { key: words.key } : { saved: words.key }),
+        });
         if (lost)
           this.offerWords('These words were changed by someone else at the same time.', text);
         else if (gone) await this.putBack(artboard, words, text);
         if (written && plain)
           this.set({
-            note: 'The style of these words comes from code, so their lines show as one. Ask AI to keep them apart.',
+            note: 'The style of these words comes from code, so their lines show as one. Ask the AI to keep them apart.',
           });
         else if (written && words.over && !this.words.get(artboard)?.includes(words))
           this.saysOver();
@@ -4612,7 +4633,12 @@ export class Editor implements Ground {
   private sayOnSelection(ask: boolean) {
     const { artboards, keys } = this.state.selection;
     const [artboard] = artboards;
-    if (!artboard) return;
+    if (!artboard) {
+      // With nothing selected, it is about what the person looks at.
+      const { view, window } = this.state;
+      const middle = { x: window.w / 2, y: window.h / 2 };
+      return ask ? this.commentAt(toCanvas(view, middle), undefined, true) : undefined;
+    }
     if (artboards.length > 1) {
       // In the order of the design, whichever was picked first.
       const all = this.state.design.artboards.map((a) => a.id).filter((x) => artboards.includes(x));
@@ -5447,7 +5473,7 @@ export class Editor implements Ground {
     this.pickMade([made], [screen]);
     this.reveal();
     const name = `${from.name}, ${label.toLowerCase()}`;
-    const note = `“${name}” begins as a copy of ${from.name}. Change it by hand, or have AI draw it.`;
+    const note = `“${name}” begins as a copy of ${from.name}. Change it by hand, or have the AI draw it.`;
     const run = () => void this.askForState(screen, made!);
     this.set({ note, offer: { note, label: 'Ask AI', claude: true, run } });
     // The button is gone, and the next key is for the new artboard.

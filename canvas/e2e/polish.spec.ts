@@ -1,6 +1,7 @@
 // What people stumble over in between the features: what lies over what, where the keys go, and what
 // the command menu knows.
 import { expect, test } from './canvas';
+import { fromReview, reviewButton } from './bar';
 
 type Rect = { x: number; y: number; width: number; height: number };
 const meet = (a: Rect, b: Rect) =>
@@ -79,7 +80,7 @@ test('a double click goes to the words a suggestion moved', async ({ canvas }) =
 test('the comments take the place of the panel', async ({ canvas, page }) => {
   await expect(canvas.properties).toBeVisible();
   const place = (await canvas.properties.boundingBox())!;
-  await page.getByRole('button', { name: 'Comments', exact: true }).click();
+  await reviewButton(page).click();
   const list = page.getByRole('complementary', { name: 'All comments' });
   await expect(canvas.properties).toHaveCount(0);
   expect(await list.boundingBox()).toEqual(place);
@@ -204,7 +205,7 @@ test('a key right after a choice from a menu is for the canvas', async ({ canvas
 
 test('a comment goes to Claude only when it is asked for', async ({ canvas, page }) => {
   await canvas.click('Launch poster', 100, 300);
-  const goes = page.getByRole('checkbox', { name: 'Send to AI' });
+  const goes = page.getByRole('checkbox', { name: 'Send to the AI' });
   await page.keyboard.press('Alt+m');
   await expect(goes).not.toBeChecked();
   await page.keyboard.press('Escape');
@@ -215,7 +216,7 @@ test('a comment goes to Claude only when it is asked for', async ({ canvas, page
 test('a comment that names Claude says where it goes', async ({ canvas, page }) => {
   await canvas.click('Launch poster', 100, 300);
   await page.keyboard.press('Alt+m');
-  const goes = page.getByRole('checkbox', { name: 'Send to AI' });
+  const goes = page.getByRole('checkbox', { name: 'Send to the AI' });
   await expect(goes).toBeVisible();
   await page.keyboard.type('@ai is this too large?');
   await expect(page.getByText('The AI will be asked to answer this.')).toBeVisible();
@@ -262,7 +263,7 @@ test('zoomed to, an artboard has room for its name and its toolbar', async ({ ca
 test('with forced colors the chosen state of a review can be read', async ({ page, canvas }) => {
   await expect(canvas.label('Inbox, phone')).toBeVisible();
   await page.emulateMedia({ forcedColors: 'active' });
-  await page.getByRole('button', { name: /Draft/ }).first().click();
+  await fromReview(page, 'Decisions');
   const chosen = page.locator('.dz-review-states button[aria-pressed="true"]');
   await expect(chosen).toBeVisible();
   const { ground, system } = await chosen.evaluate((el) => {

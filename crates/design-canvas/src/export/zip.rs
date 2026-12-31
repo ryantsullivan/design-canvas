@@ -82,7 +82,7 @@ fn readme(title: &str, kit: &str, plays: bool, app: bool) -> String {
         ""
     };
     format!(
-        "# {title}\n\n{prototype}- `canvas.json` says what is on the canvas and where.\n- `artboards/` has each artboard as a React component.\n- `assets/` has the files they show, if there are any.\n\nTo go on with the design, put this folder in a project where design-canvas is installed and ask AI\nto open it. It is drawn with the kit {kit}, which has to be installed there too.{app}"
+        "# {title}\n\n{prototype}- `canvas.json` says what is on the canvas and where.\n- `artboards/` has each artboard as a React component.\n- `assets/` has the files they show, if there are any.\n\nTo go on with the design, put this folder in a project where design-canvas is installed and ask the AI\nto open it. It is drawn with the kit {kit}, which has to be installed there too.{app}"
     )
 }
 

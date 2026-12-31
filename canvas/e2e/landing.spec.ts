@@ -174,3 +174,47 @@ test('what lies freely goes into the card it is dropped on, and is part of it th
   expect(canvas.source('poster')).not.toContain('top: 300');
   expect(canvas.source('poster').match(/position: 'absolute'/g)).toHaveLength(1);
 });
+
+test('what is dropped into a drawn shape stays where it is let go', async ({ canvas, page }) => {
+  for (const [radius, name] of [
+    ['8px', 'Rectangle'],
+    ['50%', 'Ellipse'],
+  ] as const) {
+    await draw(
+      canvas,
+      `<div id="shape" style={{ position: 'absolute', left: 300, top: 60, width: 400, height: 300, borderRadius: '${radius}', background: 'silver' }} />
+       <p id="words" style={{ position: 'absolute', left: 40, top: 90, margin: 0 }}>Open night</p>`,
+    );
+    const was = await canvas
+      .frame('Launch poster')
+      .locator('#words')
+      .evaluate((el) => el.clientWidth);
+    const from = await at(canvas, '#words');
+    const to = await at(canvas, '#shape');
+    await pick(canvas, from);
+    await canvas.drag('Launch poster', from, to, true);
+    await expect(page.getByText(`Into ${name}`, { exact: true })).toBeVisible();
+    await page.mouse.up();
+    await canvas.writes('poster', /<div id="shape"[^>]*[^/>]>\s*<p id="words"/);
+    // In the middle of it still, and as wide as it was. Its place and its width are written in whole pixels,
+    // each up to half a pixel off in the middle, by how wide the letters of this computer are.
+    await expect
+      .poll(async () => {
+        const [x, y] = await at(canvas, '#words');
+        return Math.max(Math.abs(x - to[0]), Math.abs(y - to[1]));
+      })
+      .toBeLessThanOrEqual(1);
+    const now = await canvas
+      .frame('Launch poster')
+      .locator('#words')
+      .evaluate((el) => el.clientWidth);
+    expect(Math.abs(now - was)).toBeLessThan(3);
+    // It keeps its name with something in it, and that can be placed by numbers.
+    await expect(
+      page.locator('.dz-layers').getByRole('treeitem', { name: new RegExp(`^${name}`) }),
+    ).toBeVisible();
+    await expect(
+      canvas.properties.getByRole('textbox', { name: 'Left', exact: true }),
+    ).toBeVisible();
+  }
+});

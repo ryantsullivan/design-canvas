@@ -84,7 +84,7 @@ export function DesignMenu({ editor, state, commands }: Props & { commands: Comm
         <ForPage
           disabled={!editor.editable}
           ask={() =>
-            commands.find((c) => c.id === 'ask.selection')?.enabled
+            state.selection.artboards.length > 0
               ? editor.askAboutSelection()
               : editor.commentAt(menu!.to, undefined, true)
           }
@@ -206,6 +206,10 @@ function ForElements({ editor, state }: Props) {
 
 function ForArtboards({ editor, state }: Props) {
   const [only, ...more] = state.selection.artboards;
+  // The command goes to another artboard when these have nothing to read. Here it is about these alone.
+  const foundOnIt = state.design.artboards.some(
+    (a) => state.selection.artboards.includes(a.id) && editor.foundOn(a)?.list.length,
+  );
   return (
     <>
       <Clipboard editor={editor} state={state} />
@@ -230,7 +234,7 @@ function ForArtboards({ editor, state }: Props) {
         <Do id="zoom.selection" />
         <Do id="wireframe" />
         <Do id="variants.compare" some />
-        <Do id="findings" some />
+        {foundOnIt && <Do id="findings" some />}
       </More>
       <MenuSeparator />
       <Do id="comment.selection" some />

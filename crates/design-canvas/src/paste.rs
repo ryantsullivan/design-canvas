@@ -129,7 +129,7 @@ pub fn bring(id: &str, now: &str, clip: &Clip) -> Result<(Vec<Edit>, String), Va
             Ok(edited) => edited.source,
             Err(why) if why["reason"] == "scope" => {
                 return Err(refused(&format!(
-                    "What you copied uses {local}, which is something else in this artboard. Ask AI to copy it over."
+                    "What you copied uses {local}, which is something else in this artboard. Ask the AI to copy it over."
                 )));
             }
             Err(why) => return Err(why),
@@ -148,7 +148,7 @@ pub fn settled(before: &str, after: &str, names: &[String]) -> Result<(), Value>
     match open.iter().find(|n| !was.contains(n)) {
         None => Ok(()),
         Some(_) => Err(refused(
-            "What you copied gets its content from the artboard it is on, so it cannot be pasted here by itself. Copy the whole list or table that it is in, or ask AI to copy it over.",
+            "What you copied gets its content from the artboard it is on, so it cannot be pasted here by itself. Copy the whole list or table that it is in, or ask the AI to copy it over.",
         )),
     }
 }

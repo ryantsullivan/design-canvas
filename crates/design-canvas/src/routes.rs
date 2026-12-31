@@ -98,6 +98,7 @@ pub fn router(module: DesignModule, engine: Arc<Engine>) -> Router {
         .route("/film/stop", post(stop_film))
         .route("/me", get(me))
         .route("/asked", get(asked))
+        .route("/listening", get(listening))
         .route("/files", get(all_files))
         .route("/words", get(all_words))
         .route("/new", post(begin))
@@ -173,6 +174,16 @@ async fn asked(
 ) -> Result<Json<Value>, Failed> {
     let state = served.module.asked(&served.engine, &q.path, q.board, &q.thread)?;
     Ok(Json(json!({ "state": state })))
+}
+
+#[derive(Deserialize)]
+struct ListeningQuery {
+    path: String,
+}
+
+/// Whether Claude listens for what a person asks in the page.
+async fn listening(State(served): State<Served>, Query(q): Query<ListeningQuery>) -> Json<Value> {
+    Json(json!({ "listening": served.module.is_heard(&q.path) }))
 }
 
 /// The designs and boards of the project, for the home page.

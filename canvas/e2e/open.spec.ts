@@ -98,7 +98,7 @@ test('an artboard that breaks keeps its last good version and says why', async (
   await expect(about.getByText(/^Line \d+: /)).toBeVisible();
   expect((await new AxeBuilder({ page }).include('.dz-broken').analyze()).violations).toEqual([]);
   await about.getByRole('button', { name: 'Ask AI to repair it' }).click();
-  await expect(about.getByText('Waiting for AI.')).toBeVisible();
+  await expect(about.getByText('Waiting for the AI.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(about).toHaveCount(0);
   await expect(canvas.frame('Launch poster').locator('h1')).toHaveText('Requests, sorted');

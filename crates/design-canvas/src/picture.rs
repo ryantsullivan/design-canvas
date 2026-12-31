@@ -199,7 +199,7 @@ fn show(id: &str, source: &str, picture: &str, name: &str) -> Result<String, Val
             let imports = code::read(id, source).map(|reading| reading.imports).unwrap_or_default();
             if !imports.iter().flat_map(|i| &i.names).any(|n| &n.local == now) {
                 return Err(refused(
-                    "The code works out which picture shows here. Ask AI to replace it.",
+                    "The code works out which picture shows here. Ask the AI to replace it.",
                 ));
             }
             now.clone()
@@ -224,7 +224,7 @@ fn swap(
     now: &str,
     name: &str,
 ) -> Result<String, Value> {
-    let odd = || json!({ "message": "This picture is written in a way that cannot be changed here. Ask AI to replace it." });
+    let odd = || json!({ "message": "This picture is written in a way that cannot be changed here. Ask the AI to replace it." });
     let piece = paste::cut_out(source, &all, at).ok_or_else(odd)?;
     let from = piece.as_ptr() as usize - source.as_ptr() as usize;
     let quotes = |c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"' | '\'');
@@ -415,7 +415,7 @@ mod tests {
         let list = with("{[lunch].map((one) => <img key={one} src={one} style={{ width: 1 }} />)}");
         let all = code::outline("team", &list).unwrap();
         let id = &all.iter().find(|e| e.name == "img").unwrap().id;
-        assert!(replace(&list, id).unwrap_err().contains("Ask AI"));
+        assert!(replace(&list, id).unwrap_err().contains("sk the AI"));
     }
 
     fn offers() -> Offers {

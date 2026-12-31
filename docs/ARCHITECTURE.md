@@ -168,11 +168,11 @@ touches, and spends a few milliseconds of each drawing on it, so that a large bo
 for a moment rather than waiting. `canvas/src/tools.ts` and `ToolDock.tsx` are the toolbar, for any canvas.
 In a narrow window the tools without room go into a menu, and the one in hand always shows.
 
-`canvas/src/TopBar.tsx` is the right side of the top bar for designs and boards. A new way to show the
-canvas goes into its View menu and never gets a button of its own. `canvas/src/shell.ts` has the widths at
-which the page changes (`canvas.css` repeats them): under 1000 pixels the right panel lies over the canvas, and
-under 800 the layers do too. The bar goes by what fits instead: `useFolds` measures it and names in `data-fold`
-what goes, in the order of the UX standard, and `canvas.css` hides that.
+`canvas/src/TopBar.tsx` fills the bar that all canvases share (`CanvasBar` in canvas-design) with the page's
+commands, for designs and boards. A new way to show the canvas goes into its View menu and never gets a button of
+its own. `canvas/src/shell.ts` has the widths at which the page changes (`canvas.css` repeats them): under 1000
+pixels the right panel lies over the canvas, and under 800 the layers do too. The bar goes by what fits instead,
+which it measures by itself.
 Panels over the canvas are open one at a time, and what a person had open in a wide window is kept apart
 from that.
 

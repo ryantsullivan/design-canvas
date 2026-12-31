@@ -179,7 +179,8 @@ export function spotFor(
     at.texts.length === 0 &&
     !around?.words &&
     !Object.keys(at.style).some((name) => name.startsWith('padding'));
-  if (empty && around && !holder(at) && !around.lays)
+  // The same goes for a box that lies freely itself, as a shape that was drawn does.
+  if (empty && around && (!holder(at) || (around.free && around.holds)) && !around.lays)
     return { ...spot, index: 0, from: around.holds ?? around.from, line: null };
   if (next && at === picked) {
     // After the one that the picked element is in.

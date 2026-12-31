@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { DESIGN, test, type Engine } from './engine';
+import { claudeMenu } from './bar';
 
 const words = (page: Page) =>
   page.frameLocator('iframe[title="Launch poster"]').locator('[contenteditable]');
@@ -236,9 +237,9 @@ test('Claude’s last request is undone apart from what the person did', async (
   await expect(page.getByText('0 items')).toBeVisible();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   // Claude has changed nothing here yet, so there is nothing to choose.
-  const edits = page.getByRole('button', { name: 'AI edits' });
-  const undo = page.getByRole('menuitem', { name: 'Undo the last AI change' });
-  const redo = page.getByRole('menuitem', { name: 'Redo the last AI change' });
+  const edits = claudeMenu(page);
+  const undo = page.getByRole('menuitem', { name: 'Undo the AI’s last change' });
+  const redo = page.getByRole('menuitem', { name: 'Redo the AI’s last change' });
   await edits.click();
   await expect(undo).toHaveAttribute('aria-disabled', 'true');
   await expect(redo).toHaveAttribute('aria-disabled', 'true');
@@ -317,11 +318,12 @@ test('the space bar let go before its press has come from the artboard does not 
 }) => {
   await page.addInitScript(() => {
     if (parent === window) return;
-    // The artboard's word of the press takes its time.
+    // The artboard's word of the press takes its time, and what it says after that comes after it.
     const post = MessagePort.prototype.postMessage;
+    let late = false;
     MessagePort.prototype.postMessage = function (this: MessagePort, ...said: [never]) {
-      const first = said[0] as { press?: string } | null;
-      if (first?.press === 'keydown') setTimeout(() => post.apply(this, said), 600);
+      late ||= (said[0] as { press?: string } | null)?.press === 'keydown';
+      if (late) setTimeout(() => post.apply(this, said), 600);
       else post.apply(this, said);
     };
   });
@@ -348,6 +350,36 @@ test('the space bar let go before its press has come from the artboard does not 
   await page.keyboard.up(' ');
   const seen = () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
   await expect.poll(seen).toEqual(['keydown', 'keyup']);
+});
+
+test('a press on words that are not open yet leaves them open, with every key after it', async ({
+  engine,
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (parent !== window) return;
+    // What the page says to the artboards takes its time.
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...said: [never]) {
+      setTimeout(() => post.apply(this, said), 400);
+    };
+  });
+  await page.goto(engine.url);
+  await writeText(page);
+  await page.keyboard.type('One');
+  await expect(words(page)).toHaveText('One');
+  const box = (await words(page).boundingBox())!;
+  await page.keyboard.press('Escape');
+  await expect(words(page)).toHaveCount(0);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.dblclick(x, y);
+  await page.mouse.click(x, y);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Two');
+  await expect(words(page)).toHaveText('Two');
+  await page.keyboard.press('Escape');
+  await expect(words(page)).toHaveCount(0);
 });
 
 test("keys that an artboard's own code presses stay in it", async ({ engine, page }) => {

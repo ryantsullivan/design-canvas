@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { Text } from 'yjs';
 import { expect, test, type Canvas } from './canvas';
+import { reviewButton } from './bar';
 
 const HEADING: [number, number] = [150, 70];
 
@@ -23,7 +24,7 @@ async function comment(
   await canvas.page.keyboard.press('c');
   await canvas.click(artboard, ...at);
   await canvas.page.getByRole('textbox', { name: 'Comment' }).fill(text);
-  if (toClaude) await canvas.page.getByRole('checkbox', { name: 'Send to AI' }).check();
+  if (toClaude) await canvas.page.getByRole('checkbox', { name: 'Send to the AI' }).check();
   await canvas.page.keyboard.press('Control+Enter');
 }
 
@@ -55,7 +56,7 @@ test('a comment on an element keeps its id in the code and stays on it', async (
 }) => {
   await comment(canvas, 'Launch poster', HEADING, 'Make this shorter', true);
   await expect(thread(canvas, 'Heading 1, Launch poster')).toContainText('Make this shorter');
-  await expect(thread(canvas, 'Heading 1, Launch poster')).toContainText('Waiting for AI.');
+  await expect(thread(canvas, 'Heading 1, Launch poster')).toContainText('Waiting for the AI.');
   await expect(page.locator('blockquote')).toHaveText('Requests, sorted');
   const [t] = stored(canvas);
   const [id] = t!.anchor.elements as string[];
@@ -133,7 +134,7 @@ test('from the words of a comment Tab goes to the tick, and Ctrl+Enter sends fro
   const card = draft(canvas, 'Heading 1, Launch poster');
   await card.getByRole('textbox').fill('Shorter, please');
   await page.keyboard.press('Tab');
-  const tick = card.getByRole('checkbox', { name: 'Send to AI' });
+  const tick = card.getByRole('checkbox', { name: 'Send to the AI' });
   await expect(tick).toBeFocused();
   await page.keyboard.press('Space');
   await expect(tick).toBeChecked();
@@ -151,20 +152,20 @@ test('an unticked comment stays for people, and the choice is remembered', async
   await page.keyboard.press('c');
   await canvas.click('Launch poster', ...HEADING);
   const card = draft(canvas, 'Heading 1, Launch poster');
-  await expect(card.getByRole('checkbox', { name: 'Send to AI' })).not.toBeChecked();
+  await expect(card.getByRole('checkbox', { name: 'Send to the AI' })).not.toBeChecked();
   await card.getByRole('textbox').fill('Legal must read this');
   await card.getByRole('button', { name: 'Comment', exact: true }).click();
   const open = thread(canvas, 'Heading 1, Launch poster');
   await expect(open).toContainText('Legal must read this');
-  await expect(open).not.toContainText('Waiting for AI.');
+  await expect(open).not.toContainText('Waiting for the AI.');
   expect(stored(canvas)[0]!.comments[0]!.toClaude).toBeUndefined();
 
   await open.getByRole('textbox', { name: 'Reply' }).focus();
-  await expect(open.getByRole('checkbox', { name: 'Send to AI' })).not.toBeChecked();
-  await open.getByRole('checkbox', { name: 'Send to AI' }).check();
+  await expect(open.getByRole('checkbox', { name: 'Send to the AI' })).not.toBeChecked();
+  await open.getByRole('checkbox', { name: 'Send to the AI' }).check();
   await open.getByRole('textbox', { name: 'Reply' }).fill('AI, say it plainly');
-  await open.getByRole('button', { name: 'Send' }).click();
-  await expect(open).toContainText('Waiting for AI.');
+  await open.getByRole('button', { name: 'Ask AI', exact: true }).click();
+  await expect(open).toContainText('Waiting for the AI.');
   expect(stored(canvas)[0]!.comments[1]!.toClaude).toBe(true);
 });
 
@@ -180,14 +181,14 @@ test('Claude’s answer shows in the thread, and marks its pin when the thread i
   await expect(open.locator('strong')).toHaveText('Sorted');
   await expect(open.locator('code')).toHaveText('poster');
   await open.getByRole('textbox', { name: 'Reply' }).focus();
-  await expect(open).toContainText('Goes to AI');
+  await expect(open).toContainText('Goes to the AI');
 
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(open).toHaveCount(0);
   claudeSays(canvas, t!.id, 'And the line under it is shorter too.');
   await expect(pins(canvas)).toHaveAttribute('data-unread', 'true');
-  await expect(page.locator('.dc-sr-only[aria-live]')).toContainText('AI answered');
+  await expect(page.locator('.dc-sr-only[aria-live]')).toContainText('The AI answered');
   await pins(canvas).click();
   await expect(open).toContainText('And the line under it');
   await expect(pins(canvas)).not.toHaveAttribute('data-unread');
@@ -268,7 +269,7 @@ test('a comment outlives what it was on', async ({ canvas, page }) => {
   await canvas.label('Launch poster').focus();
   await page.keyboard.press('Delete');
   await expect(pins(canvas)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Comments, 1 open' }).click();
+  await reviewButton(page).click();
   await page.getByRole('button', { name: /Make this shorter/ }).click();
   await expect(thread(canvas, 'an artboard that is gone')).toContainText('Make this shorter');
 });
@@ -362,7 +363,7 @@ test('the comments pass axe in both themes', async ({ canvas, page }) => {
   await expect(thread(canvas, 'Heading 1, Launch poster')).toBeVisible();
   claudeSays(canvas, stored(canvas)[0]!.id, 'It is shorter now.');
   await page.keyboard.press('Control+Alt+c');
-  await page.getByRole('button', { name: 'Comments, 1 open' }).click();
+  await reviewButton(page).click();
   await page.getByRole('textbox', { name: 'Reply' }).fill('Thanks');
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
@@ -572,13 +573,13 @@ test('a question says where it stands, in the words every canvas has', async ({ 
   await page.route('**/api/design/asked?*', (route) => route.fulfill({ json: { state } }));
   await comment(canvas, 'Launch poster', HEADING, 'Make this shorter', true);
   const status = thread(canvas, 'Heading 1, Launch poster').getByRole('status');
-  await expect(status).toHaveText('Waiting for AI.');
+  await expect(status).toHaveText('Waiting for the AI.');
   state = 'seen';
-  await expect(status).toHaveText('AI has seen this.');
+  await expect(status).toHaveText('The AI has seen this.');
   // Nobody listens: it says so, and what to do.
   state = 'away';
   await expect(status).toContainText(
-    'AI is not listening now. Your question is kept until it is.',
+    'The AI is not listening now. Your question is kept until it is.',
     { timeout: 12_000 },
   );
   await expect(status).toContainText('Send Claude Code any message');

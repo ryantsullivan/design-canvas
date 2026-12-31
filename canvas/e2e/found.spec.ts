@@ -8,6 +8,8 @@ test('commands are found by what people type, best first', async ({ canvas, page
   const search = page.getByRole('combobox');
   const first = page.getByRole('option').first();
   await search.fill('dark');
+  await expect(first).toContainText('Theme: dark');
+  await search.fill('artboards dark');
   await expect(first).toContainText('Show artboards in dark');
   await search.fill('shortcuts');
   await expect(first).toContainText('Keyboard shortcuts');
@@ -29,7 +31,7 @@ test('the shared keys open the shortcuts, a comment and a question', async ({ ca
   await page.keyboard.press('Escape');
   await canvas.label('Inbox').click();
   await page.keyboard.press('Alt+Shift+A');
-  await expect(page.getByPlaceholder('Ask AI for a change')).toBeFocused();
+  await expect(page.getByPlaceholder('Ask a question or describe a change')).toBeFocused();
 });
 
 test('artboards that Claude adds stay in view until the person moves it', async ({

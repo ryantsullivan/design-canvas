@@ -85,14 +85,19 @@ function along(ways: Map<string, string[]>, id: string): Set<string> {
 }
 
 /** Where a design is played from, as the exported prototype does: the first artboard that others are linked
- * from and that is linked to by none, except those that it leads to itself. Without links it is the first. */
+ * from and that is linked to by none, except those that it leads to itself. Without links it is the first. A
+ * state or a variant of another is never it while there is a screen, and what it leads to is no later for it. */
 export function startOf(flows: Flow[], artboards: Artboard[]): Artboard | undefined {
   const { on, back } = waysOf(flows, artboards);
+  const screens = artboards.filter((a) => !a.of);
+  const isScreen = new Set(screens.map((a) => a.id));
   const begins = ({ id }: Artboard) => {
     const to = along(on, id);
-    return to.size > 1 && [...along(back, id)].every((before) => to.has(before));
+    return (
+      to.size > 1 && [...along(back, id)].every((before) => to.has(before) || !isScreen.has(before))
+    );
   };
-  return artboards.find(begins) ?? artboards[0];
+  return screens.find(begins) ?? screens[0] ?? artboards[0];
 }
 
 /** The link that an artboard follows by itself, when it has one: the one that waits least. */

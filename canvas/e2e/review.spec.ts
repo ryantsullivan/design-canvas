@@ -1,25 +1,27 @@
 // How far the review of a design is, and the log of what was decided.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Canvas } from './canvas';
+import { fromReview } from './bar';
 
-const panel = (canvas: Canvas) => canvas.page.getByRole('complementary', { name: 'Review' });
-const button = (canvas: Canvas) => canvas.page.getByRole('button', { name: /^Review: / });
+const panel = (canvas: Canvas) => canvas.page.getByRole('complementary', { name: 'Decisions' });
+/** Where it stands, beside the title. A draft says nothing. */
+const state = (canvas: Canvas) => canvas.page.locator('.dc-bar-state');
 const log = (canvas: Canvas) =>
   [...canvas.studio.doc.getMap<string>('decisions').values()]
     .map((text) => JSON.parse(text) as Record<string, unknown>)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
 test('a design goes from draft to approved, with who decided what', async ({ canvas, page }) => {
-  await expect(button(canvas)).toHaveText('Draft');
-  await button(canvas).click();
+  await expect(state(canvas)).toHaveCount(0);
+  await fromReview(page, 'Decisions');
   await expect(canvas.properties).toBeHidden();
   await expect(panel(canvas)).toContainText('Nothing is decided yet');
   await panel(canvas).getByRole('button', { name: 'In review' }).click();
-  await expect(button(canvas)).toHaveText('In review');
+  await expect(state(canvas)).toHaveText('In review');
   // In this design Claude changes things directly, whatever the state, until that is set otherwise.
-  await expect(panel(canvas)).not.toContainText('AI only suggests changes');
+  await expect(panel(canvas)).not.toContainText('The AI only suggests changes');
   canvas.studio.doc.getMap('canvas').set('mode', '"auto"');
-  await expect(panel(canvas)).toContainText('AI only suggests changes');
+  await expect(panel(canvas)).toContainText('The AI only suggests changes');
   const words = panel(canvas).getByLabel('Record a decision');
   await words.fill('Keep the filters');
   await words.press('Control+Enter');
@@ -37,14 +39,14 @@ test('a design goes from draft to approved, with who decided what', async ({ can
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.locator('.dz-notice')).toContainText('The change to the decisions is undone.');
   expect(log(canvas)).toMatchObject([{ state: 'in-review' }, { state: 'approved' }]);
-  await expect(button(canvas)).toHaveText('Approved');
+  await expect(state(canvas)).toHaveText('Approved');
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 
   // What is written and not recorded outlives the panel.
   await words.fill('Half a thought');
-  await panel(canvas).getByRole('button', { name: 'Close the review' }).click();
+  await panel(canvas).getByRole('button', { name: 'Close the decisions' }).click();
   await expect(canvas.properties).toBeVisible();
-  await button(canvas).click();
+  await fromReview(page, 'Decisions');
   await expect(words).toHaveValue('Half a thought');
 });
 
@@ -134,7 +136,7 @@ test('what Claude or someone else decides shows at once', async ({ canvas, page 
     const said = { date, decision: 'Ship it', by: 'Claude', state: 'approved' };
     doc.getMap('decisions').set(date, JSON.stringify(said));
   });
-  await expect(button(canvas)).toHaveText('Approved');
+  await expect(state(canvas)).toHaveText('Approved');
   await expect(panel(canvas).getByRole('listitem')).toContainText('Ship it');
   // The files from before it was called AI have "Claude".
   await expect(panel(canvas).getByRole('listitem')).toContainText(/^Ship it\s*AI, /);
@@ -154,6 +156,10 @@ test('the review shares its place with the kit and can be used by everyone', asy
   await panel(canvas).getByRole('button', { name: 'In review' }).click();
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
+    // Colors fade into those of the other theme.
+    await page.evaluate(() =>
+      Promise.allSettled(document.getAnimations().map(({ finished }) => finished)),
+    );
     const found = await new AxeBuilder({ page })
       .include('.dz-properties')
       .include('.dz-top')

@@ -30,6 +30,7 @@ export function openField(find: () => HTMLElement | null, lacks: () => void, tri
 export const settingField = (name: string) => (): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.dz-properties [data-setting="${CSS.escape(name)}"]`);
 export const backgroundField = () => control('Color', 'Background');
+export const animationField = () => control('Seconds in a video', 'Animation');
 
 type On = 'words' | 'color' | 'fill' | 'element' | 'any';
 const SETTINGS: {

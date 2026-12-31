@@ -126,83 +126,16 @@
   padding-right: 44px;
 }
 
-/* The top bar. The title takes the room that is left, and `useFolds` says what goes to make some. */
+/* The top bar. The title takes the room that is left, and `CanvasBar` says what goes to make some. */
 
-.dz-top .dc-topbar > :first-child:not(.dc-topbar-actions),
-.dz-top .dc-breadcrumb {
-  min-width: 0;
-}
-
-.dz-top .dc-topbar-actions {
-  flex: none;
-  gap: var(--space-1);
-  margin-left: auto;
-}
-
-.dz-top .dc-breadcrumb-home,
-.dz-top .dc-connection {
+.dz-top .dc-breadcrumb-home {
   flex: none;
   white-space: nowrap;
 }
 
-.dz-top .dc-connection {
-  /* "Saving" is wider than "Saved", and nothing moves or folds between the two. */
-  min-width: 58px;
-  margin-left: var(--space-2);
-}
-
-.dz-views,
-.dz-saved {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.dc-topbar:not([data-fold~='views']) .dz-top-more,
-.dc-topbar[data-fold~='words'] .dz-word,
-.dc-topbar[data-fold~='views'] .dz-views,
-.dc-topbar[data-fold~='home'] .dz-home-word,
-.dc-topbar:not([data-fold~='home']) .dz-home-short,
-.dc-topbar[data-fold~='share'] .dz-split {
+.dc-topbar[data-fold~='saved'] .dz-home-word,
+.dc-topbar:not([data-fold~='saved']) .dz-home-short {
   display: none;
-}
-
-.dc-topbar[data-fold~='saved'] .dc-connection {
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  margin-left: 0;
-}
-
-.dc-topbar[data-fold~='saved'] .dz-saved-word {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
-
-.dz-worded {
-  gap: 6px;
-  width: auto;
-  padding: 0 var(--space-2);
-  font-size: var(--size-sm);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.dz-top .dc-icon-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.dz-top .dc-icon-button[data-state='open'][aria-haspopup] {
-  background: var(--color-surface-active);
-  color: var(--color-text);
-}
-
-.dc-claude-mode > svg {
-  color: var(--color-claude);
 }
 
 /* A tick has a column of its own, so the names line up. */
@@ -217,20 +150,6 @@
 
 .dc-menu-icon > .dc-menu-check + svg {
   margin: 0 1px;
-}
-
-.dz-top-menu {
-  box-sizing: border-box;
-  width: 288px;
-}
-
-.dz-split {
-  display: inline-flex;
-}
-
-.dz-split-more {
-  width: 24px;
-  margin-left: -4px;
 }
 
 @media (width < 600px) {
@@ -2700,8 +2619,9 @@ body:has(.dc-connection-banner):has(.dz-find) .dz-suggestions ~ .dz-notes {
   font-size: var(--size-sm);
 }
 
-/* What is said at the top stands one under the other. */
+/* What is said at the top stands one under the other, below the saved directions while they show. */
 .dc-connection-banner-slot {
+  top: calc(56px + var(--dz-strip, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -2715,7 +2635,7 @@ body:has(.dc-connection-banner):has(.dz-find) .dz-suggestions ~ .dz-notes {
 
 /* The bar that finds words can be at the same place, in a narrow window or beside a panel. */
 body:has(.dz-find) .dc-connection-banner-slot {
-  top: 108px;
+  top: calc(108px + var(--dz-strip, 0px));
 }
 
 .dc-connection-banner:has(.dz-unsaved) {
@@ -2760,6 +2680,8 @@ body:has(.dz-find) .dc-connection-banner-slot {
 .dz-properties > h2 {
   overflow: hidden;
   margin: 0;
+  /* A name that goes from right to left begins at the same edge as all below it. */
+  text-align: left;
   padding: var(--space-3);
   font-size: var(--size-sm);
   font-weight: 600;
@@ -3481,6 +3403,10 @@ button.dz-swatch:focus-visible {
   ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+
+  .dz-suggestion-mark {
+    outline: 1px solid ButtonText;
   }
 
   .dz-picked,

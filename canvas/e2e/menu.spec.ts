@@ -2,6 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Canvas } from './canvas';
 import { touching } from './touch';
+import { reviewButton } from './bar';
 
 const menu = (canvas: Canvas, name: string) => canvas.page.getByRole('menu', { name, exact: true });
 const item = (canvas: Canvas, name: string) =>
@@ -340,14 +341,14 @@ test('a press outside the menu only closes it', async ({ canvas, page }) => {
   await expect(canvas.picked).not.toHaveAttribute('data-element', id);
 
   // A button outside is not pressed either, by the first press.
-  const comments = page.getByRole('button', { name: 'Comments', exact: true });
+  const comments = reviewButton(page);
   await rightClick(canvas, 'Launch poster', 480, 300);
   await expect(menu(canvas, 'Element')).toBeVisible();
   await comments.click();
   await expect(page.getByRole('menu')).toHaveCount(0);
-  await expect(comments).toHaveAttribute('aria-pressed', 'false');
+  await expect(comments).toHaveAttribute('aria-expanded', 'false');
   await comments.click();
-  await expect(comments).toHaveAttribute('aria-pressed', 'true');
+  await expect(comments).toHaveAttribute('aria-expanded', 'true');
 });
 
 /** What was said last, as the studio has it. */
@@ -358,7 +359,7 @@ const said = (canvas: Canvas) =>
     .at(-1);
 
 test('a question from the menu goes to Claude, whatever comments do', async ({ canvas, page }) => {
-  const goes = page.getByRole('checkbox', { name: 'Send to AI' });
+  const goes = page.getByRole('checkbox', { name: 'Send to the AI' });
   await rightClick(canvas, 'Launch poster', 100, 100);
   await item(canvas, 'Comment on the selection').click();
   await goes.uncheck();

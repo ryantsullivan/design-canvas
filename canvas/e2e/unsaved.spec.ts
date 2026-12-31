@@ -33,7 +33,7 @@ test('says that a design is not saved, and saves it over the damaged file', asyn
   const ask = notice.getByRole('button', { name: 'Ask AI to repair it' });
   await expect(ask.locator('svg')).toHaveCSS('color', CLAUDE);
   await ask.click();
-  await expect(notice).toContainText('Waiting for AI to repair it.');
+  await expect(notice).toContainText('Waiting for the AI to repair it.');
   expect(await engine.call('get_feedback', {})).toContain('canvas.json');
   await notice.getByRole('button', { name: 'Save this design over it' }).click();
   await expect(says).toHaveText('Saved');
@@ -90,7 +90,7 @@ test('what Claude changed out of view is said below that a board is not saved', 
   // It lands on the board, and Claude hears that it is not in the file.
   const far = engine.call('add_items', { path, items: [{ text: 'Far', x: 9000, y: 3000 }] });
   await expect(far).rejects.toThrow('not saved yet');
-  const there = page.getByRole('button', { name: /AI changed something out of view/ });
+  const there = page.getByRole('button', { name: /The AI changed something out of view/ });
   await expect(there).toBeVisible();
   const notice = page.locator('.dc-connection-banner', { has: page.locator('.dz-unsaved') });
   await expect(notice).toBeVisible();

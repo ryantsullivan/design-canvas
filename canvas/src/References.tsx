@@ -194,7 +194,7 @@ export function ReferenceProperties({ editor, state }: Props) {
       <Section title="Used in">
         {uses.length === 0 ? (
           <p className="dz-quiet">
-            No artboard is drawn from this yet. Ask AI to use it, and it says here what it took.
+            No artboard is drawn from this yet. Ask the AI to use it, and it says here what it took.
           </p>
         ) : (
           <ul className="dz-takens">

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { test, type Engine } from './engine';
+import { openExport } from './bar';
 
 const media = (name: string) => new URL(`./media/${name}`, import.meta.url);
 const FOLDER = '.design-canvas/exports/designs/approvals';
@@ -247,7 +248,7 @@ test('films, shaders and 3D are in a video', async ({ engine, page, canvas }) =>
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Export the design' });
 async function openDialog(page: Page) {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await openExport(page);
   await expect(dialog(page)).toBeVisible();
 }
 const axe = async (page: Page) =>

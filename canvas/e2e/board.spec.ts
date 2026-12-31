@@ -10,6 +10,7 @@ import { startEngine, type Engine } from './engine';
 import { crowded, resized } from './canvas';
 import { DRAWING, paste, pasteWords, png } from './files';
 import { touching } from './touch';
+import { reviewButton } from './bar';
 
 const PATH = 'boards/plan';
 const LONG = 'What the first team wants to know before the fair opens';
@@ -433,6 +434,51 @@ test('a section goes past a note, and into line with one inside it', async ({ bo
   expect(board.item('w')!.x).toBe(60);
 });
 
+test('what belongs to an arrow stands at its words, and covers none of them', async ({
+  board,
+  page,
+}) => {
+  await board.call('add_items', {
+    items: [
+      { id: 'a', type: 'shape', text: 'Count the nests', x: 0, y: 0 },
+      { id: 'b', type: 'shape', text: 'Build the boxes', x: 560, y: 0 },
+    ],
+  });
+  const label = 'By the end of March';
+  const items = [{ id: 'l', type: 'arrow', from: 'a', to: 'b', text: label }];
+  await board.call('add_items', { items, mode: 'suggest', reason: 'So' });
+  const mark = page.locator('.dz-suggestion-mark');
+  await expect(mark).toBeVisible();
+  await page.keyboard.press('Shift+1');
+  // The words are around the middle of the line between the two shapes, 14 px high.
+  const [x, y] = [720, 427];
+  const words = { x: x - 65, y: y - 7, w: 130, h: 14 };
+  const boxOn = async (what: Locator): Promise<Box> => {
+    const b = (await what.boundingBox())!;
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  };
+  await expect.poll(async () => meets(await boxOn(mark), words)).toBe(false);
+  const by = await boxOn(mark);
+  expect(Math.hypot(by.x + 12 - x, by.y + 12 - y)).toBeLessThan(100);
+  await mark.click();
+  await page.keyboard.press('Control+Alt+Enter');
+  await expect.poll(() => board.items().some((i) => i.id === 'l')).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('c');
+  await page.mouse.click(x, y);
+  await page.keyboard.type('Is this right?');
+  await page.keyboard.press('Control+Enter');
+  const [pin, lit] = [page.locator('.dz-pin'), page.locator('.dz-commented')];
+  await expect(pin).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/arrow2.png' });
+  // Its glow goes around them and not through, and its pin is not in one of the shapes.
+  expect(holds(await boxOn(lit), words)).toBe(true);
+  const at = await boxOn(pin);
+  expect(meets(at, words)).toBe(false);
+  expect(Math.abs(at.x - x)).toBeLessThan(110);
+});
+
 test('undoing what Claude linked to takes the arrow too, and copies are the person’s', async ({
   board,
   page,
@@ -602,7 +648,7 @@ test('a comment on an area reaches Claude, who changes what is in it and nothing
   const card = page.getByRole('dialog', { name: 'New comment on an area of the board' });
   await expect(card).toBeVisible();
   await page.keyboard.type('Make this shorter');
-  await page.getByRole('checkbox', { name: 'Send to AI' }).check();
+  await page.getByRole('checkbox', { name: 'Send to the AI' }).check();
   await page.keyboard.press('Control+Enter');
   await expect(
     page.getByRole('button', { name: /Comment from .*Make this shorter/ }),
@@ -1020,7 +1066,7 @@ test('the board goes along with Claude, and stays while the person is at work', 
   await expect(page.getByRole('button', { name: 'Follow AI' })).toHaveCount(0);
   await board.call('add_items', { items: [{ id: 'early', text: 'Early', x: -9000, y: -3000 }] });
   await expect(
-    page.getByRole('button', { name: /AI changed something out of view/ }),
+    page.getByRole('button', { name: /The AI changed something out of view/ }),
   ).toBeVisible();
   await page.keyboard.press('Shift+F');
   await expect.poll(() => inside('early')).toBe(true);
@@ -1042,7 +1088,7 @@ test('the board goes along with Claude, and stays while the person is at work', 
   expect(await inside('far')).toBe(true);
   await page.keyboard.press('Escape');
   await board.call('add_items', { items: [{ id: 'next', text: 'Next', x: 9000, y: 3000 }] });
-  const away = page.getByRole('button', { name: /AI changed something out of view/ });
+  const away = page.getByRole('button', { name: /The AI changed something out of view/ });
   await expect(away).toBeVisible();
   await expect(work).toBeAttached();
   await away.click();
@@ -1264,7 +1310,7 @@ test('a right click on an item, on several and on the board', async ({ board, pa
 
   await page.mouse.click(400, 300, { button: 'right' });
   await item('Ask AI about the selection').click();
-  await expect(page.getByRole('checkbox', { name: 'Send to AI' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Send to the AI' })).toBeChecked();
   await expect(page.locator('blockquote')).toHaveText('Book the room');
   await page.keyboard.press('Escape');
 
@@ -1337,7 +1383,7 @@ test('a narrow window keeps the board, its tools and the menus in reach', async 
   await page.getByRole('menuitem', { name: 'Picture or video' }).click();
   await chooser;
 
-  await page.getByRole('button', { name: 'Comments', exact: true }).click();
+  await reviewButton(page).click();
   const list = page.getByRole('complementary', { name: 'All comments' });
   await expect(list).toBeVisible();
   await page.keyboard.press('Escape');
@@ -1365,7 +1411,7 @@ test('in a narrow window, a reply from the menu of the list closes the list', as
   await page.keyboard.press('Control+Enter');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 600, height: 760 });
-  await page.getByRole('button', { name: /^Comments/ }).click();
+  await reviewButton(page).click();
   const list = page.getByRole('complementary', { name: 'All comments' });
   await list.getByText('Who owns this?').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Reply' }).click();
@@ -2090,11 +2136,11 @@ test('a comment on a board says where it stands with Claude', async ({ page, boa
   await page.keyboard.type('What is missing here? @claude');
   await page.keyboard.press('Control+Enter');
   const status = page.locator('.dz-thread-waits');
-  await expect(status).toHaveText('Waiting for AI.');
+  await expect(status).toHaveText('Waiting for the AI.');
   await expect
     .poll(() => board.call('get_feedback', {}).then((said) => said.includes('What is missing')))
     .toBe(true);
-  await expect(status).toHaveText('AI has seen this.');
+  await expect(status).toHaveText('The AI has seen this.');
 });
 
 test('an arrow shows the color it is drawn in, and keeps the dots off it', async ({
@@ -3252,7 +3298,7 @@ test('a diamond keeps its form while its words are written', async ({ board, pag
 });
 
 test('nothing leads to what Claude did once that is taken back', async ({ board, page }) => {
-  const away = page.getByRole('button', { name: /AI changed something out of view/ });
+  const away = page.getByRole('button', { name: /The AI changed something out of view/ });
   await board.call('add_items', { items: [{ id: 'far', text: 'Far', x: 9000, y: 3000 }] });
   await expect(away).toBeVisible();
   await expect(page.locator('.dz-claude')).toBeAttached();

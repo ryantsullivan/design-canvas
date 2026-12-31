@@ -63,6 +63,7 @@ export function FileTitle({
             ref={button}
             type="button"
             className="dz-title-name"
+            data-bar-title
             dir="auto"
             aria-disabled={disabled || undefined}
             onClick={() => !disabled && onRenaming(true)}
@@ -105,7 +106,7 @@ export function Field({
     field.current?.select();
   }, []);
   return (
-    <span className="dz-title-field" data-text={text}>
+    <span className="dz-title-field" data-bar-title data-text={text}>
       <input
         ref={field}
         aria-label="Title"

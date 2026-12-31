@@ -27,9 +27,10 @@ export function marksOf(editor: BoardEditor, { suggestions, view, window: room }
     if (!box) return [];
     const at = toScreen(view, box);
     const out = at.x > room.w || at.y > room.h || at.x + at.w < 0 || at.y + at.h < 0;
-    // At the corner of an item, and halfway along an arrow, clear of its head.
-    const half = editor.halfwayOf(s, until);
-    const spot = half ? toScreen(view, { ...half, w: 0, h: 0 }) : { x: at.x + at.w, y: at.y };
+    // At the corner of an item. On an arrow it is halfway, clear of its head, and over the words there.
+    const middle = editor.middleOf(s.item, until);
+    const on = middle && toScreen(view, middle);
+    const spot = on ? { x: on.x, y: on.w > 0 ? on.y - 10 : on.y } : { x: at.x + at.w, y: at.y };
     return out ? [] : [{ s, at, spot }];
   });
 }
@@ -123,7 +124,7 @@ export function BoardSuggestions({ editor, state }: { editor: BoardEditor; state
             type="button"
             className="dz-suggestion-mark"
             style={{ left: spot.x, top: spot.y - MARK / 2 }}
-            aria-label={`Go to the suggestion for ${editor.whatIs(s)}${by(s) === 'claude' ? ', by AI' : ''}`}
+            aria-label={`Go to the suggestion for ${editor.whatIs(s)}${by(s) === 'claude' ? ', by the AI' : ''}`}
             onClick={() => {
               // The mark makes way for the card, so the keyboard goes to the board.
               editor.focusCanvas();

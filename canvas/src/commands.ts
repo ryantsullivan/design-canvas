@@ -45,6 +45,40 @@ export interface Command {
   run: () => void;
 }
 
+/** Settling every suggestion at once, as the bar over them does. */
+export const settleAll = ({
+  count,
+  editable,
+  fits,
+  accept,
+  reject,
+}: {
+  count: number;
+  editable: boolean;
+  /** Whether one of them can still go in. */
+  fits: boolean;
+  accept: () => void;
+  reject: () => void;
+}): Command[] => {
+  const all = { group: 'Review' as const, keys: '', keywords: ['suggestions', 'review', 'every'] };
+  return [
+    {
+      ...all,
+      id: 'suggestions.accept',
+      title: 'Accept all suggestions',
+      enabled: editable && count > 0 && fits,
+      run: accept,
+    },
+    {
+      ...all,
+      id: 'suggestions.reject',
+      title: 'Reject all suggestions',
+      enabled: editable && count > 0,
+      run: reject,
+    },
+  ];
+};
+
 const ARROWS: Record<string, string> = {
   ArrowLeft: '←',
   ArrowRight: '→',

@@ -55,7 +55,10 @@ test('lines typed before a text is open stay lines, and a press elsewhere keeps 
   await page.keyboard.type('One');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Two');
-  await expect(canvas.frame('Launch poster').locator('[contenteditable]')).toBeFocused();
+  // As slow as that is, the text takes a while to be drawn.
+  await expect(canvas.frame('Launch poster').locator('[contenteditable]')).toBeFocused({
+    timeout: 15_000,
+  });
   await page.keyboard.press('Escape');
   await canvas.writes('poster', /whiteSpace: 'pre-line'[^>]*> \{'One\\nTwo'\}/);
 

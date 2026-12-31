@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from 'react';
-import { Button, IconButton, ReviewBar } from '@canvas/design';
+import { Button, IconButton, REVIEW_KEYS, ReviewBar } from '@canvas/design';
 import { ArtboardFrame } from './ArtboardFrame';
 import type { Artboard, Suggestion } from './design';
 import type { Talk } from './talk';
@@ -184,16 +184,6 @@ function OneByOne({
           </span>
           <IconButton
             size="sm"
-            label="Reject this change"
-            aria-label={`Reject the change: ${reason}`}
-            className="dc-suggestion-reject"
-            disabled={disabled}
-            onClick={() => onSettle?.(i, false)}
-          >
-            <X size={16} aria-hidden="true" />
-          </IconButton>
-          <IconButton
-            size="sm"
             label="Accept this change"
             aria-label={`Accept the change: ${reason}`}
             className="dc-suggestion-accept"
@@ -201,6 +191,16 @@ function OneByOne({
             onClick={() => onSettle?.(i, true)}
           >
             <Check size={16} aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label="Reject this change"
+            aria-label={`Reject the change: ${reason}`}
+            className="dc-suggestion-reject"
+            disabled={disabled}
+            onClick={() => onSettle?.(i, false)}
+          >
+            <X size={16} aria-hidden="true" />
           </IconButton>
         </li>
       ))}
@@ -253,7 +253,7 @@ export function SuggestionBar(p: SuggestionBarProps) {
               onClick={p.again.ask}
             >
               <Sparkles size={14} aria-hidden="true" className="dz-ask" />
-              {p.again.asked ? 'Waiting for AI' : 'Ask AI again'}
+              {p.again.asked ? 'Waiting for the AI' : 'Ask AI again'}
             </Button>
           )}
         </div>
@@ -282,27 +282,27 @@ export function SuggestionBar(p: SuggestionBarProps) {
         <span className="dz-suggestion-answers">
           <IconButton
             size="sm"
-            label={`Reject${all}`}
-            aria-label={`Reject${all || ' the suggestion'} for ${p.name}`}
-            className="dc-suggestion-reject"
-            disabled={p.disabled}
-            onClick={p.onReject}
-            {...hint('Mod-Backspace')}
-          >
-            <X size={16} aria-hidden="true" />
-            <span>{`Reject${all}`}</span>
-          </IconButton>
-          <IconButton
-            size="sm"
             label={`Accept${accepts}`}
             aria-label={`Accept${accepts || ' the suggestion'} for ${p.name}`}
             className="dc-suggestion-accept"
             disabled={p.disabled || !!p.blocked}
             onClick={p.onAccept}
-            {...hint('Mod-Enter')}
+            {...hint(REVIEW_KEYS.accept)}
           >
             <Check size={16} aria-hidden="true" />
             <span>{`Accept${accepts}`}</span>
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`Reject${all}`}
+            aria-label={`Reject${all || ' the suggestion'} for ${p.name}`}
+            className="dc-suggestion-reject"
+            disabled={p.disabled}
+            onClick={p.onReject}
+            {...hint(REVIEW_KEYS.reject)}
+          >
+            <X size={16} aria-hidden="true" />
+            <span>{`Reject${all}`}</span>
           </IconButton>
         </span>
       </div>
@@ -338,18 +338,18 @@ export function ReviewAll({
       count={`${count === 1 ? '1 suggestion' : `${count} suggestions`}${changes === count ? '' : `, ${changes} changes`}`}
       onPrevious={() => onGo(-1)}
       onNext={() => onGo(1)}
-      previousShortcut="["
-      nextShortcut="]"
+      previousShortcut={REVIEW_KEYS.previous}
+      nextShortcut={REVIEW_KEYS.next}
     >
-      <Button size="sm" variant="ghost" disabled={disabled} onClick={onReject}>
-        {changes === 1 ? 'Reject' : `Reject all ${changes}`}
-      </Button>
       <Button size="sm" variant="primary" disabled={disabled || blocked} onClick={onAccept}>
         {changes === 1
           ? 'Accept'
           : fits < changes
             ? `Accept ${fits} of ${changes}`
             : `Accept all ${changes}`}
+      </Button>
+      <Button size="sm" variant="ghost" disabled={disabled} onClick={onReject}>
+        {changes === 1 ? 'Reject' : `Reject all ${changes}`}
       </Button>
     </ReviewBar>
   );
@@ -738,7 +738,7 @@ export function Suggestions({ editor, state }: Props) {
               className="dz-suggestion-mark"
               data-author={by(s)}
               style={{ left: mark.x, top: mark.y }}
-              aria-label={`Go to the suggestion for ${name}${by(s) === 'claude' ? ', by AI' : ''}`}
+              aria-label={`Go to the suggestion for ${name}${by(s) === 'claude' ? ', by the AI' : ''}`}
               onClick={() => review.goTo(s)}
               onContextMenu={(e) => openMenu(e, s)}
             >

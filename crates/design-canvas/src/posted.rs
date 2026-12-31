@@ -146,10 +146,14 @@ impl Posted {
         if now.given.contains(key) {
             return "seen";
         }
-        let awaited = now.awaited(path);
         drop(now);
-        let heard = || self.state_dir.as_deref().is_some_and(crate::listen::is_heard);
-        if awaited || heard() { "waiting" } else { "away" }
+        if self.is_heard(path) { "waiting" } else { "away" }
+    }
+
+    /// Whether Claude listens for what is asked in the design or the board at `path`.
+    pub(crate) fn is_heard(&self, path: &str) -> bool {
+        let awaited = self.now.lock().unwrap().awaited(path);
+        awaited || self.state_dir.as_deref().is_some_and(crate::listen::is_heard)
     }
 
     /// The repairs that were asked for.

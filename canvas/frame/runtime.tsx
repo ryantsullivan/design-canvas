@@ -740,6 +740,8 @@ interface Retyping {
   /** Whether the page heard of new words, and may have written them. */
   said: boolean;
   done: boolean;
+  /** Whether the page has yet to say that the words are in the code, once they are done. */
+  unwritten: boolean;
 }
 let retyping: Retyping | null = null;
 
@@ -781,13 +783,16 @@ function setAside() {
 
 /** Take away new words that were not kept. Words still open for typing belong to the person. `key` says whose
  * they were, when others can be open by now. */
-function putBack(key?: string) {
+function putBack(key?: string, saved?: string) {
+  // Others are saved than the last that were typed, whose words are not in any version yet.
+  if (saved !== undefined && retyping?.unwritten && retyping.key !== saved) return;
   if (key !== undefined && retyping?.key !== key) {
     const at = written.findLastIndex((w) => w.key === key);
     if (at >= 0) written.splice(at, 1)[0]!.back();
     return redraw();
   }
   if (!retyping?.done) return;
+  retyping.unwritten = false;
   // Those before it are still being saved.
   if (key !== undefined && !coming) return closeUnchanged();
   // A newer version is on its way, or waited for the words, and takes their place itself.
@@ -1152,6 +1157,8 @@ function retype(
     // One that was only just made may not be drawn yet. What is typed for it is kept until it is.
     if (!fresh) return tell({ type: 'retyped', key, text: null, was: '', how: 'leave' });
     awaiting = key;
+    // What waited for the words before can be what draws it.
+    if (held) void load(held);
     return tellAwaited();
   }
   const found = among && meant(outer, among, at, piece);
@@ -1204,7 +1211,9 @@ function retype(
     typed: false,
     said: false,
     done: false,
+    unwritten: false,
   };
+  opened = Infinity;
   reachable(true);
   // The page needs to know where they are, so that everything beside them is its own.
   if (found) report();
@@ -1277,6 +1286,8 @@ const LATE = 500;
 let first: { page: string[]; here: string[] } = { page: [], here: [] };
 /** Until when that is so. */
 let until = 0;
+/** When the words that are open got the keyboard. Until they have it, that is still to come. */
+let opened = -Infinity;
 /** The words as they were before all that, up to where they are typed, and those after it. */
 let base = '';
 let after = '';
@@ -1313,7 +1324,8 @@ function giveUp(how: 'keys' | 'leave') {
   awaiting = null;
   const text = wordsOf([...first.page, ...first.here]).trim() || null;
   tell({ type: 'retyped', key, text, was: '', how });
-  handing = how === 'keys';
+  if (how === 'keys') handOver();
+  else handing = false;
 }
 addEventListener('blur', () => giveUp('leave'));
 
@@ -1423,6 +1435,7 @@ function type(el: HTMLElement, all: boolean, at?: { x: number; y: number }) {
   const words = wordsOf(keys, base);
   if (keys.length > 0 && (words || !all)) write(el, words, after);
   until = performance.now() + LATE;
+  opened = performance.now();
 }
 
 // The page gives the frame the keyboard on another way than its messages come, so it may arrive after
@@ -1434,16 +1447,39 @@ addEventListener('focus', () => {
 
 /** Whether the page is about to take the keyboard back. What is pressed until then is meant for it. */
 let handing = false;
-addEventListener('blur', () => (handing = false));
+/** How long that may take. The page takes no key for longer either. */
+const HANDING = 5000;
+let handingEnds: number | undefined;
+function handOver() {
+  handing = true;
+  clearTimeout(handingEnds);
+  handingEnds = window.setTimeout(handedOver, HANDING);
+}
+addEventListener('blur', handedOver);
+/** The page has the keyboard, so no more keys come from here for it. */
+function handedOver() {
+  // Not before those that wait.
+  if (late) return void (late.left = true);
+  if (handing) tell({ type: 'handed' });
+  handing = false;
+}
 
 /** Give a key to the page. An artboard's own code can make key events too, and those stay here. */
-function hand(e: KeyboardEvent, type: 'keydown' | 'keyup') {
+function hand(e: KeyboardEvent) {
   if (!e.isTrusted) return;
   e.preventDefault();
   e.stopPropagation();
-  const { key, code, ctrlKey, metaKey, altKey, shiftKey, repeat } = e;
-  tell({ type: 'key', press: type, key, code, ctrlKey, metaKey, altKey, shiftKey, repeat });
+  tell({ type: 'key', press: e.type as 'keydown' | 'keyup', ...keyOf(e) });
 }
+const keyOf = ({ key, code, ctrlKey, metaKey, altKey, shiftKey, repeat }: KeyboardEvent) => ({
+  key,
+  code,
+  ctrlKey,
+  metaKey,
+  altKey,
+  shiftKey,
+  repeat,
+});
 
 /** While nobody types here the canvas has the pointer, and nothing here is under it. */
 const away = new CSSStyleSheet();
@@ -1503,11 +1539,13 @@ function finish(how: 'keys' | 'leave', on?: 1 | -1) {
   const changed =
     now !== text || (relooked && JSON.stringify(lettered?.bits) !== JSON.stringify(bits));
   // New words stay on show until the artboard is drawn again with them written.
-  if (!changed) closeUnchanged();
+  if (changed) retyping.unwritten = true;
+  else closeUnchanged();
   const told = changed || said ? now : null;
   tell({ type: 'retyped', key, text: told, was: text, lettered, how, on, ...which, dir });
   // What is typed on the way to the next cell is kept for that.
-  handing = how === 'keys' && !on;
+  if (how === 'keys' && !on) handOver();
+  else handing = false;
   if (on) going = performance.now();
   // What waited has the words as they were a moment ago. With new ones, the page says when to draw it.
   if (held && !changed) void load(held);
@@ -1522,17 +1560,91 @@ addEventListener(
     settleKeys();
     // The page has everything beside the words, but for the moment until it knows where they are. The keys
     // go back to it all the same.
-    if (retyping && !retyping.done && !retyping.el.contains(e.target as Node)) {
-      e.preventDefault();
-      finish('keys');
-    } else if (awaiting) {
-      // Words that are not drawn yet have no place that the page could leave out, so every press is elsewhere.
-      e.preventDefault();
-      giveUp('keys');
-    }
+    const open = !!retyping && !retyping.done;
+    if (spots || (open && retyping!.el.contains(e.target as Node))) return;
+    if (open || awaiting || document.hasFocus()) e.preventDefault();
+    if (!late && open && performance.now() > opened + LATE) return finish('keys');
+    if (e.isTrusted && !late && pressedBeside(e)) return;
+    // Between two cells the keys are kept for the next one, so there it ends nothing.
+    if (!e.isTrusted || (!isOpen() && (isGoing() || !document.hasFocus()))) return;
+    // What the page heard for the words can still be on its way, so they end once it says that all is here.
+    const asked = !!late;
+    late ??= { since: performance.now(), all: [] };
+    late.all.push({ press: e, open });
+    if (!asked) tell({ type: 'beside' });
+    else late.again = true;
   },
   true,
 );
+
+/** Presses that may be beside the words, and the keys since the first, in their order. They wait for the page to
+ * say that all it heard for the words before is here. `again` is for a press after it was asked. */
+let late: {
+  since: number;
+  again?: boolean;
+  /** Whether the page got the keyboard meanwhile. */
+  left?: boolean;
+  all: ({ press: PointerEvent; open: boolean } | KeyboardEvent)[];
+} | null = null;
+const isOpen = () => !!awaiting || (!!retyping && !retyping.done);
+function keepLate(e: KeyboardEvent) {
+  // A page that only shows the artboard does not answer.
+  if (late && !isOpen() && performance.now() - late.since > OPENS) late = null;
+  if (!late || !e.isTrusted) return false;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  late.all.push(e);
+  return true;
+}
+/** All is here. A press reaches an artboard only once the page has opened words in it, so it came after that. */
+function heardAll() {
+  if (!late) return;
+  if (late.again) {
+    late.again = false;
+    return tell({ type: 'beside' });
+  }
+  let ended = false;
+  for (const one of late.all)
+    if ('press' in one) {
+      const { press: at, open } = one;
+      // Before the words were open here nothing was under the pointer, so only now it shows whether they were.
+      const on = open ? null : document.elementFromPoint(at.clientX, at.clientY);
+      if (retyping && !retyping.done && retyping.el.contains(on)) continue;
+      if (!isOpen() && isGoing() && !pressedBeside(at)) continue;
+      giveUp('keys');
+      finish('keys');
+      ended = true;
+    } else if (isOpen()) {
+      if (one.type === 'keydown') pressLate(one);
+    } else if (ended || handing) hand(one);
+    else if (one.type === 'keydown') pressLate(one);
+  const { left } = late;
+  late = null;
+  if (left && !document.hasFocus()) handedOver();
+}
+/** Press a key that waited, as if it came now. Left out are those that only the browser can
+ * press, such as to paste. At once they would change words that the press was to end. */
+function pressLate(e: KeyboardEvent) {
+  const open = !!retyping && !retyping.done;
+  if (open && (pressed(e, 'Mod-Enter') || pressed(e, FIND))) {
+    finish('keys');
+    return pressed(e, FIND) ? hand(e) : undefined;
+  }
+  const does = pressed(e, UNDO) ? 'undo' : e.key === 'Delete' ? 'forwardDelete' : null;
+  if (open && does) {
+    settleKeys();
+    return void document.execCommand(does);
+  }
+  const key = typing(e) ?? movingOn(e, true);
+  const lettered = LETTERS.find(([keys]) => pressed(e, keys));
+  if (key && !isOpen()) early.push(key);
+  else if (key) press(key, 'here');
+  else if (lettered) letter(lettered[1]);
+  else if (open && pressed(e, 'Mod-A')) {
+    settleKeys();
+    getSelection()?.selectAllChildren(retyping!.el);
+  }
+}
 // A click in the words only puts the caret there. A label around them would press what it belongs to.
 addEventListener(
   'click',
@@ -1698,7 +1810,8 @@ const PRESSED = 'button, summary';
 addEventListener(
   'keydown',
   (e) => {
-    if (handing && !(retyping && !retyping.done)) return hand(e, 'keydown');
+    if (keepLate(e)) return;
+    if (handing && !(retyping && !retyping.done)) return hand(e);
     if (isGoing() && !(retyping && !retyping.done) && e.isTrusted) {
       const next = movingOn(e, early.length > 0) ?? typing(e);
       if (next) {
@@ -1745,11 +1858,11 @@ addEventListener(
         // Nothing was typed in the cell yet, so it is the row or the column that is taken back.
         e.preventDefault();
         finish('keys');
-        return hand(e, 'keydown');
+        return hand(e);
       } else if (pressed(e, FIND) && e.isTrusted) {
         // The page finds words, in this artboard and the others. The browser would only look here.
         finish('keys');
-        return hand(e, 'keydown');
+        return hand(e);
       } else if (lettered && e.isTrusted) {
         e.preventDefault();
         letter(lettered[1]);
@@ -1770,7 +1883,8 @@ addEventListener(
 addEventListener(
   'keyup',
   (e) => {
-    if (handing && !(retyping && !retyping.done)) hand(e, 'keyup');
+    if (keepLate(e)) return;
+    if (handing && !(retyping && !retyping.done)) hand(e);
   },
   true,
 );
@@ -2029,6 +2143,16 @@ async function load(message: Load) {
       held = message;
       return;
     }
+    // One from before the person's last letters has the words without them. The page says when they are written.
+    if (retyping?.unwritten && current && next > current.rev) {
+      held = message;
+      setTimeout(() => {
+        if (held !== message || (retyping && !retyping.done)) return;
+        if (retyping) retyping.unwritten = false;
+        void load(message);
+      }, OPENS);
+      return;
+    }
     held = coming = null;
     waits = 0;
     const Artboard = module.default;
@@ -2070,14 +2194,18 @@ async function load(message: Load) {
   }
 }
 
-/** Words to open that were typed in a moment ago. They open once the version that has them is drawn, since
+/** Words to open that were typed in a moment ago, or beside such. They open once the version that has them is drawn, since
  * what the page knows of them is about that one. Until then keys are kept as they are after Tab. */
 let returning: { m: Extract<ToFrame, { type: 'retype' }>; timer: number } | null = null;
 
 function comesBack(m: Extract<ToFrame, { type: 'retype' }>): boolean {
   finish('leave');
   const typedHere = [...written, ...(retyping ? [retyping] : [])].some((w) => w.key === m.key);
-  if (!typedHere || !current || m.rev <= current.rev || failed) return false;
+  // So do others while that version is on its way with what was typed beside them. Opened before it, they
+  // would keep it from being drawn. Words that still show as they were typed can stay so.
+  const shows = written.length > 0 || !!retyping;
+  const onItsWay = !m.typed && !shows && !!coming && coming.rev >= m.rev;
+  if (!(typedHere || onItsWay) || !current || m.rev <= current.rev || failed) return false;
   returning = { m, timer: window.setTimeout(() => openReturned(true), OPENS) };
   going = performance.now();
   handing = false;
@@ -2095,14 +2223,31 @@ function openReturned(late = false) {
 }
 
 /** Others are to be opened, or none. */
-function returnNoMore() {
+function returnNoMore(how: 'keys' | 'leave' = 'leave') {
   if (!returning) return;
   clearTimeout(returning.timer);
-  tell({ type: 'retyped', key: returning.m.key, text: null, was: '', how: 'leave' });
+  tell({ type: 'retyped', key: returning.m.key, text: null, was: '', how });
   returning = null;
 }
 // Whoever goes on to something else no longer wants them.
-addEventListener('blur', returnNoMore);
+addEventListener('blur', () => returnNoMore());
+/** Whether a press is beside words that are to be opened, which then stay closed. */
+function pressedBeside({ clientX: x, clientY: y }: PointerEvent): boolean {
+  const box = returning && find(returning.m.key)?.getBoundingClientRect();
+  const at = returning?.m.at;
+  // The version that is coming can have it under another key, but not elsewhere.
+  if (at && Math.hypot(x - at.x, y - at.y) < 5) return false;
+  if (!box || (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) return false;
+  if (early.length > 0 || returning!.m.typed?.length) {
+    // What was typed for them is written, so they open for that and end.
+    early.push('Escape');
+    return true;
+  }
+  returnNoMore('keys');
+  going = -Infinity;
+  handOver();
+  return true;
+}
 
 port.addEventListener('message', (e) => {
   hear(apply(dataOf, e, []) as ToFrame);
@@ -2176,13 +2321,15 @@ function hear(m: ToFrame) {
     returnNoMore();
     giveUp('leave');
     finish('leave');
-  } else if (m.type === 'press') press(m.typed, 'page');
+  } else if (m.type === 'beside') heardAll();
+  else if (m.type === 'press') press(m.typed, 'page');
   else if (m.type === 'letter') letter(m.what);
-  else if (m.type === 'unretype') putBack(m.key);
+  else if (m.type === 'unretype') putBack(m.key, m.saved);
   else if (m.type === 'play') {
     presented = !!m.full;
     spots = m.spots;
     played = true;
+    late = null;
     reachable(true);
     over = undefined;
     reach();

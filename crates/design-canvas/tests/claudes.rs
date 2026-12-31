@@ -241,6 +241,14 @@ async fn what_is_as_it_was_is_said_by_name() {
     ok(&engine, "propose_edit", edit("Team offsite", "Staff picnic")).await;
     assert_eq!(undo().await, json!(["“One” says “Team offsite” again."]));
     asks(dir.path());
+    let slider =
+        json!({ "type": "slider", "label": "Space here", "value": 24, "min": 8, "max": 48 });
+    let main = json!([{ "element": "One/main", "style": "gap" }]);
+    let slider =
+        json!({ "path": "d", "artboard": "one", "name": "gap", "tweak": slider, "uses": main });
+    ok(&engine, "add_tweak", slider).await;
+    assert_eq!(undo().await, json!(["“One” has its old tweaks back."]));
+    asks(dir.path());
     let other = json!({ "path": "d", "artboard": "one", "name": "Card", "height": 1234 });
     ok(&engine, "update_artboard", other).await;
     assert_eq!(

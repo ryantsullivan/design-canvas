@@ -290,7 +290,7 @@ export class Talk {
     const last = news.at(-1);
     if (last)
       this.ground.say(
-        `AI answered on ${this.ground.find(last.anchor).name}: ${plainWords(last.comments.at(-1)!.body)}`,
+        `The AI answered on ${this.ground.find(last.anchor).name}: ${plainWords(last.comments.at(-1)!.body)}`,
       );
   }
 
@@ -539,7 +539,7 @@ export class Talk {
       const { again } = this.state;
       this.set({ draft: null, open: id, again: again + 1, back: here ? id : null });
     }
-    this.ground.say(toClaude ? 'Waiting for AI.' : 'Comment added.');
+    this.ground.say(toClaude ? 'Waiting for the AI.' : 'Comment added.');
   };
 
   /** Begin a thread for Claude from somewhere else on the page. Says whether it could be done. */
@@ -547,7 +547,7 @@ export class Talk {
     const words = await this.words(body, true);
     if (!this.ground.guard('talk')) return false;
     begin(this.ground.doc, anchor, words);
-    this.ground.say('Waiting for AI.');
+    this.ground.say('Waiting for the AI.');
     return true;
   };
 
@@ -581,7 +581,9 @@ export class Talk {
     if (!thread) return;
     if (!this.ground.guard('talk')) return this.back(id, body);
     answer(this.ground.doc, thread, words);
-    this.ground.say(words.toClaude || goesToClaude(thread) ? 'Waiting for AI.' : 'Reply added.');
+    this.ground.say(
+      words.toClaude || goesToClaude(thread) ? 'Waiting for the AI.' : 'Reply added.',
+    );
   };
 
   resolve = (id: string, status: 'open' | 'resolved') => {

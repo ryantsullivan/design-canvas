@@ -115,6 +115,11 @@ test('a title begins a design or a board', async ({ engine, page }) => {
   expect((await page.locator('.dz-home > ul').boundingBox())!.y).toBe(list!.y);
   await page.getByRole('button', { name: 'New board' }).click();
   await expect(page).toHaveTitle('Team plan');
+  // The person goes on typing, and says what it is for.
+  await expect(page.getByRole('textbox', { name: 'What this board is for' })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'What this board is for' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'What this board is for' })).not.toBeFocused();
   await expect(page.getByRole('application', { name: 'Board' })).toBeVisible();
   await page.goto(new URL('./?list', page.url()).href);
 
@@ -595,12 +600,12 @@ test('a damaged file says what is wrong, and Claude can be asked to repair it', 
     const ask = page.getByRole('button', { name: 'Ask AI to repair it' });
     await expect(ask.locator('svg')).toHaveCSS('color', CLAUDE);
     await ask.click();
-    await expect(page.getByText('Waiting for AI.')).toBeVisible();
+    await expect(page.getByText('Waiting for the AI.')).toBeVisible();
     const asked = await engine.call('get_feedback', { path });
     expect(asked).toContain(`${path}/${file}`);
     await page.goto(new URL('./?list', page.url()).href);
     const torn = page.getByRole('listitem').filter({ hasText: path });
-    await expect(torn).toContainText('Waiting for AI.');
+    await expect(torn).toContainText('Waiting for the AI.');
     await page.goBack();
     await expect(page.getByRole('button', { name: 'Ask again' })).toBeVisible({ timeout: 15_000 });
     // It opens by itself.

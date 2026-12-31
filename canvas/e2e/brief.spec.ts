@@ -38,7 +38,7 @@ test('a brief on an empty design asks Claude for the first draft', async ({ engi
     { name: 'rules.txt', mimeType: 'text/plain', buffer: Buffer.from('Nobody swims alone.') },
     { name: 'old.txt', mimeType: 'text/plain', buffer: Buffer.from('Never mind this.') },
   ]);
-  const files = start.getByRole('list', { name: 'Files for AI' });
+  const files = start.getByRole('list', { name: 'Files for the AI' });
   await expect(files.getByRole('listitem')).toHaveText(['rules.txt', 'old.txt']);
   await start.getByRole('button', { name: 'Take out old.txt' }).click();
   await expect(start.getByRole('button', { name: 'Take out rules.txt' })).toBeFocused();
@@ -46,7 +46,7 @@ test('a brief on an empty design asks Claude for the first draft', async ({ engi
 
   await brief.focus();
   await page.keyboard.press('Control+Enter');
-  const asked = page.getByRole('region', { name: 'What AI was asked for' });
+  const asked = page.getByRole('region', { name: 'What the AI was asked for' });
   await expect(asked).toContainText('Sign up for a lake swim, on a phone');
   await expect(start).toHaveCount(0);
   // The card of the page says how it stands.
@@ -80,14 +80,14 @@ test('a request that Claude does not have yet can be changed', async ({ engine, 
   const buffer = Buffer.from('Out on Tuesday.');
   await (await chosen).setFiles([{ name: 'log.txt', mimeType: 'text/plain', buffer }]);
   await page.getByRole('button', { name: 'Ask AI for a draft' }).click();
-  const asked = page.getByRole('region', { name: 'What AI was asked for' });
+  const asked = page.getByRole('region', { name: 'What the AI was asked for' });
   await expect(asked).toBeVisible();
   // Also in another tab, and after a reload.
   await page.reload();
   await expect(asked).toBeVisible();
   await asked.getByRole('button', { name: 'Change the request' }).click();
   await expect(brief).toHaveValue('A retro of the spring release');
-  await expect(page.getByRole('list', { name: 'Files for AI' })).toHaveText('log.txt');
+  await expect(page.getByRole('list', { name: 'Files for the AI' })).toHaveText('log.txt');
   await expect(page.getByRole('region', { name: /^First version by (the )?AI$/ })).toHaveCount(0);
   expect(asks(engine)).toEqual([]);
   // And sent again with its file, and written anew when Claude's turn ended with an error.
@@ -112,12 +112,12 @@ test('Claude can be asked to draw from files that are on the canvas', async ({ e
   engine.put('notes.md', '# Boat trips\n\nPeople book the boat for two hours.');
   await engine.call('add_reference', { path: 'designs/sketched', files: ['notes.md'] });
   await page.goto(url);
-  const start = page.getByRole('region', { name: 'AI can draw from this file.' });
+  const start = page.getByRole('region', { name: 'The AI can draw from this file.' });
   await start.getByRole('textbox').fill('Book a boot, on a phone');
   await start.getByRole('button', { name: 'Ask AI for a draft' }).click();
   await expect(start).toHaveCount(0);
   // The request can still be changed there, and closed so that it covers nothing.
-  const asked = page.getByRole('region', { name: 'What AI was asked for' });
+  const asked = page.getByRole('region', { name: 'What the AI was asked for' });
   await asked.getByRole('button', { name: 'Close' }).click();
   await expect(asked).toHaveCount(0);
   await expect(start).toHaveCount(0);
@@ -152,7 +152,7 @@ test('files that were chosen stay while another tool is used', async ({ engine, 
   await page.getByRole('button', { name: 'Add files' }).click();
   const buffer = Buffer.from('Nobody swims alone.');
   await (await chosen).setFiles([{ name: 'rules.txt', mimeType: 'text/plain', buffer }]);
-  const files = page.getByRole('list', { name: 'Files for AI' });
+  const files = page.getByRole('list', { name: 'Files for the AI' });
   await expect(files).toHaveText('rules.txt');
   await page.locator('#dz-stage').focus();
   await page.keyboard.press('a');
@@ -171,10 +171,10 @@ test('Claude is asked too when more files are on the canvas than it gets at once
   await engine.call('add_reference', { path: 'designs/many', files: names.slice(0, 12) });
   await engine.call('add_reference', { path: 'designs/many', files: names.slice(12) });
   await page.goto(url);
-  const start = page.getByRole('region', { name: 'AI can draw from these files.' });
+  const start = page.getByRole('region', { name: 'The AI can draw from these files.' });
   await start.getByRole('textbox').fill('One screen from all of these');
   await start.getByRole('button', { name: 'Ask AI for a draft' }).click();
-  await expect(page.getByRole('region', { name: 'What AI was asked for' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What the AI was asked for' })).toBeVisible();
   expect(asks(engine)[0]!.files).toHaveLength(20);
 });
 
@@ -188,7 +188,7 @@ test('another request can be written when Claude has one beside other things', a
   // Its field comes back also where it was closed.
   await page.evaluate(() => localStorage.setItem('design-canvas.start boards/busy', 'false'));
   await page.getByRole('button', { name: 'Ask AI for a draft' }).click();
-  const asked = page.getByRole('region', { name: 'What AI was asked for' });
+  const asked = page.getByRole('region', { name: 'What the AI was asked for' });
   await expect(asked).toContainText('The first draft shows here');
   const all = JSON.parse(engine.read('.canvas-engine/asks.json')) as { asks: object[] };
   Object.assign(all.asks[0]!, { given: Date.now(), over: true });

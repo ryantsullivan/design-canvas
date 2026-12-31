@@ -10,18 +10,18 @@ import {
   StatusGroup,
   Tooltip,
   TooltipProvider,
-  TopBarShell,
+  REVIEW_KEYS,
   useAllFiles,
 } from '@canvas/design';
 import { Away } from './Away';
 import { CommandMenu } from './CommandMenu';
 import { Compare, ExplorationsStrip, useExplorations } from './ExplorationsView';
-import { FIND, UNDO, useCommandKeys, type Command } from './commands';
+import { FIND, settleAll, UNDO, useCommandKeys, type Command } from './commands';
 import { Comments, CommentsPanel, useTalk } from './Comments';
 import type { Mode } from './design';
 import { askForMenu, browsersMenu, usePageMenu } from './ContextMenu';
-import { Decisions, ReviewButton } from './DecisionsView';
-import { stateName, type Rewording } from './decisions';
+import { Decisions } from './DecisionsView';
+import { type Rewording } from './decisions';
 import { DesignMenu } from './DesignMenu';
 import { Dropping } from './Dropping';
 import { Editor } from './editor';
@@ -37,7 +37,6 @@ import { SIDES } from './FloatingBar';
 import { namesOf } from './labels';
 import { Lying, Side, type Panel } from './Side';
 import {
-  BadgeCheck,
   Grid3x3,
   History as HistoryIcon,
   LayoutTemplate,
@@ -76,6 +75,7 @@ import { Notice } from './Notice';
 import { UnsavedNotice, useUnsaved } from './Unsaved';
 import { tableCommands } from './rows';
 import {
+  animationField,
   backgroundField,
   homeCommand,
   toAllFiles,
@@ -89,7 +89,7 @@ import { BoardPage } from './board/BoardPage';
 import { useFirstDraft } from './Brief';
 import { StartDesign, StartFromFiles } from './Start';
 import { lyingIn, Suggestions } from './Suggestions';
-import { TopActions, useMedia } from './TopBar';
+import { TopBar, useMedia } from './TopBar';
 import { NotHere, NOWHERE, Unopened } from './Unopened';
 import { toCanvas } from './view';
 
@@ -643,7 +643,9 @@ function Canvas({ editor }: { editor: Editor }) {
         id: 'suggestion.next',
         title: 'Next suggestion',
         group: 'Review',
-        keys: ']',
+        keys: REVIEW_KEYS.next,
+        anywhere: [REVIEW_KEYS.next],
+        also: [']'],
         enabled: design.suggestions.length > 0,
         run: () => review.go(1),
       },
@@ -651,7 +653,9 @@ function Canvas({ editor }: { editor: Editor }) {
         id: 'suggestion.before',
         title: 'Previous suggestion',
         group: 'Review',
-        keys: '[',
+        keys: REVIEW_KEYS.previous,
+        anywhere: [REVIEW_KEYS.previous],
+        also: ['['],
         enabled: design.suggestions.length > 0,
         run: () => review.go(-1),
       },
@@ -669,8 +673,9 @@ function Canvas({ editor }: { editor: Editor }) {
         title: 'Accept the suggestion',
         group: 'Review',
         // The same keys end typing, and may still be down.
-        keys: 'Mod-Enter',
-        anywhere: ['Mod-Alt-Enter'],
+        keys: REVIEW_KEYS.accept,
+        anywhere: [REVIEW_KEYS.accept],
+        also: ['Mod-Enter'],
         once: true,
         enabled: editable && !!suggested && !review.blocked(suggested),
         run: () => void review.accept([suggested!]),
@@ -679,10 +684,19 @@ function Canvas({ editor }: { editor: Editor }) {
         id: 'suggestion.reject',
         title: 'Reject the suggestion',
         group: 'Review',
-        keys: 'Mod-Backspace',
+        keys: REVIEW_KEYS.reject,
+        anywhere: [REVIEW_KEYS.reject],
+        also: ['Mod-Backspace'],
         enabled: editable && !!suggested,
         run: () => review.reject([suggested!]),
       },
+      ...settleAll({
+        count: design.suggestions.length,
+        editable,
+        fits: design.suggestions.some((s) => !review.blocked(s)),
+        accept: () => void review.accept(design.suggestions),
+        reject: () => review.reject(design.suggestions),
+      }),
       // These two put nothing down.
       ...tools.filter((t) => t.group === 'View'),
       {
@@ -740,6 +754,19 @@ function Canvas({ editor }: { editor: Editor }) {
         run: () => void editor.fitHeight(),
       },
       {
+        id: 'animation',
+        title: 'Set the length of the animation',
+        group: 'Edit',
+        keys: '',
+        keywords: ['animation', 'animate', 'motion', 'video', 'seconds', 'duration', 'timing'],
+        enabled: editable && !!editor.current,
+        run: () => {
+          editor.select({ artboards: [editor.current!.id], keys: [] });
+          if (!shows('properties')) toggle('properties');
+          openField(animationField, () => {});
+        },
+      },
+      {
         id: 'background',
         title: 'Set the background color',
         group: 'Edit',
@@ -776,12 +803,28 @@ function Canvas({ editor }: { editor: Editor }) {
       },
       {
         id: 'ask.selection',
-        title: 'Ask AI about the selection',
+        title: some ? 'Ask AI about the selection' : 'Ask AI',
         group: 'Review',
         keys: 'Alt-Shift-A',
         keywords: ['question', 'change', 'request', 'Claude'],
-        enabled: editable && selection.artboards.length > 0 && !state.playing,
+        enabled: editable && !state.playing,
         run: editor.askAboutSelection,
+      },
+      {
+        id: 'reviewing',
+        title: 'Suggestions and comments',
+        group: 'Review',
+        keys: REVIEW_KEYS.open,
+        keywords: ['review', 'open', 'waiting'],
+        whileTyping: true,
+        enabled: true,
+        run: () => {
+          // The suggestions are on the canvas, so it goes to the first, and lists the comments. Without
+          // any to list, each press goes on to the next suggestion.
+          const first = !listed && !(suggested && said > 0) && design.suggestions.length > 0;
+          if (first) review.go(1);
+          if (said > 0 || !first) toggle('comments');
+        },
       },
       {
         id: 'comments',
@@ -854,10 +897,8 @@ function Canvas({ editor }: { editor: Editor }) {
           'issues',
           'a11y',
         ],
-        enabled:
-          selection.artboards.length === 1 &&
-          design.artboards.some((a) => a.id === selection.artboards[0] && !!editor.foundOn(a)),
-        run: () => editor.set({ reading: selection.artboards[0]! }),
+        enabled: design.artboards.length > 0,
+        run: editor.readFindings,
       },
       {
         id: 'flows',
@@ -918,10 +959,10 @@ function Canvas({ editor }: { editor: Editor }) {
       },
       {
         id: 'review',
-        title: shows('review') ? 'Hide the review' : 'Show the review',
+        title: shows('review') ? 'Hide the decisions' : 'Show the decisions',
         group: 'Review',
         keys: 'Alt-Shift-R',
-        keywords: ['draft', 'approve', 'approved', 'decision', 'sign off', 'state'],
+        keywords: ['review', 'draft', 'approve', 'approved', 'decision', 'sign off', 'state'],
         enabled: true,
         run: () => toggle('review'),
       },
@@ -1055,8 +1096,9 @@ function Canvas({ editor }: { editor: Editor }) {
       {state.widths && <WidthsView editor={editor} state={state} />}
       <CanvasShell typing={!!state.retyping} mainId="dz-stage" skipLabel="Skip to the canvas">
         <div data-region className="dz-top" role="presentation">
-          <TopBarShell
-            start={
+          <TopBar
+            path={editor.path}
+            title={
               <>
                 <h1 className="dc-sr-only">{design.title || editor.path}</h1>
                 <FileTitle
@@ -1078,94 +1120,86 @@ function Canvas({ editor }: { editor: Editor }) {
                     Back to the design
                   </a>
                 )}
-                <span className="dz-views">
-                  <ReviewButton
-                    state={design.review.state}
-                    open={shows('review')}
-                    onClick={byId('review').run}
-                  />
-                </span>
               </>
             }
-            actions={
-              <TopActions
-                insert={
-                  <Insert
-                    editor={editor}
-                    state={state}
-                    open={inserting}
-                    onOpenChange={setInserting}
-                  />
-                }
-                commands={commands}
-                said={said}
-                listed={listed}
-                review={{
-                  name: `Review: ${stateName(design.review.state)}`,
-                  Icon: BadgeCheck,
-                }}
-                mode={design.mode}
-                says={MODES}
-                onMode={editor.setMode}
-                view={[
-                  [
-                    { id: 'layers', name: 'Layers', Icon: PanelLeft, on: shows('layers') },
-                    {
-                      id: 'properties',
-                      name: 'Properties',
-                      Icon: PanelRight,
-                      on: shows('properties'),
-                    },
-                    { id: 'kit', name: 'Kit', Icon: SwatchBook, on: shows('kit') },
-                    ...(explored.of
-                      ? []
-                      : [
-                          {
-                            id: 'explorations',
-                            name: 'Saved directions',
-                            Icon: Split,
-                            on: explored.open,
-                          },
-                        ]),
-                    {
-                      id: 'history',
-                      name: 'Version history',
-                      Icon: HistoryIcon,
-                      on: shows('history'),
-                    },
-                  ],
-                  [
-                    { id: 'flows', name: 'Links', Icon: Workflow, on: state.flowView },
-                    { id: 'guides', name: 'Layout guides', Icon: Grid3x3, on: state.guides },
-                    { id: 'dark', name: 'Artboards in dark', Icon: Moon, on: state.dark },
-                    {
-                      id: 'wireframe',
-                      name: 'Wireframe',
-                      Icon: LayoutTemplate,
-                      on: editor.isWireframe,
-                    },
-                    {
-                      id: 'widths',
-                      name: 'See at several widths',
-                      Icon: MonitorSmartphone,
-                    },
-                  ],
-                  [
-                    { id: 'find', name: 'Find', Icon: Search },
-                    { id: 'zoom.fit', name: 'Zoom to fit', Icon: Maximize },
-                    { id: 'zoom.full', name: 'Zoom to 100%', Icon: ZoomIn },
-                  ],
-                ]}
-                present
-                exports={['export', 'handoff', 'comments.back']}
-                connection={
-                  unsaved && editable
-                    ? 'unsaved'
-                    : (state.unwritten || state.unsaved) && state.connection === 'connected'
-                      ? 'saving'
-                      : state.connection
-                }
-              />
+            insert={
+              <Insert editor={editor} state={state} open={inserting} onOpenChange={setInserting} />
+            }
+            commands={commands}
+            suggestions={design.suggestions.length}
+            said={said}
+            listed={listed}
+            review={{
+              state: design.review.state,
+              disabled: !editable,
+              open: shows('review'),
+              onState: (to) => void editor.decide({ state: to }),
+            }}
+            mode={design.mode}
+            says={MODES}
+            onMode={editor.setMode}
+            editable={editable}
+            view={[
+              [
+                { id: 'layers', name: 'Layers', Icon: PanelLeft, on: shows('layers') },
+                {
+                  id: 'properties',
+                  name: 'Properties',
+                  Icon: PanelRight,
+                  on: shows('properties'),
+                },
+                { id: 'kit', name: 'Kit', Icon: SwatchBook, on: shows('kit') },
+                ...(explored.of
+                  ? []
+                  : [
+                      {
+                        id: 'explorations',
+                        name: 'Saved directions',
+                        Icon: Split,
+                        on: explored.open,
+                      },
+                    ]),
+                {
+                  id: 'history',
+                  name: 'Version history',
+                  Icon: HistoryIcon,
+                  on: shows('history'),
+                },
+              ],
+              [
+                { id: 'flows', name: 'Links', Icon: Workflow, on: state.flowView },
+                { id: 'guides', name: 'Layout guides', Icon: Grid3x3, on: state.guides },
+                { id: 'dark', name: 'Artboards in dark', Icon: Moon, on: state.dark },
+                {
+                  id: 'wireframe',
+                  name: 'Wireframe',
+                  Icon: LayoutTemplate,
+                  on: editor.isWireframe,
+                },
+                {
+                  id: 'widths',
+                  name: 'See at several widths',
+                  Icon: MonitorSmartphone,
+                },
+              ],
+              [
+                { id: 'find', name: 'Find', Icon: Search },
+                { id: 'zoom.fit', name: 'Zoom to fit', Icon: Maximize },
+                { id: 'zoom.full', name: 'Zoom to 100%', Icon: ZoomIn },
+              ],
+            ]}
+            present
+            exports={[
+              { id: 'export', title: 'As a picture, PDF, slides or web page' },
+              { id: 'handoff', title: 'Hand off to Claude Code' },
+              { id: 'comments.back', title: 'Bring comments back from a copy' },
+            ]}
+            connection={
+              unsaved && editable
+                ? 'unsaved'
+                : (state.unwritten || state.unsaved) && state.connection === 'connected'
+                  ? 'saving'
+                  : state.connection
             }
           />
         </div>
@@ -1259,8 +1293,8 @@ function Canvas({ editor }: { editor: Editor }) {
                     />
                   ) : (
                     <p className="dz-empty">
-                      Nothing is on this canvas yet. Press A to draw an artboard, or ask AI for a
-                      screen.
+                      Nothing is on this canvas yet. Press A to draw an artboard, or ask the AI for
+                      a screen.
                     </p>
                   )))}
               {!state.playing && editor.isBlank() && (
@@ -1315,7 +1349,7 @@ function Canvas({ editor }: { editor: Editor }) {
         <div data-region className="dz-bottom" role="presentation">
           <StatusBarShell>
             {claude?.status && design.artboards.some((a) => a.id === claude.artboard) ? (
-              <Tooltip side="top" content="Show where AI is working">
+              <Tooltip side="top" content="Show where the AI is working">
                 <button type="button" className="dz-at-work" onClick={editor.goToClaude}>
                   <ClaudeStatus name="AI" status={claude.status} />
                 </button>

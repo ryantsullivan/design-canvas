@@ -189,3 +189,18 @@ test('a name is needed, and used once', async ({ canvas, page }) => {
     expect(found.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
   }
 });
+
+test('what the page says at the top stands below the saved directions', async ({
+  canvas,
+  page,
+}) => {
+  await saved(canvas, 'Calm list');
+  canvas.studio.offline(true);
+  const banner = page.locator('.dc-connection-banner').first();
+  await expect(banner).toBeVisible({ timeout: 15_000 });
+  const ends = async () => {
+    const [b, s] = [(await banner.boundingBox())!, (await strip(canvas).boundingBox())!];
+    return b.y - (s.y + s.height);
+  };
+  await expect.poll(ends).toBeGreaterThanOrEqual(0);
+});

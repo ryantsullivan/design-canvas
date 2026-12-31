@@ -2,6 +2,7 @@
 // in the engine, where one step is all that was changed for one request. What Claude suggested and the
 // person accepted is the person's step in this page, so it is taken back here, and Ctrl+Z reaches it too.
 import type * as Y from 'yjs';
+import { AI_COMMANDS } from '@canvas/design';
 import type { Command } from './commands';
 import type { Offer } from './Notice';
 import { Accepted, CLAUDES, type Undoing, type Step } from './undo';
@@ -161,7 +162,7 @@ export class Claudes {
     const came = await this.take(
       next,
       way,
-      `Not ${way === 'undo' ? 'undone' : 'done again'}: AI or somebody else changed the same part since.`,
+      `Not ${way === 'undo' ? 'undone' : 'done again'}: the AI or somebody else changed the same part since.`,
     );
     if (came === 'none') return this.hand(way);
     if (came !== 'done') return;
@@ -264,11 +265,11 @@ export class Claudes {
       const what = [gone && `${gone} went away.`, back && `${back} came back.`].filter(Boolean);
       what.push(...same);
       if (kept > 0) what.push('What you changed since stays.');
-      this.say(['The last AI change is undone.', ...what].join(' '));
+      this.say(['The AI’s last change is undone.', ...what].join(' '));
     } else if (kept > 0) {
       const way = again ? 'not made again' : 'not undone';
       this.page.set({
-        note: `The last AI change is ${way}: you changed the same part since.`,
+        note: `The AI’s last change is ${way}: you changed the same part since.`,
         claudes: null,
       });
       void this.ask();
@@ -283,10 +284,10 @@ export class Claudes {
       this.page.set({
         claudes: again ? null : { undo: spent, redo: claudes?.redo ?? true },
         note: again
-          ? 'There is no undone AI change to bring back.'
+          ? 'There is no undone change of the AI’s to bring back.'
           : spent
-            ? 'Nothing is left of the last AI change to undo. Undo once more for the one before.'
-            : 'AI has changed nothing here since the canvas was opened. Version history has what is older.',
+            ? 'Nothing is left of the AI’s last change to undo. Undo once more for the one before.'
+            : 'The AI has changed nothing here since the canvas was opened. Version history has what is older.',
       });
     }
   }
@@ -295,7 +296,7 @@ export class Claudes {
 export const claudesCommands = (page: Page, claude: Claudes): Command[] => [
   {
     id: 'claude.undo',
-    title: 'Undo the last AI change',
+    title: AI_COMMANDS.undo,
     group: 'Edit',
     keys: 'Alt-Z',
     keywords: ['take back', 'revert', 'Claude'],
@@ -304,7 +305,7 @@ export const claudesCommands = (page: Page, claude: Claudes): Command[] => [
   },
   {
     id: 'claude.redo',
-    title: 'Redo the last AI change',
+    title: AI_COMMANDS.redo,
     group: 'Edit',
     keys: '',
     keywords: ['again', 'bring back', 'Claude'],

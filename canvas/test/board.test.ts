@@ -610,6 +610,10 @@ describe('words and colours', () => {
     expect(wrapped('a\n\nb', 80, measure)).toEqual(['a', '', 'b']);
     expect(wrapped('abcdefghij k', 40, measure)).toEqual(['abcd', 'efgh', 'ij k']);
     expect(wrapped('', 80, measure)).toEqual(['']);
+    // Inside a word at its hyphens, and a minus stays with its number.
+    expect(wrapped('one fibre-based', 100, measure)).toEqual(['one fibre-', 'based']);
+    expect(wrapped('to-morrow -5', 100, measure)).toEqual(['to-morrow', '-5']);
+    expect(wrapped('a 9–5 day', 40, measure)).toEqual(['a 9–', '5', 'day']);
   });
 
   it('can be read in light and in dark', () => {

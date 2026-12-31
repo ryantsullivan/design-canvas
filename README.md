@@ -2,7 +2,7 @@
 
 # design-canvas
 
-Design screens, flows and clickable prototypes with AI, in a live canvas in your browser. design-canvas is a
+Design screens, flows and clickable prototypes with an AI, in a live canvas in your browser. design-canvas is a
 plugin that works with Claude Code. You and the AI work on the same design at the same time: you in the browser, the AI
 through its tools. Every artboard is a real React component in your repository, and a design exports as a
 prototype, pictures, a PDF, slides, a video or a folder to build the feature from.
@@ -108,7 +108,8 @@ back when it covers something else.
 
 Drag something into another box, such as a card, and it moves in there. A line shows where it lands, and a label says
 in what. Drag it out again the same way, or onto another artboard. What lies freely goes into a card that you drop
-it on, and only moves everywhere else. Hold Ctrl to only move it.
+it on, and only moves everywhere else. In a rectangle or an ellipse that you drew it stays where you let it go. Hold
+Ctrl to only move it.
 
 Drag either end of a line or an arrow to turn it or make it longer. Shift keeps it level, upright or at 45 degrees.
 
@@ -136,8 +137,8 @@ words on them, so you find a button by what it says.
 
 The View menu in the top bar shows and hides the panels, links and layout guides, and turns the artboards
 dark or into wireframes. The command menu is in it too. In a narrow window, one panel at a time opens over the canvas, and Escape or a
-press beside it closes it. The top bar goes by what fits: first the buttons lose their words, then a menu with
-three dots takes the views and redo. The title, Insert, undo and Present always stay.
+press beside it closes it. The top bar goes by what fits: first the buttons lose their words, then the View menu, which
+has three dots then, takes the panels and redo. The title, Insert, undo and Present always stay.
 
 Right-click an element, an artboard, a link, a note or the empty canvas for a menu of what you can do with it, such
 as copy, paste, align, bring to front, group, comment or export. The layers have the same menu, and the rest of
@@ -154,15 +155,16 @@ Once an artboard has content, a change from the AI waits as a suggestion with it
 and after, then accept or reject it. When the AI changed several things, each has its own reason, and you can
 take the headline and leave the button. Until then you can go on working on the same artboard: where you
 changed the same words, yours stay, that suggestion stays open, and the AI can be asked again. The suggestion you are at has a card, and a
-small mark leads to each of the others where its card would cover your work. You can also have every change
-suggested, or every change made at once. `Ctrl+Z` takes back what you did. `Alt+Z` takes back the last AI
+small mark leads to each of the others where its card would cover your work. Review, in the top bar, counts what is
+open and goes to the first. In the AI menu beside it you can also have every change suggested, or every change
+made at once. `Ctrl+Z` takes back what you did. `Alt+Z` takes back the AI’s last
 change, also one that you accepted, and says what went.
 
 ![A comment sent to the AI, its answer in the same thread, and its suggestion with the reason and the buttons to accept or reject it](assets/readme/suggestion.png)
 
 A design is a draft, in review or approved, with a list of what was decided. Once it leaves draft, everything
-the AI changes is a suggestion. The state is beside the title, and a press on it opens the list, where you can edit
-or delete what you recorded.
+the AI changes is a suggestion. You choose the state, and open the list of decisions, in the menu beside Review. The
+state then stands beside the title.
 
 ### Ask AI about anything
 
@@ -170,7 +172,7 @@ Press `C` and click anything to write a comment there. Send it to the AI, or wri
 the change and answers in the same thread. Under the comment you read whether it waits for the AI, the AI has seen
 it, or the AI is not listening now, and then what to do. A comment that does neither stays for people. One that is
 not sent yet is still there when you open the design again. **Ask AI** in the right-click menu, or `Alt+Shift+A`, sends a question
-about just what you selected.
+about just what you selected. The AI menu in the top bar has it too, and says when the AI is not listening.
 
 ![A comment on the title of a chart that asks the AI to compare it with last year, before it is sent](assets/readme/ask-claude.png)
 
@@ -308,7 +310,7 @@ the canvas does not run Tailwind.
 
 ### Hand off to code
 
-When a design is finished, choose "Hand off to Claude Code" in the menu beside Export, or use `/design-canvas:handoff`.
+When a design is finished, choose "Hand off to Claude Code" under Export, or use `/design-canvas:handoff`.
 The AI writes a folder, such as `handoff/approvals/`, that the real feature is built from: the code of every
 screen, the links between them, their states, the values you chose, what was decided, and a list for each
 screen of what must be true when it is done. Pictures of each screen in light and dark show what the result
@@ -319,7 +321,7 @@ without this plugin can build from it too.
 
 ### Export
 
-Press `Ctrl+Shift+E` or press Export to download the whole design, or only the artboard you selected.
+Press `Ctrl+Shift+E`, or choose the first entry under Export, to download the whole design, or only the artboard you selected.
 You can also ask the AI, or use `/design-canvas:export`.
 
 ![The export dialog open over the canvas, with the formats to choose from](assets/readme/export.png)
@@ -362,7 +364,8 @@ every color and size, and a kit made in your project can be changed right there.
 
 ### Light and dark
 
-The canvas follows your system's setting. Artboards do not: they show the light theme of their
+The canvas follows your system's setting, or the one you pick under Theme in the View menu. Every canvas on the same
+address then uses it. Artboards do not: they show the light theme of their
 kit until you press `Alt+Shift+D`, which switches them between light and dark.
 
 ![The canvas in the dark theme](assets/readme/dark.png)
@@ -393,7 +396,8 @@ and `Ctrl+/` for all the keys. Use Command instead of Ctrl on a Mac.
 | `Ctrl+F`           | Find words on the canvas        |
 | `C`                | Comment                         |
 | `Alt+Shift+A`      | Ask AI about the selection      |
-| `Alt+Z`            | Undo the last AI change         |
+| `Alt+Z`            | Undo the AI’s last change       |
+| `Ctrl+Alt+R`       | Suggestions and comments        |
 | `Shift+F10`        | Open the right-click menu       |
 | `Ctrl+Enter`       | Write the next whiteboard note  |
 | `Alt+Enter`        | Play from the selected artboard |
@@ -430,7 +434,7 @@ project holds only exports and working files, and does not need to be committed.
   the canvas does not notice changes.
 - **The canvas is not a shared online space.** Other people get a design through git or an export.
 - **The link is private.** The canvas answers only at 127.0.0.1, and its link holds a key. Do not pass it on.
-- **The canvas sends nothing anywhere.** What the AI reads goes to Claude, as in any Claude Code session.
+- **The canvas sends nothing anywhere.** What the AI reads goes to its model, as in any Claude Code session.
 - **A file you bring in can be at most 50 MB.**
 - **The AI can miss an effect that you see.** It looks at a design through a renderer of its own, not a browser. It
   says so when it knows.
@@ -450,7 +454,7 @@ project holds only exports and working files, and does not need to be committed.
 - **I am offline.** The canvas goes on working, and so do your edits. The AI needs a connection.
 - **A comment waits and the AI does not answer.** Write anything in the session, or run `/design-canvas:watch`.
 - **An artboard says that it cannot be drawn.** Something in its code is wrong. Press **Ask AI to repair it**
-  there, or undo the last AI change. The design's other artboards are not affected.
+  there, or undo the AI’s last change. The design's other artboards are not affected.
 - **A design or whiteboard cannot be opened.** One of its files is damaged, or has both sides of a git merge in it. The
   page says which, and has a button to ask the AI to repair it. It opens by itself once that is done.
 - **It says "Not saved".** The file of the open design or whiteboard was damaged, such as by a git merge. Keep the

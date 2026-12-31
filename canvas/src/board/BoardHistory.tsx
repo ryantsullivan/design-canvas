@@ -173,7 +173,7 @@ export function BoardHistory({
           {list.versions.length === 0 && (
             <p className="dz-review-note">
               There are no versions yet. Each time changes to the board are saved to the project’s
-              history (a git commit), they show here as a version. Ask AI to do it.
+              history (a git commit), they show here as a version. Ask the AI to do it.
             </p>
           )}
           <ol className="dz-versions" aria-label="Versions, newest first">

@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Text } from 'yjs';
 import { expect, test, type Canvas } from './canvas';
+import { openExport } from './bar';
 
 const poster = (canvas: Canvas) => canvas.studio.doc.getMap('sources').get('poster') as Text;
 /** Someone else writes `words` just before the first `mark` in the poster. */
@@ -470,7 +471,7 @@ test('a background shows in a component that is drawn only when its props change
 });
 
 test('an export says so when the studio is away', async ({ canvas, page }) => {
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await openExport(page);
   const dialog = page.getByRole('dialog');
   const go = dialog.getByRole('button', { name: 'Export', exact: true });
   // It goes away as the export is asked for.

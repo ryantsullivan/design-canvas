@@ -99,7 +99,9 @@ export function Unopened({
       await askToRepair(path);
       await look();
     } catch (why) {
-      setFailed(reasonOf(why, 'AI was not asked, because the canvas is not answering. Try again.'));
+      setFailed(
+        reasonOf(why, 'The AI was not asked, because the canvas is not answering. Try again.'),
+      );
     }
   };
   return (
@@ -113,8 +115,8 @@ export function Unopened({
         {is.repair && (
           <p>
             {is.asked
-              ? `Waiting for AI. The ${kind} opens here as soon as it is repaired. If nothing happens, send Claude Code any message, and it reads this first.`
-              : `AI can repair it, and it opens here as soon as that is done.`}
+              ? `Waiting for the AI. The ${kind} opens here as soon as it is repaired. If nothing happens, send Claude Code any message, and it reads this first.`
+              : `The AI can repair it, and it opens here as soon as that is done.`}
           </p>
         )}
         {stopped}

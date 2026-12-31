@@ -1,0 +1,5 @@
+sales has a field that is worked out from others. A metric that uses one has its formula inside.
+Say where the rows of these tables are, since the file only has their names: sales, shops.
+In margin_share, a plus or minus with nothing on one side gave nothing before. Here the other side counts.
+running was left out: it goes over the rows of an answer, as a running total or a rank does. It says: SUM(SUM(sales.price)) OVER (ORDER BY sales.sold_on)
+Descriptions and other names of tables and fields were left out. A model has no place for them.

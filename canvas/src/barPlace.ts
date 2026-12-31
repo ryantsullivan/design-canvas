@@ -1,5 +1,6 @@
 // Where the bar over what is selected lies, for what makes way for it, such as Claude's name.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import type { Box as Edges } from '@canvas/design';
 import { sameBox, type Box } from './geometry';
 
 type Tell = (box: Box | null) => void;
@@ -21,4 +22,12 @@ export function useTellsPlace(onPlace: Tell) {
   });
   useLayoutEffect(() => () => onPlace(null), [onPlace]);
   return shown;
+}
+
+/** A box of the canvas on the screen, for what opens from `bar`, which stands over it. */
+export function onScreen(bar: HTMLElement | null, { x, y, w, h }: Box): Edges | null {
+  const from = bar?.offsetParent?.getBoundingClientRect();
+  if (!from) return null;
+  const [left, top] = [from.left + x, from.top + y];
+  return { left, top, right: left + w, bottom: top + h };
 }

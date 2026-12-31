@@ -1,0 +1,24 @@
+[package]
+name = "canvas-model"
+version = "0.1.0"
+description = "The model file that canvases share: tables, links, metrics, calendar, levels, events, queries, checks, and what waits for a yes."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# Changing the file on disk, in a canvas's engine. Without it the crate only turns text into text.
+disk = ["dep:canvas-engine"]
+
+[dependencies]
+canvas-engine = { path = "../canvas-engine", optional = true }
+canvas-metrics = { path = "../canvas-metrics" }
+serde.workspace = true
+# Reads the open standard's files, which are YAML. Pure Rust, and it only reads.
+serde-saphyr = { version = "3.2", default-features = false, features = ["deserialize"] }
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+canvas-model = { path = ".", features = ["disk"] }
+tempfile = "3"

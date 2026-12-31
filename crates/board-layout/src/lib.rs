@@ -15,7 +15,7 @@ use design_model::Rect;
 
 pub use graph::{Direction, flow, tree};
 pub use groups::{Group, Grouped, grid, themes};
-pub use letters::{LETTERS, lines_in};
+pub use letters::{LETTERS, lines_in, widest};
 pub use room::{
     grow_quietly, move_into, move_to, pack, place_at, place_new, place_quietly, refit, slip_into,
 };

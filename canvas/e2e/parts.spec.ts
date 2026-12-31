@@ -331,3 +331,50 @@ test('what is pasted or inserted covers nothing that lies freely there', async (
   await page.keyboard.press('Control+z');
   await expect.poll(() => engine.source('hosts')).toBe(source.replace(/\s+/g, ' '));
 });
+
+test('the outline that a card has from the kit is as faint as the rest of what it has from there', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await make(engine, canvas, page);
+  const [x, y] = await at(page, 'Harbor breakfast');
+  await page.keyboard.down('Control');
+  await page.mouse.click(x, y);
+  await page.keyboard.up('Control');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Shift+Enter');
+  const thick = canvas.properties.getByRole('textbox', { name: 'Outline thickness' });
+  await expect(thick).toHaveValue('');
+  await expect(thick).toHaveAttribute('placeholder', '1');
+  const line = canvas.properties.getByRole('button', { name: 'Line: Solid, by default' });
+  await expect(line).toHaveAttribute('data-unset', 'true');
+  await thick.fill('3');
+  await thick.press('Enter');
+  await expect(thick).toHaveValue('3');
+  await expect(
+    canvas.properties.getByRole('button', { name: 'Line: Solid', exact: true }),
+  ).toBeVisible();
+});
+
+test('an outline that the code writes in another way is the card’s own', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  const bordered = `<Card style={{ border: '0.125rem solid red' }}>`;
+  await make(engine, canvas, page, HOSTS.replace('<Card>', bordered));
+  const [x, y] = await at(page, 'Harbor breakfast');
+  await page.keyboard.down('Control');
+  await page.mouse.click(x, y);
+  await page.keyboard.up('Control');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+Enter');
+  const thick = canvas.properties.getByRole('textbox', { name: 'Outline thickness' });
+  await expect(thick).toHaveValue('2');
+  // So it can be taken away.
+  await thick.fill('');
+  await thick.press('Enter');
+  await expect(thick).toHaveAttribute('placeholder', '1');
+  await expect(thick).toHaveValue('');
+});

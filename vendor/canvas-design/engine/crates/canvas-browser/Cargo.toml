@@ -1,0 +1,17 @@
+[package]
+name = "canvas-browser"
+version = "0.1.0"
+description = "The machine's own Chromium, spoken to over pipes: pages with no port and no network, pictures of them, and the mouse and keys."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+base64.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation"] }

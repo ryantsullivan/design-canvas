@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Text } from 'yjs';
+import type { Locator } from '@playwright/test';
+import { meets } from '../src/geometry';
 import { expect, test } from './canvas';
 
 const row = (name: string | RegExp) => ({ name });
@@ -203,3 +205,38 @@ for (const theme of ['light', 'dark'] as const)
     await page.waitForTimeout(100);
     await check('shortcuts');
   });
+
+test('the colors of the bar leave what they color in view', async ({ canvas, page }) => {
+  const box = async (what: Locator) => {
+    const { x, y, width: w, height: h } = (await what.boundingBox())!;
+    return { x, y, w, h };
+  };
+  await canvas.click('Launch poster', 150, 125);
+  await canvas.bar.getByRole('button', { name: /^Color: / }).click();
+  const list = page.getByRole('menu', { name: 'Color' });
+  await expect(list).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  expect(meets(await box(list), await box(canvas.picked))).toBe(false);
+  await page.getByRole('menuitem', { name: 'Another color' }).click();
+  const mixer = page.getByRole('dialog', { name: 'Another color for color' });
+  await expect(mixer).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  expect(meets(await box(mixer), await box(canvas.picked))).toBe(false);
+});
+
+test('the card for another size goes along when the words grow', async ({ canvas, page }) => {
+  await canvas.click('Launch poster', 150, 125);
+  await canvas.bar.getByRole('button', { name: /^Text size: / }).click();
+  await page.getByRole('menuitem', { name: 'Another size' }).click();
+  const card = page.getByRole('dialog', { name: 'Another size' });
+  await card.getByRole('textbox', { name: 'Size in pixels' }).fill('64');
+  const box = async (what: Locator) => {
+    const { x, y, width: w, height: h } = (await what.boundingBox())!;
+    return { x, y, w, h };
+  };
+  await expect(canvas.frame('Launch poster').getByText('One inbox for every')).toHaveCSS(
+    'font-size',
+    '64px',
+  );
+  await expect.poll(async () => meets(await box(card), await box(canvas.picked))).toBe(false);
+});

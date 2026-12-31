@@ -131,6 +131,54 @@ const TAKEN: Item[] = [
   { id: 'c', type: 'arrow', from: { item: 'a' }, to: { x: 320, y: 60 } },
 ];
 
+/** Notes in a row with arrows whose words have no room between them, as in the columns of a retro. */
+const CLOSE: Item[] = [
+  ...[0, 240, 480].flatMap((y, row): Item[] =>
+    [0, 1, 2].map((i) => ({
+      id: `n-${row}${i}`,
+      type: 'note',
+      x: i * 240,
+      y,
+      width: 200,
+      height: 200,
+    })),
+  ),
+  {
+    id: 'x-1',
+    type: 'arrow',
+    from: { item: 'n-00' },
+    to: { item: 'n-01' },
+    text: 'once it is free',
+  },
+  { id: 'x-2', type: 'arrow', from: { item: 'n-02' }, to: { item: 'n-01' }, text: 'Unmistakably' },
+  { id: 'x-3', type: 'arrow', from: { item: 'n-10' }, to: { item: 'n-11' }, text: 'ok' },
+  {
+    id: 'x-4',
+    type: 'arrow',
+    from: { item: 'n-10' },
+    to: { item: 'n-20' },
+    text: 'once it is free',
+  },
+  {
+    id: 'x-5',
+    type: 'arrow',
+    from: { item: 'n-21', side: 'right' },
+    to: { item: 'n-22' },
+    text: 'from a dot',
+  },
+  // One below the gap, so that the way above is the short one.
+  { id: 'y-a', type: 'note', x: 1200, y: 0, width: 200, height: 200 },
+  { id: 'y-b', type: 'note', x: 1440, y: 0, width: 200, height: 200 },
+  { id: 'y-c', type: 'note', x: 1340, y: 210, width: 160, height: 600 },
+  {
+    id: 'y-1',
+    type: 'arrow',
+    from: { item: 'y-a' },
+    to: { item: 'y-b' },
+    text: 'once it is free',
+  },
+];
+
 const SAID = [
   'Yes',
   'When the tide is low',
@@ -188,6 +236,7 @@ it('finds the lines that the engine is tested with', async () => {
     BACK,
     TWINS,
     TAKEN,
+    CLOSE,
   ];
   const boards = all.map((all) => {
     const items = new Map(all.map((item) => [item.id, item]));
@@ -209,6 +258,31 @@ it('finds the lines that the engine is tested with', async () => {
   });
   const text = `[\n${boards.map((board) => JSON.stringify(board)).join(',\n')}\n]\n`;
   await expect(text).toMatchFileSnapshot(at('crates/board-draw/tests/lines.json'));
+});
+
+it('leads an arrow around two notes that are too close for its words', () => {
+  const items = new Map(CLOSE.map((item) => [item.id, item]));
+  const lines = new Lines();
+  lines.update(items);
+  const points = (id: string) => lines.of(items.get(id)!).path!;
+  for (const id of ['x-1', 'x-5']) {
+    expect(points(id).length).toBeGreaterThan(2);
+    const { x, y } = spotOn(points(id));
+    const under = CLOSE.filter(
+      (n) => n.type === 'note' && Math.abs(x - n.x! - n.width! / 2) < n.width! / 2,
+    );
+    expect(under.some((n) => y > n.y! && y < n.y! + n.height!)).toBe(false);
+    expect([200, 220, 460, 680, 700].some((edge) => Math.abs(y - edge) < 40)).toBe(true);
+  }
+  expect(spotOn(points('y-1')).y).toBeLessThan(0);
+  // Without what is in the way below, it goes there.
+  const without = new Map(items);
+  without.delete('y-c');
+  lines.update(without);
+  expect(spotOn(points('y-1')).y).toBeGreaterThan(200);
+  lines.update(items);
+  // These have room for theirs, beside each other and one below the other.
+  for (const id of ['x-3', 'x-4']) expect(points(id)).toHaveLength(2);
 });
 
 it('has the sizes of the words of notes in the engine', async () => {

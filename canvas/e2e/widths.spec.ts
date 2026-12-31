@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import type { Text } from 'yjs';
-import { expect, test } from './canvas';
+import { expect, resized, test } from './canvas';
 
 const view = (page: Page) => page.getByRole('dialog', { name: 'Inbox at several widths' });
 const at = (page: Page, width: number) => page.frameLocator(`iframe[title="Inbox, ${width} wide"]`);
@@ -117,4 +117,17 @@ test('W opens the widths and Escape leaves them, from a screen too', async ({ ca
   await expect(view(page)).toBeHidden();
   await page.keyboard.press('Shift+1');
   await expect(canvas.label('Inbox').first()).toBeVisible();
+});
+
+test('in a narrow window every width says its number', async ({ canvas, page }) => {
+  await resized(page, 720, 900);
+  await canvas.label('Inbox').click();
+  await page.keyboard.press('w');
+  const all = view(page).locator('h2');
+  await expect(all.first()).toBeVisible();
+  for (const one of await all.all()) {
+    const cut = await one.evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut, (await one.textContent())!).toBe(false);
+    await expect(one.locator('span')).toBeInViewport({ ratio: 1 });
+  }
 });

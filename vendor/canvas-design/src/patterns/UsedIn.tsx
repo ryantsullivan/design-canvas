@@ -32,7 +32,7 @@ export function FileDialog({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dc-dialog-overlay" />
+        <Dialog.Overlay className="dc-dialog-overlay" onClick={onClose} />
         <Dialog.Content
           ref={content}
           className={`dc-dialog dc-file-dialog ${className}`}

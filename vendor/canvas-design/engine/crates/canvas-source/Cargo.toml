@@ -1,0 +1,24 @@
+[package]
+name = "canvas-source"
+description = "Reads data files: CSV, TSV, JSON, Parquet and the sheets of Excel workbooks, one row at a time, or a large one in parts side by side."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+canvas-data = { path = "../canvas-data" }
+canvas-values = { path = "../canvas-values" }
+calamine = { version = "0.40", default-features = false }
+csv = "1.4"
+encoding_rs = "0.8"
+encoding_rs_io = "0.1"
+memchr = "2"
+parquet = { version = "60.2", default-features = false, features = ["brotli", "flate2-rust_backend", "lz4", "snap", "zstd"] }
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+
+[dev-dependencies]
+rust_xlsxwriter = "0.107"
+serde_json.workspace = true
+tempfile = "3"

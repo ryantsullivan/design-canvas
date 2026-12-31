@@ -37,7 +37,8 @@ no packages. The type `Canvas` in `plugin/canvas.mjs` says what the file can hol
 | `publish <folder> [--dry-run]`          | Makes it the next commit of the `release` branch. Only the release workflow runs it               |
 
 - `advisories` belongs in the release workflow and not in the checks of every pull request, since a new notice can
-  come on any day. A notice that does not matter goes into `accepted`, with the reason.
+  come on any day. It also looks up the npm packages in the built files that the engine's crates carry, such as the
+  renderer. A notice that does not matter goes into `accepted`, with the reason.
   [Security notices that were looked at](#security-notices-that-were-looked-at) has the reasons to use in every canvas.
 - `notices` also takes what the crates of the engine carry, such as fonts and React, from the `THIRD-PARTY-NOTICES.txt`
   that this repository keeps of itself (`pnpm notices`).
@@ -107,6 +108,10 @@ There is no fixed `rkyv` 0.7, and `lightningcss` cannot bundle CSS without `parc
   'It is about archives with shared pointers. rkyv is only here for the stored source maps of parcel_sourcemap, which have none and which nothing reads or writes.',
 ```
 
+Six notices for `domutils` 3.2.2, in the renderer of `canvas-look` and `canvas-motion`, are accepted in
+`plugin/advisories.mjs` for every canvas: `linkedom` only takes the parser of `htmlparser2`, which never calls
+`domutils`. A canvas does not repeat them. In a page the same package is looked at anew.
+
 ## One marketplace for every canvas
 
 People install every canvas from one marketplace, [canvas-suite](https://github.com/ryantsullivan/canvas-suite). It holds
@@ -159,7 +164,8 @@ started, a guide, a reference and help. All sites share these pages and one look
 icon at the top. The README stays the source: its steps, features, commands, keys, files, limits and problems come
 from there. `site/site.json` in the plugin's repository adds a short line for each feature, something to ask for,
 and the part of each picture to show, wide and on a phone. A feature that is in only one of the two stops the build.
-With `--one-page` all pages are in one file, for showing a draft in private.
+The first page links to the sites of the other canvases, so a canvas joins `FAMILY` in `plugin/site.mjs` only when its
+site goes online. With `--one-page` all pages are in one file, for showing a draft in private.
 
 `.github/workflows/site.yml` here builds the site for the plugin's GitHub Pages. A plugin's repository calls it from
 `.github/workflows/site.yml` of its own, and publishes what it built. Only that last job may write, and a pull request
@@ -176,6 +182,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# One run at a time, so that an older build never replaces a newer site. A run that publishes is left to finish.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   site:
     uses: ryantsullivan/canvas-design-system/.github/workflows/site.yml@<full commit>
@@ -193,8 +203,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
-    concurrency:
-      group: pages
     steps:
       - id: pages
         uses: actions/deploy-pages@v5

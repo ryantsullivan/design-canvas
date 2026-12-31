@@ -91,6 +91,8 @@ import { Check, Sparkles } from '@canvas/design/icons';
 | `@canvas/design/tokens/*`   | The DTCG token JSON                                                    |
 | `@canvas/design/kit`        | The brand kit format: validate, merge, CSS, contrast (no DOM, no Node) |
 | `@canvas/design/calc`       | Spreadsheet calculation in the page: loads the engine's WebAssembly    |
+| `@canvas/design/metrics`    | Metrics in the page: loads the engine's WebAssembly                    |
+| `@canvas/design/model`      | Types of the model file that every canvas shares                       |
 | `@canvas/design/testing`    | The gallery screenshot and axe harness (Playwright), for any plugin    |
 
 The package ships TypeScript and CSS sources; the plugin's Vite build compiles them. Peer

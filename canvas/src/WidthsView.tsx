@@ -74,7 +74,11 @@ export function WidthsView({ editor, state }: { editor: Editor; state: State }) 
           return (
             <section key={w.width} style={{ width: w.width * scale }}>
               <h2>
-                {w.name} <span>{w.width}</span>
+                {/* With no room for both, the number says more. */}
+                <b data-hidden={w.width * scale < w.name.length * 8 + 40 || undefined}>
+                  {w.name}
+                </b>{' '}
+                <span>{w.width}</span>
               </h2>
               <div className="dz-width" style={{ height: height * scale }}>
                 <div

@@ -1,0 +1,146 @@
+{
+  "about": "Weeks, months, quarters, years and blanks, for everything that groups by date, pivots included. Each day has the first day and the name of its periods. The 4-5-4 dates are those that shops publish: 53 weeks in 2023, and years from 29 January 2023, 4 February 2024 and 2 February 2025.",
+  "calendars": [
+    {
+      "calendar": "calendar",
+      "days": [
+        {
+          "day": "2024-02-29",
+          "week": ["2024-02-26", "Week of 26 Feb 2024"],
+          "month": ["2024-02-01", "Feb 2024"],
+          "quarter": ["2024-01-01", "Q1 2024"],
+          "year": ["2024-01-01", "2024"]
+        },
+        {
+          "day": "2024-12-30",
+          "week": ["2024-12-30", "Week of 30 Dec 2024"],
+          "month": ["2024-12-01", "Dec 2024"],
+          "quarter": ["2024-10-01", "Q4 2024"],
+          "year": ["2024-01-01", "2024"]
+        },
+        {
+          "day": "2025-01-01",
+          "week": ["2024-12-30", "Week of 30 Dec 2024"],
+          "month": ["2025-01-01", "Jan 2025"],
+          "quarter": ["2025-01-01", "Q1 2025"],
+          "year": ["2025-01-01", "2025"]
+        },
+        {
+          "day": "2025-01-05",
+          "week": ["2024-12-30", "Week of 30 Dec 2024"],
+          "month": ["2025-01-01", "Jan 2025"],
+          "quarter": ["2025-01-01", "Q1 2025"],
+          "year": ["2025-01-01", "2025"]
+        },
+        {
+          "day": "2025-01-06",
+          "week": ["2025-01-06", "Week of 6 Jan 2025"],
+          "month": ["2025-01-01", "Jan 2025"],
+          "quarter": ["2025-01-01", "Q1 2025"],
+          "year": ["2025-01-01", "2025"]
+        }
+      ]
+    },
+    {
+      "calendar": "calendar year:Feb week:Sunday",
+      "days": [
+        {
+          "day": "2026-01-31",
+          "week": ["2026-01-25", "Week of 25 Jan 2026"],
+          "month": ["2026-01-01", "Jan 2026"],
+          "quarter": ["2025-11-01", "Q4 FY2026"],
+          "year": ["2025-02-01", "FY2026"]
+        },
+        {
+          "day": "2026-02-01",
+          "week": ["2026-02-01", "Week of 1 Feb 2026"],
+          "month": ["2026-02-01", "Feb 2026"],
+          "quarter": ["2026-02-01", "Q1 FY2027"],
+          "year": ["2026-02-01", "FY2027"]
+        }
+      ]
+    },
+    {
+      "calendar": "calendar year:Feb week:Sunday weeks:4-5-4 named:start",
+      "days": [
+        {
+          "day": "2023-01-28",
+          "week": ["2023-01-22", "Week of 22 Jan 2023"],
+          "month": ["2023-01-01", "Jan FY2022"],
+          "quarter": ["2022-10-30", "Q4 FY2022"],
+          "year": ["2022-01-30", "FY2022"]
+        },
+        {
+          "day": "2023-02-25",
+          "week": ["2023-02-19", "Week of 19 Feb 2023"],
+          "month": ["2023-01-29", "Feb FY2023"],
+          "quarter": ["2023-01-29", "Q1 FY2023"],
+          "year": ["2023-01-29", "FY2023"]
+        },
+        {
+          "day": "2023-02-26",
+          "week": ["2023-02-26", "Week of 26 Feb 2023"],
+          "month": ["2023-02-26", "Mar FY2023"],
+          "quarter": ["2023-01-29", "Q1 FY2023"],
+          "year": ["2023-01-29", "FY2023"]
+        },
+        {
+          "day": "2024-02-03",
+          "week": ["2024-01-28", "Week of 28 Jan 2024"],
+          "month": ["2023-12-31", "Jan FY2023"],
+          "quarter": ["2023-10-29", "Q4 FY2023"],
+          "year": ["2023-01-29", "FY2023"]
+        },
+        {
+          "day": "2024-02-04",
+          "week": ["2024-02-04", "Week of 4 Feb 2024"],
+          "month": ["2024-02-04", "Feb FY2024"],
+          "quarter": ["2024-02-04", "Q1 FY2024"],
+          "year": ["2024-02-04", "FY2024"]
+        }
+      ]
+    }
+  ],
+  "blanks": [
+    {
+      "values": [null, null],
+      "sum": null,
+      "average": null,
+      "min": null,
+      "max": null,
+      "median": null,
+      "count": 0,
+      "countunique": 0
+    },
+    {
+      "values": [0, null],
+      "sum": 0,
+      "average": 0,
+      "min": 0,
+      "max": 0,
+      "median": 0,
+      "count": 1,
+      "countunique": 1
+    },
+    {
+      "values": [3, null, 5, 5],
+      "sum": 13,
+      "average": ["/", 13, 3],
+      "min": 3,
+      "max": 5,
+      "median": 5,
+      "count": 3,
+      "countunique": 2
+    },
+    {
+      "values": [0.1, 0.2],
+      "sum": 0.3,
+      "average": 0.15,
+      "min": 0.1,
+      "max": 0.2,
+      "median": 0.15,
+      "count": 2,
+      "countunique": 2
+    }
+  ]
+}

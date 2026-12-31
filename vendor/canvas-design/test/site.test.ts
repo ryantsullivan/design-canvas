@@ -86,6 +86,10 @@ describe('the documentation site', () => {
       const [released] = pages(`Run:\n\n\`\`\`sh\nclaude plugin install a\n\`\`\`\n\n${NEEDS}`);
       expect(released).toContain('claude plugin install a');
       expect(released).not.toContain('not released yet');
+      // Every other canvas links to its own site, and none to the one that the reader is on.
+      expect(released).toContain('href="https://ryantsullivan.github.io/doc-canvas/"');
+      expect(released).toContain('href="https://ryantsullivan.github.io/canvas-suite/"');
+      expect(released).not.toContain('href="https://ryantsullivan.github.io/dashboard-canvas/"');
       for (const lost of [NEEDS, `Run:\n\n\`\`\`bash\nclaude plugin install a\n\`\`\`\n\n${NEEDS}`])
         expect(() => pages(lost)).toThrow('There is no install command');
     } finally {

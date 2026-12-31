@@ -51,6 +51,21 @@ const buttons = async (page) => {
 };
 
 /**
+ * The same, once they are as they should be, or as they still are after two seconds. The bar folds and unfolds a
+ * moment after the window has changed.
+ * @param {Page} page
+ * @param {(names: string[]) => boolean} isRight
+ */
+async function settled(page, isRight) {
+  let names = await buttons(page);
+  for (let tries = 0; tries < 20 && !isRight(names); tries++) {
+    await page.waitForTimeout(100);
+    names = await buttons(page);
+  }
+  return names;
+}
+
+/**
  * What a menu of the bar has: each entry's words, and its keys apart.
  * @param {Page} page
  * @param {string | RegExp} name
@@ -94,14 +109,9 @@ export async function barProblems(
     ...(presents ? ['Present'] : []),
     'Export',
   ];
-  /** @type {string[]} */
-  let got = [];
-  // The bar unfolds a moment after the window has grown.
-  for (let tries = 0; tries < 20; tries++) {
-    got = (await buttons(page)).filter((name) => name !== 'More ways to present');
-    if (got.join() === wanted.join()) break;
-    await page.waitForTimeout(100);
-  }
+  const main = (/** @type {string[]} */ names) =>
+    names.filter((name) => name !== 'More ways to present');
+  const got = main(await settled(page, (names) => main(names).join() === wanted.join()));
   if (got.join() !== wanted.join())
     problems.push(`The bar has ${got.join(', ')}. It should have ${wanted.join(', ')}.`);
 
@@ -136,11 +146,16 @@ export async function barProblems(
       await page.waitForTimeout(100);
     }
     if (over) problems.push(`At ${width} pixels the bar is ${over} pixels too wide.`);
-    const shown = await buttons(page);
-    for (const name of ['Insert', 'Undo', AI, 'Review', ...(presents ? ['Present'] : [])])
+    const always = ['Insert', 'Undo', AI, 'Review', ...(presents ? ['Present'] : [])];
+    const hasRest = (/** @type {string[]} */ names) =>
+      names.includes('View') || names.includes('More');
+    const shown = await settled(
+      page,
+      (names) => always.every((name) => names.includes(name)) && hasRest(names),
+    );
+    for (const name of always)
       if (!shown.includes(name)) problems.push(`At ${width} pixels the bar has no ${name}.`);
-    if (!shown.includes('View') && !shown.includes('More'))
-      problems.push(`At ${width} pixels the bar has no View or More.`);
+    if (!hasRest(shown)) problems.push(`At ${width} pixels the bar has no View or More.`);
   }
   return problems;
 }

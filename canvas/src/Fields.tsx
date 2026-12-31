@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem, MenuSeparator } from '@canvas/design';
+import { KeepOff } from './BesideView';
 import { sumOf } from './sums';
 import { Another, typedLength, type Lengths } from './Another';
 import { ChevronDown, ChevronRight, Pipette, Ruler } from './icons';
@@ -362,7 +363,7 @@ export function TokenMenu({
     return () => menu?.removeEventListener('keydown', heard, true);
   }, []);
   const menu = (
-    <Menu align={align} label={label} trigger={trigger}>
+    <Menu align={align} label={label} trigger={trigger} keepOff={useContext(KeepOff)}>
       <div ref={listen} className="dz-anchor">
         <MenuRadioGroup value={now} onValueChange={(to) => onChange(to === EMPTY ? null : to)}>
           <MenuRadioItem value={EMPTY}>{none ? 'None' : DEFAULT}</MenuRadioItem>
@@ -613,7 +614,7 @@ export function SelectField({
             data-setting={name}
             data-unset={now === EMPTY || undefined}
             disabled={inCode(value)}
-            aria-label={`${label}: ${said}`}
+            aria-label={`${label}: ${said}${now === EMPTY && inUse && value === null ? ', by default' : ''}`}
           >
             {swatch && (
               <span className="dz-swatch" style={{ background: swatch }} aria-hidden="true" />

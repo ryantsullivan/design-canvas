@@ -26,6 +26,10 @@ export function useOutsideOnlyCloses(
       if (e.button !== 0 || (MAC && e.ctrlKey) || button?.current?.contains(on)) return;
       // A submenu or a tooltip is outside the menu in the page, and part of it to the person.
       if (content.current?.contains(on) || on?.closest('[role="menu"], .dc-tooltip')) return;
+      // So is a list of colors that a field in it opened.
+      const within = on?.closest('[role="dialog"][id]')?.id;
+      if (within && content.current?.querySelector(`[aria-controls="${CSS.escape(within)}"]`))
+        return;
       hold(e);
       latest.current();
     };

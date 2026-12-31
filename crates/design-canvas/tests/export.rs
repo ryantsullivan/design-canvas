@@ -533,6 +533,23 @@ fn texts(slide: &str) -> Vec<String> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_sign_that_stands_apart_from_a_word_has_a_space_in_a_slide() {
+    let (dir, engine) = screens().await;
+    let source = "export default function Card() { return <main style={{ fontSize: 14 }}>
+        <p style={{ margin: 0 }}><span style={{ marginRight: 8, color: 'gray' }}>/</span><b>Portuguese</b></p>
+        <p style={{ margin: 0 }}><span style={{ color: 'gray' }}>re</span><b>joined</b></p>
+        <p style={{ margin: 0 }}>Run <code style={{ padding: '2px 4px' }}>build</code>, then (<code style={{ padding: '2px 4px' }}>test</code>).</p>
+        <p style={{ margin: 0, letterSpacing: '0.2em' }}>RE<b>PORT</b></p></main>; }";
+    let board = json!([{ "name": "Card", "source": source, "width": 200, "height": 200 }]);
+    ok(&engine, "add_artboard", json!({ "path": "d", "artboards": board })).await;
+    let ask = json!({ "format": "pptx", "artboards": ["card"], "notes": { "card": "" } });
+    let parts = parts_of(file(&dir, &export(&engine, ask).await, 0));
+    let slide = String::from_utf8(parts["ppt/slides/slide1.xml"].clone()).unwrap();
+    let expected = ["/ Portuguese", "rejoined", "Run build, then (test).", "REPORT"];
+    assert_eq!(texts(&slide), expected);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn lines_stay_as_the_design_breaks_them() {
     let (dir, engine) = screens().await;
     let source = "export default function Card() { return <main style={{ fontSize: 10, lineHeight: '14px' }}>

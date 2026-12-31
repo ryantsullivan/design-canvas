@@ -4222,3 +4222,25 @@ test('a suggestion that is accepted out of view comes into view', async ({ board
   await page.keyboard.press('Control+z');
   await expect(mark).toBeInViewport();
 });
+
+test('in a small window Find stands beside the bar over the note that it found', async ({
+  board,
+  page,
+}) => {
+  const items = [
+    ['a', 'Who greets newcomers?', 0, 0],
+    ['b', 'What if two hosts are ill?', 0, 240],
+    ['c', 'Can children come along?', 240, 240],
+  ].map(([id, text, x, y]) => ({ id, type: 'note', text, x, y }));
+  await board.call('add_items', { items });
+  await resized(page, 720, 450);
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('host');
+  const [find, bar] = [page.locator('.dz-find'), page.locator('.dz-floating')];
+  await expect(bar).toBeVisible();
+  const box = async (what: Locator): Promise<Box> => {
+    const b = (await what.boundingBox())!;
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  };
+  await expect.poll(async () => meets(await box(find), await box(bar))).toBe(false);
+});

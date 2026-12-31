@@ -228,7 +228,9 @@ header nav a[aria-current] {
   gap: 1.5rem;
   margin-block: 1.5rem clamp(3rem, 6vw, 5rem);
 }
-.family li {
+.family a {
+  color: inherit;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 0.9rem;
@@ -237,11 +239,19 @@ header nav a[aria-current] {
   flex: none;
 }
 .family strong,
-.family span {
+.family small {
   display: block;
   line-height: 1.4;
 }
-.family span {
+.family strong {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.family a:hover strong {
+  text-decoration-thickness: 2px;
+}
+.family small {
   color: var(--color-text-muted);
   font-size: 0.9375rem;
 }

@@ -1,0 +1,11 @@
+[package]
+name = "canvas-chart-callouts"
+version = "0.1.0"
+description = "Where the callouts of a chart go: the points they belong to, their words, and what shows, shortens or hides."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+canvas-chart-file = { path = "../canvas-chart-file" }
+serde_json.workspace = true

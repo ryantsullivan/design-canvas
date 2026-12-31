@@ -26,6 +26,13 @@ pub struct Spot {
     pub room: f64,
     /// About what they take up.
     pub area: Rect,
+    /// How much is wrong with the place; 0 for a good one.
+    pub(crate) wrong: usize,
+}
+
+/// Whether words between two items lie over what is in one of them, further than its margin goes.
+pub(crate) fn is_over(words: &Rect, ends: [Rect; 2]) -> bool {
+    ends.iter().any(|end| words.meets(&end.grown(-PAD)))
 }
 
 /// About how large words are in lines of this width. None when a word of theirs is wider than that.
@@ -120,7 +127,7 @@ impl Search<'_> {
         let wrong = if hides { 5 } else { 0 } + 3 * through + 2 * met;
         if wrong < self.least {
             self.least = wrong;
-            self.best = Some(Spot { at, room, area });
+            self.best = Some(Spot { at, room, area, wrong });
         }
         wrong == 0
     }

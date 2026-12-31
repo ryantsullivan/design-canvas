@@ -1,0 +1,20 @@
+model 1
+
+query weekly
+  SELECT week, shop_id, count(*) AS visits
+  FROM visits
+  GROUP BY 1, 2
+
+table sales from books.public.sales date:day
+table shops from books.public.shops
+table weekly from query weekly
+
+link sales[shop_id] -> shops[id]
+link weekly[shop_id] -> shops[id]
+
+sold = COUNT(sales)
+paperbacks = COUNT(sales WHERE sales[format] = "Paperback")
+revenue = SUM(sales[price]) "Revenue" good:up note:"Without gift cards."
+margin_share = SUM(sales[price] - sales[cost]) / IF(SUM(sales[price]) <> 0, SUM(sales[price]))
+paperback_share = paperbacks * 1 / sold
+per_visit = SUM(sales[price]) / SUM(weekly[visits])

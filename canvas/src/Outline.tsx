@@ -55,6 +55,8 @@ export function OutlineFields({
   const line = said?.line ?? laid('borderStyle')?.split(' ')[0];
   // One that cannot be seen has no thickness to speak of.
   const has = !!thick && !mixed && inUse.text !== 'None';
+  // Otherwise it is the kit's, and shown as faintly as its color is.
+  const isOwn = !!written || parts.length > 0;
   /** The whole outline of one of them with a part changed, and the rest as it is. */
   const drawn = (id: string, to: { width?: number; line?: string; colour?: string }) => {
     const own = editor.picked()?.elements.find((e) => e.id === id)?.style;
@@ -106,13 +108,15 @@ export function OutlineFields({
               unit="px"
               name="Outline thickness"
               least={0}
-              value={thick}
+              value={isOwn ? thick : null}
+              shows={String(thick)}
               onChange={(n) => set(n === null ? null : { width: n }, 'border')}
             />
           </div>
           <SelectField
             label="Line"
-            value={line ? { value: line } : null}
+            value={line && isOwn ? { value: line } : null}
+            inUse={line}
             options={LINES}
             required
             onChange={(to) => to && set({ line: to })}

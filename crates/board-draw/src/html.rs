@@ -7,7 +7,7 @@ use std::ops::Range;
 
 use design_model::{Board, Heads, Item, ItemKind, Rect, Route, Shape};
 
-use board_layout::{cut_at, line_of, words_height};
+use board_layout::{cut_at, line_of, widest, words_height};
 
 use crate::label::Spot;
 use crate::letters::{LINE, SIZE, size_of};
@@ -19,6 +19,8 @@ use crate::stickers::sticker;
 /// The height of the line with the owner and the dates, and of an arrow's head.
 const FOOT: f64 = 24.0;
 const HEAD: f64 = 11.0;
+/// The size of the words of an arrow.
+const LABEL_SIZE: f64 = 14.0;
 /// The room around what is on the board.
 const MARGIN: f64 = 40.0;
 /// About how wide a letter of a section's title is, for each pixel of its size.
@@ -430,12 +432,16 @@ impl<'a> Pen<'a> {
             .map_or((self.look.paper.as_str(), &self.look.ink), |(_, wash)| (*wash, &light.ink));
         let high = 20.0 * LINE;
         let around = Rect::new(at.0 - room, at.1 - high / 2.0, 2.0 * room, high);
+        // One ground for all lines, since the arrow would show beside a shorter one.
+        let text = item.text.trim();
+        let wide = widest(text, *room, LABEL_SIZE) + 12.0;
         let words = format!(
-            "<div style=\"max-width:{}px;color:{}{}\"><span style=\"background:{behind};padding:4px 6px\">{}</span></div>",
-            px(*room),
+            "<div style=\"max-width:{}px;padding:0 6px;background:linear-gradient({behind},{behind}) center/{}px 100% no-repeat;color:{}{}\"><span style=\"background:{behind};padding:4px 0\">{}</span></div>",
+            px(room + 12.0),
+            px(wide),
             ink,
             reads(&item.text),
-            safe(item.text.trim())
+            safe(text)
         );
         let style = place(&self.at(&around));
         self.div("l", &style, &words);
@@ -657,6 +663,26 @@ mod tests {
         let wide = text.replace(r"1\n2\n3\n4\n5\n6\n7\n8\n9\n10", &"字".repeat(220));
         let area = draw(&board(&wide), None, false).unwrap().area;
         assert!(area.bottom() >= 20.0 * super::LINE, "{area:?}");
+    }
+
+    #[test]
+    fn an_arrow_stops_the_same_way_before_all_lines_of_its_words() {
+        let items = r#"
+{"id":"a","type":"shape","x":0,"y":0,"width":160,"height":80}
+{"id":"b","type":"shape","x":560,"y":0,"width":160,"height":80}
+{"id":"c","type":"arrow","from":{"item":"a"},"to":{"item":"b"},"text":"WORDS"}
+"#;
+        let of = |text: &str| -> f64 {
+            let html = draw(&board(&items.replace("WORDS", text)), None, false).unwrap().html;
+            let rest = html.split(") center/").nth(1).unwrap();
+            rest[..rest.find("px").unwrap()].parse().unwrap()
+        };
+        // As wide as the longest line and no wider.
+        let long = of("only when the owner has said yes on the phone");
+        assert!((150.0..190.0).contains(&long), "{long}");
+        assert_eq!(of("yes"), of("yes\\nno"));
+        // A line ends after a hyphen too, where the browser ends it.
+        assert!(of("ask the well-known state-of-the-art team") > of("ask the well-known state"));
     }
 
     #[test]

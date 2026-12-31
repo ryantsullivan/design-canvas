@@ -65,7 +65,17 @@ fn ends_after(before: Option<char>, last: char, next: char) -> bool {
 /// How many lines words take in a width. A word longer than a line breaks if it `breaks`. None when one would have
 /// to and may not.
 pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
-    let mut lines = 0;
+    broken(text, room, breaks).map(|(lines, _)| lines)
+}
+
+/// About how wide the longest line of some words is, when they are of this size and wrap at `room`.
+pub fn widest(text: &str, room: f64, size: f64) -> f64 {
+    broken(text, room * 1000.0 / size, true).map_or(room, |(_, wide)| wide * size / 1000.0)
+}
+
+/// How many lines words take in a width, and how much of it the longest one fills.
+fn broken(text: &str, room: f64, breaks: bool) -> Option<(usize, f64)> {
+    let (mut lines, mut longest) = (0, 0.0_f64);
     for line in text.split('\n') {
         lines += 1;
         let (mut used, mut gap, mut word) = (0.0, 0.0, 0.0);
@@ -97,6 +107,7 @@ pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
                         used = 0.0;
                     }
                     used += wide;
+                    longest = longest.max(used);
                 }
             }
             letters.clear();
@@ -105,6 +116,7 @@ pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
                 let next = used > 0.0 && more > room;
                 lines += usize::from(next);
                 used = if next { word } else { more };
+                longest = longest.max(used);
                 (gap, word) = (0.0, 0.0);
             }
             if is_space {
@@ -112,5 +124,5 @@ pub fn lines_in(text: &str, room: f64, breaks: bool) -> Option<usize> {
             }
         }
     }
-    Some(lines)
+    Some((lines, longest))
 }

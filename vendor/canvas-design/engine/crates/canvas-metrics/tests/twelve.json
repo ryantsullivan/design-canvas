@@ -1,0 +1,297 @@
+{
+  "about": "Twelve metrics on tables small enough to add up by hand. Every number below was worked out by hand from the rows, with the sum beside it in how. A division is written as [\"/\", 300.30, 9].",
+  "model": [
+    "table Sales from sales date:Date",
+    "link Sales[Shop] -> Shops[Shop]",
+    "link Targets[Shop] -> Shops[Shop]",
+    "link Stock[Shop] -> Shops[Shop]",
+    "revenue = SUM(Sales[Revenue]) currency2 good:up",
+    "orders = SUM(Sales[Orders])",
+    "average_order = revenue / orders",
+    "target = SUM(Targets[Target])",
+    "gap = revenue - target",
+    "north = revenue WHERE Shops[Region] = \"North\"",
+    "part = revenue SHARE OF ALL Shops percent",
+    "last_year = revenue AT LAST YEAR",
+    "growth = (revenue - last_year) / last_year",
+    "so_far = revenue OVER YEAR TO DATE",
+    "four_weeks = revenue OVER LAST 28 DAYS",
+    "stock = LAST(Stock[Units] BY Stock[Shop])",
+    "shops_selling = COUNTUNIQUE(Sales[Shop])",
+    "large_days = COUNT(Sales WHERE Sales[Revenue] >= 100)",
+    "check revenue = 1000.00",
+    "check revenue = 500 WHERE Calendar[Year] = 2026",
+    "check average_order = 33.33 WHERE Calendar[Year] = 2026",
+    "check gap = -25 WHERE Calendar[Year] = 2026"
+  ],
+  "tables": [
+    {
+      "name": "Shops",
+      "columns": [
+        { "name": "Shop", "kind": "text", "values": ["Old Mill", "Harbor", "Station"] },
+        { "name": "Region", "kind": "text", "values": ["North", "South", "South"] }
+      ]
+    },
+    {
+      "name": "Sales",
+      "columns": [
+        {
+          "name": "Date",
+          "kind": "date",
+          "values": [
+            "2025-01-10",
+            "2025-01-20",
+            "2025-02-05",
+            "2025-02-28",
+            "2026-01-10",
+            "2026-01-31",
+            "2026-02-05",
+            "2026-02-14",
+            "2026-02-15"
+          ]
+        },
+        {
+          "name": "Shop",
+          "kind": "text",
+          "values": [
+            "Old Mill",
+            "Harbor",
+            "Old Mill",
+            "Harbor",
+            "Old Mill",
+            "Harbor",
+            "Old Mill",
+            "Station",
+            "Harbor"
+          ]
+        },
+        {
+          "name": "Revenue",
+          "kind": "decimal",
+          "values": [100.1, 200.2, 50.0, 149.7, 120.1, 180.2, 80.0, 19.9, 99.8]
+        },
+        { "name": "Orders", "kind": "number", "values": [4, 5, 1, 5, 3, 6, 2, 2, 2] }
+      ]
+    },
+    {
+      "name": "Targets",
+      "columns": [
+        {
+          "name": "Month",
+          "kind": "date",
+          "values": ["2026-01-01", "2026-01-01", "2026-02-01", "2026-02-01", "2026-02-01"]
+        },
+        {
+          "name": "Shop",
+          "kind": "text",
+          "values": ["Old Mill", "Harbor", "Old Mill", "Harbor", "Station"]
+        },
+        { "name": "Target", "kind": "decimal", "values": [110, 200, 90, 100, 25] }
+      ]
+    },
+    {
+      "name": "Stock",
+      "columns": [
+        {
+          "name": "Date",
+          "kind": "date",
+          "values": ["2026-01-31", "2026-01-31", "2026-02-14", "2026-02-14", "2026-02-15"]
+        },
+        {
+          "name": "Shop",
+          "kind": "text",
+          "values": ["Old Mill", "Harbor", "Old Mill", "Harbor", "Harbor"]
+        },
+        { "name": "Units", "kind": "number", "values": [30, 40, 28, 35, 33] }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "sums and ratios by month",
+      "how": "Jan 120.10 + 180.20 = 300.30 over 3 + 6 = 9 orders. Feb 80.00 + 19.90 + 99.80 = 199.70 over 2 + 2 + 2 = 6. The average for the year is 500.00 / 15, and not the mean of the two months.",
+      "question": {
+        "metrics": ["revenue", "orders", "average_order"],
+        "by": ["Calendar[Month]"],
+        "where": ["Calendar[Year] = 2026"],
+        "total": true
+      },
+      "rows": [
+        ["2026-01-01", 300.3, 9, ["/", 300.3, 9]],
+        ["2026-02-01", 199.7, 6, ["/", 199.7, 6]]
+      ],
+      "total": [500.0, 15, ["/", 500, 15]]
+    },
+    {
+      "name": "a gap over two tables",
+      "how": "Jan 300.30 - (110 + 200) = -9.70. Feb 199.70 - (90 + 100 + 25) = -15.30. Year 500.00 - 525 = -25.00.",
+      "question": {
+        "metrics": ["target", "gap"],
+        "by": ["Calendar[Month]"],
+        "where": ["Calendar[Year] = 2026"],
+        "total": true
+      },
+      "rows": [
+        ["2026-01-01", 310, -9.7],
+        ["2026-02-01", 215, -15.3]
+      ],
+      "total": [525, -25.0]
+    },
+    {
+      "name": "a gap by region, through the links",
+      "how": "North 120.10 + 80.00 = 200.10 - (110 + 90) = 0.10. South 180.20 + 19.90 + 99.80 = 299.90 - (200 + 100 + 25) = -25.10.",
+      "question": {
+        "metrics": ["revenue", "gap"],
+        "by": ["Shops[Region]"],
+        "where": ["Calendar[Year] = 2026"]
+      },
+      "rows": [
+        ["North", 200.1, 0.1],
+        ["South", 299.9, -25.1]
+      ]
+    },
+    {
+      "name": "a filter inside a metric",
+      "how": "Only Old Mill is in the north: 100.10 + 50.00 = 150.10 in 2025, 120.10 + 80.00 = 200.10 in 2026.",
+      "question": { "metrics": ["north"], "by": ["Calendar[Year]"], "total": true },
+      "rows": [
+        ["2025-01-01", 150.1],
+        ["2026-01-01", 200.1]
+      ],
+      "total": [350.2]
+    },
+    {
+      "name": "shares",
+      "how": "February 2026: 99.80, 80.00 and 19.90 of 199.70.",
+      "question": {
+        "metrics": ["revenue", "part"],
+        "by": ["Shops[Shop]"],
+        "where": ["Calendar[Month] = 2026-02"],
+        "order": [{ "by": "revenue", "down": true }],
+        "total": true
+      },
+      "rows": [
+        ["Harbor", 99.8, ["/", 99.8, 199.7]],
+        ["Old Mill", 80.0, ["/", 80, 199.7]],
+        ["Station", 19.9, ["/", 19.9, 199.7]]
+      ],
+      "total": [199.7, 1]
+    },
+    {
+      "name": "a share stays one of all when a filter picks a shop",
+      "how": "Station has 19.90 of 199.70 in February.",
+      "question": {
+        "metrics": ["part"],
+        "where": ["Calendar[Month] = 2026-02", { "field": "Shops[Shop]", "is": ["Station"] }]
+      },
+      "rows": [[["/", 19.9, 199.7]]]
+    },
+    {
+      "name": "last year, for as long as this year has run",
+      "how": "January 2025 is 100.10 + 200.20 = 300.30. The data ends on 15 February 2026, so February 2025 counts up to the 15th: 50.00, without the 149.70 of the 28th. Growth in February is 149.70 / 50. For the year (500.00 - 350.30) / 350.30.",
+      "question": {
+        "metrics": ["last_year", "growth"],
+        "by": ["Calendar[Month]"],
+        "where": ["Calendar[Year] = 2026"],
+        "total": true
+      },
+      "rows": [
+        ["2026-01-01", 300.3, 0],
+        ["2026-02-01", 50.0, ["/", 149.7, 50]]
+      ],
+      "total": [350.3, ["/", 149.7, 350.3]],
+      "notes": ["part_period"]
+    },
+    {
+      "name": "so far this year, and the last four weeks",
+      "how": "By the end of January 300.30, by 15 February 500.00. The 28 days to 31 January begin on 4 January: 300.30. Those to 15 February begin on 19 January: 180.20 + 199.70 = 379.90.",
+      "question": {
+        "metrics": ["so_far", "four_weeks"],
+        "by": ["Calendar[Month]"],
+        "where": ["Calendar[Year] = 2026"],
+        "total": true
+      },
+      "rows": [
+        ["2026-01-01", 300.3, 300.3],
+        ["2026-02-01", 500.0, 379.9]
+      ],
+      "total": [500.0, 379.9]
+    },
+    {
+      "name": "stock is what was there last, and is never added up over time",
+      "how": "End of January 30 + 40 = 70. In February Old Mill was last counted on the 14th with 28, Harbor on the 15th with 33: 61. So 61 for the year too.",
+      "question": { "metrics": ["stock"], "by": ["Calendar[Month]"], "total": true },
+      "rows": [
+        ["2026-01-01", 70],
+        ["2026-02-01", 61]
+      ],
+      "total": [61]
+    },
+    {
+      "name": "counts",
+      "how": "January 2026 has Old Mill and Harbor, February all three. At least 100: 120.10 and 180.20 in January, nothing in February. All together there are 3 shops, and not 5.",
+      "question": {
+        "metrics": ["shops_selling", "large_days"],
+        "by": ["Calendar[Month]"],
+        "where": ["Calendar[Year] = 2026"],
+        "total": true
+      },
+      "rows": [
+        ["2026-01-01", 2, 2],
+        ["2026-02-01", 3, 0]
+      ],
+      "total": [3, 2]
+    },
+    {
+      "name": "the largest shop, and the rest",
+      "how": "Harbor 200.20 + 149.70 + 180.20 + 99.80 = 629.90 over 5 + 5 + 6 + 2 = 18 orders. The rest 1000.00 - 629.90 = 370.10 over 30 - 18 = 12.",
+      "question": {
+        "metrics": ["revenue", "average_order"],
+        "by": ["Shops[Shop]"],
+        "top": { "field": "Shops[Shop]", "count": 1, "by": "revenue", "rest": true }
+      },
+      "rows": [
+        ["Harbor", 629.9, ["/", 629.9, 18]],
+        [{ "rest": 2 }, 370.1, ["/", 370.1, 12]]
+      ]
+    },
+    {
+      "name": "all twelve at once, for one shop",
+      "how": "Old Mill in 2026: 120.10 + 80.00 = 200.10 over 5 orders, target 200, last year up to 15 February 100.10 + 50.00 = 150.10, four weeks 80.00, last stock 28, one day of at least 100.",
+      "question": {
+        "metrics": [
+          "revenue",
+          "average_order",
+          "gap",
+          "north",
+          "part",
+          "last_year",
+          "growth",
+          "so_far",
+          "four_weeks",
+          "stock",
+          "shops_selling",
+          "large_days"
+        ],
+        "where": ["Calendar[Year] = 2026", "Shops[Shop] = \"Old Mill\""]
+      },
+      "rows": [
+        [
+          200.1,
+          ["/", 200.1, 5],
+          0.1,
+          200.1,
+          ["/", 200.1, 500],
+          150.1,
+          ["/", 50, 150.1],
+          200.1,
+          80.0,
+          28,
+          1,
+          1
+        ]
+      ],
+      "notes": ["part_period"]
+    }
+  ]
+}

@@ -16,3 +16,8 @@ engine/crates/*/js/*runtime.js
 engine/crates/canvas-engine/home/
 # Written as canvas-motion writes it, one line for each property.
 **/*.timeline.json
+# Written by tests/oracle.py.
+engine/crates/canvas-metrics/tests/random.json
+# Written by the tests of engine/crates/canvas-model.
+test/fixtures/model-view.ts
+engine/crates/canvas-chart/tests/neutral

@@ -152,6 +152,23 @@ pub(super) fn upright(lines: &[Line], (top, height): (f32, f32)) -> (f32, f32) {
     ((first.middle() + last.middle() - high) / 2.0, high)
 }
 
+/// Whether there is room between two runs of a line that no space of theirs accounts for, as around the sign between
+/// the parts of a breadcrumb. In a text that goes on, they would run into each other.
+pub(super) fn is_apart(before: &Run, next: &Run) -> bool {
+    let (one, other) = (before.text.as_str(), next.text.as_str());
+    // Signs stand on another side of words that run from right to left than they are read on.
+    if one.chars().chain(other.chars()).any(is_leftward) {
+        return false;
+    }
+    let holds = |text: &str| !text.chars().any(char::is_alphanumeric);
+    // Between words it can be the padding of some that are marked, as code is.
+    let least = if holds(one) || holds(other) { 0.15 } else { 0.5 };
+    let room = next.area[0] - before.area[0] - before.area[2] - before.spacing.abs();
+    room > next.size * least
+        && !one.ends_with(|c: char| c.is_whitespace() || "([{\"'“‘«".contains(c))
+        && !other.starts_with(|c: char| c.is_whitespace() || ".,;:!?)]}%\"'”’»…".contains(c))
+}
+
 /// The words a line starts with. Spaces that the design keeps, as code has them, become ones that a
 /// slide keeps too.
 pub(super) fn indented(text: &str) -> String {

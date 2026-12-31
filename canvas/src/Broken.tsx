@@ -157,8 +157,10 @@ export function BrokenArtboard({ editor, artboard, errors, box }: About & { box:
         style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
         aria-hidden="true"
       >
-        <TriangleAlert size={Math.min(24, box.w / 2, box.h / 2)} />
-        {box.w >= 140 && box.h >= 80 && <span>Cannot be drawn</span>}
+        <div style={{ padding: Math.min(8, box.w / 10, box.h / 10) }}>
+          <TriangleAlert size={Math.min(24, box.w / 2, box.h / 2)} />
+          {box.w >= 140 && box.h >= 80 && <span>Cannot be drawn</span>}
+        </div>
       </div>
     );
   return (

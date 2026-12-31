@@ -1,0 +1,12 @@
+[package]
+name = "canvas-metrics"
+version = "0.1.0"
+description = "Metrics for the canvases that need them: a small language, and the engine that answers questions in it over linked tables."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+# Numbers must read back to the last bit, or the page and the engine would disagree.
+serde_json = { workspace = true, features = ["float_roundtrip"] }

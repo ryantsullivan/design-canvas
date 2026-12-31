@@ -139,15 +139,20 @@ test('one panel at a time lies over a narrow canvas', async ({ canvas, page }) =
 });
 
 test('Escape in a field gives up what is typed before the panel goes', async ({ canvas, page }) => {
-  await page.setViewportSize({ width: 768, height: 760 });
+  await resized(page, 768, 760);
   await canvas.click('Launch poster', 100, 300);
+  await expect(canvas.picked).toHaveCount(1);
   await canvas.view('Properties');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(over(page)).toHaveCount(1);
   const left = canvas.properties.getByRole('textbox', { name: 'Left' });
   const was = await left.inputValue();
   await left.fill('999');
+  await expect(left).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(left).toHaveValue(was);
   await expect(canvas.properties).toBeVisible();
+  await expect(canvas.picked).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(over(page)).toHaveCount(0);
   await expect(canvas.picked).toHaveCount(1);

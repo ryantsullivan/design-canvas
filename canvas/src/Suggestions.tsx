@@ -358,9 +358,11 @@ export function ReviewAll({
 /** Narrower than this on the screen, an artboard has a small mark in place of a card. */
 const NARROW = 200;
 const [LEAST, MOST] = [288, 440];
-/** Kept clear at the bottom of the window for the dock, and for the review bar over it. A line that says what a
- * press does goes there too. */
-const FOOT = { alone: DOCK + 8, bar: 116, line: 44 };
+/** Kept clear at the bottom of the window for the dock, and for the review bar over it. */
+const FOOT = { alone: DOCK + 8, bar: 116 };
+
+/** How much the line takes up there that says what a press does, which has two rows where it does not fit in one. */
+export const lineIn = (room: number, wide = 380): number => (room < wide + 16 ? 64 : 44);
 
 /** How far apart the places on an artboard are that are looked at for a card. */
 const STEP = 24;
@@ -544,14 +546,8 @@ function placedAs(editor: Editor, state: State, alone: boolean, low: boolean): P
   // The line of the comment tool is where the review bar was, and the one about links is over the bar.
   const { aiming } = editor.talk.getState();
   const unlinked = !aiming && state.flowView && design.flows.length === 0;
-  const line = aiming || unlinked ? FOOT.line : 0;
-  const foot = low
-    ? 8 + line
-    : alone
-      ? line
-        ? FOOT.bar
-        : FOOT.alone
-      : FOOT.bar + (unlinked ? line : 0);
+  const line = aiming ? lineIn(room.w) : unlinked ? lineIn(room.w, 620) : 0;
+  const foot = (low ? 8 : alone || aiming ? FOOT.alone : FOOT.bar) + line;
   // Its card says all of it then, and there is no review bar.
   if (alone && short && !active) return null;
   if (alone && !(design.suggestions.length === 1 && shown[0] && shown[0].at.w >= NARROW))

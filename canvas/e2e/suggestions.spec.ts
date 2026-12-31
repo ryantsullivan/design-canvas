@@ -816,31 +816,36 @@ test('a press on the line of the comment tool reaches nothing under it', async (
   await expect(bar).toBeVisible();
 });
 
-test('the card of the only suggestion keeps off the line of the comment tool', async ({
-  canvas,
-  page,
-}) => {
-  canvas.suggest('poster', 'Shorter.', shout);
-  const card = canvas.card('Launch poster');
-  await expect(card).toBeVisible();
-  // So close that the end of the artboard is out of view, and the card is as low as it goes.
-  await canvas.click('Launch poster', 60, 60);
-  await page.keyboard.press('Shift+2');
-  await page.keyboard.press('Control+Equal');
-  await page.keyboard.press('Control+Equal');
-  await page.keyboard.press('c');
-  const line = page.locator('.dz-aiming');
-  await expect(line).toBeVisible();
-  const meet = async () => {
-    const [a, b] = [await card.boundingBox(), await line.boundingBox()];
-    return (
-      !!a &&
-      !!b &&
-      a.x < b.x + b.width &&
-      a.x + a.width > b.x &&
-      a.y < b.y + b.height &&
-      a.y + a.height > b.y
-    );
-  };
-  await expect.poll(meet).toBe(false);
-});
+for (const [width, height] of [
+  [1280, 760],
+  // Between two panels, where the words can take two rows.
+  [860, 760],
+  // So low that the bars make way for the card.
+  [1100, 350],
+] as const)
+  test(`the card of the only suggestion keeps off the line of the comment tool at ${width} by ${height}`, async ({
+    canvas,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    canvas.suggest('poster', 'Shorter.', shout);
+    const card = canvas.card('Launch poster');
+    await page.keyboard.press('Control+Alt+Period');
+    await expect(card).toBeVisible();
+    await page.keyboard.press('c');
+    const line = page.locator('.dz-aiming');
+    await expect(line).toBeVisible();
+    // Wherever the artboard is. Out of view, it has no card.
+    const apart = () =>
+      page.evaluate(() => {
+        const [a, b] = ['.dz-suggestion-at', '.dz-aiming'].map((which) =>
+          document.querySelector(which)?.getBoundingClientRect(),
+        );
+        return !a || a.bottom <= b!.top || a.left >= b!.right || a.right <= b!.left;
+      });
+    for (let i = 0; i < 12; i++) {
+      await expect.poll(apart).toBe(true);
+      await page.mouse.move(width / 2, height / 3);
+      await page.mouse.wheel(0, i < 6 ? -60 : 120);
+    }
+  });

@@ -2,7 +2,7 @@
 // bar to go through them and settle them all.
 import { useCallback, useContext, type MouseEvent } from 'react';
 import { menuAt, theirs } from '../ContextMenu';
-import { again, By, by, isTight, ReviewAll, SuggestionBar } from '../Suggestions';
+import { again, By, by, isTight, lineIn, ReviewAll, SuggestionBar } from '../Suggestions';
 import { clearOf, meets, type Box } from '../geometry';
 import { findBarIn } from '../Find';
 import { besidePanel, Lying } from '../Side';
@@ -46,10 +46,11 @@ export function cardOf(
 ): Box | undefined {
   if (!on) return undefined;
   const { window: room, cardHeight: h, finding, view, shown, suggestions } = state;
-  // The bars make way for it in so low a window, but not the line that says what a press does.
-  const foot = isShort(room) ? (editor.talk.getState().aiming ? 52 : 8) : FOOT;
   // A panel over the board lies on its right.
   const wide = besidePanel(room.w, lying, WIDTH + 16).w;
+  // The bars make way for it in so low a window, but not the line that says what a press does.
+  const line = editor.talk.getState().aiming ? lineIn(wide) : 0;
+  const foot = isShort(room) ? 8 + line : Math.max(FOOT, 72 + line);
   const usual = {
     x: Math.max(8, Math.min(wide - WIDTH - 8, on.x + on.w / 2 - WIDTH / 2)),
     y: Math.max(8, Math.min(on.y + on.h + 12, room.h - foot - h)),

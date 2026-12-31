@@ -42,6 +42,8 @@ export interface Playing {
   missed: number;
   /** Where everything is on the screen that shows. */
   nodes: LaidOut[];
+  /** The screens that are there and hear the keyboard. */
+  hears: string[];
   /** What went wrong on the screens that could not be drawn. */
   broken: Record<string, string>;
 }
@@ -160,6 +162,7 @@ export class Player extends Frames {
         hints,
         missed: 0,
         nodes: [],
+        hears: [],
         broken: {},
       },
     });
@@ -176,7 +179,15 @@ export class Player extends Frames {
     this.steps++;
     this.due.add(now.at);
     const screens = [...new Set([...now.screens, ...this.near(now.at, 'full')])];
-    this.set({ place: 'full', screens, turn: ++this.turns, moving: null, nodes: [], broken: {} });
+    this.set({
+      place: 'full',
+      screens,
+      turn: ++this.turns,
+      moving: null,
+      nodes: [],
+      hears: [],
+      broken: {},
+    });
     this.restoreView();
     this.fill();
     this.arrive(0);
@@ -426,6 +437,7 @@ export class Player extends Frames {
         const { [id]: _, ...broken } = now.broken;
         if (m.type === 'failed') this.set({ broken: { ...broken, [id]: m.message } });
         else if (_ !== undefined) this.set({ broken });
+        if (!now.hears.includes(id)) this.set({ hears: [...this.shown] });
       }
       for (const go of this.arriving.splice(0)) go();
     } else if (m.type === 'leave') {

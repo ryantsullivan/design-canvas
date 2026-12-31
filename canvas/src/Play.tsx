@@ -60,15 +60,28 @@ export function Screens({ editor, state, playing }: Props & { playing: Playing }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moving?.turn]);
   // The screen that shows has the keyboard, unless the person steers by the bar with it. Once they have
-  // gone elsewhere on the page, a screen that comes by itself leaves it there.
+  // gone elsewhere on the page, a screen that comes by itself leaves it there. Before a screen is there it
+  // would hear nothing, not even the Escape that leaves, so until then the page keeps the keyboard.
   const began = useRef<number | null>(null);
+  /** What had the keyboard when the play began, while its first screen is not there yet. */
+  const before = useRef<Element | null>(null);
+  const hears = playing.hears.includes(at);
   useLayoutEffect(() => {
     const now = document.activeElement;
-    const elsewhere = !!now && now !== document.body && !ref.current!.contains(now);
-    if (now?.closest('.dz-playbar') || (began.current === turn && elsewhere)) return;
+    if (!hears) {
+      if (began.current !== turn) before.current = now;
+      return;
+    }
+    const elsewhere = !!now && !now.matches('body, .dz-cover') && !ref.current!.contains(now);
+    const left = began.current === turn || (before.current && before.current !== now);
+    before.current = null;
+    if (now?.closest('.dz-playbar') || (left && elsewhere)) {
+      began.current = turn;
+      return;
+    }
     began.current = turn;
     ref.current!.querySelector<HTMLElement>(`[data-screen="${at}"] iframe`)?.focus();
-  }, [at, turn, state.kitTurn]);
+  }, [at, turn, hears, state.kitTurn]);
   // A screen hears an Escape for itself. When it gives way in the middle of the press, the page is all
   // that hears the key come up.
   useEffect(() => {

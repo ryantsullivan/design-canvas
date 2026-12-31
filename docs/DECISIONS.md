@@ -1028,3 +1028,8 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-31: a shape can be drawn from outside an artboard. It belongs to the artboard that it covers most, and a side
   that comes near the edge of the artboard goes to it. Ctrl draws without that, as in a drag.
 - 2026-12-31: after a suggestion is accepted or rejected, the next one opens, on boards too, as in a review of changes.
+- 2026-12-30: The plugin is released by hand, with the Release workflow, to a `release` branch that the marketplace
+  canvas-suite leads to. It is not published on every merge, since each release adds both engines, some 130 MB, to
+  the repository for good. The version is that of `plugin.json` with the number of the run as its last part.
+- 2026-12-30: The plugin is put together, tried and published by the scripts that all canvases share. They
+  also look for the names that must stay out.

@@ -25,7 +25,7 @@ cd design-canvas
 pnpm install
 pnpm -C canvas build
 cargo build --locked --release -p design-canvas
-node scripts/assemble-plugin.mjs --require-built --web canvas/dist --engine target/release/design-canvas-engine
+node scripts/plugin.mjs assemble --require-built --web canvas/dist --engine target/release/design-canvas-engine
 ```
 
 The plugin is now in `out/plugin`. Start Claude Code with it, in the project you want to design in:

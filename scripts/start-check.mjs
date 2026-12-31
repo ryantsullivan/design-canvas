@@ -9,12 +9,12 @@
  *   node scripts/start-check.mjs <plugin folder> <claude program>
  */
 import { spawn } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { canvas } from './plugin.mjs';
 
 const [plugin, claude] = process.argv.slice(2);
 if (!plugin || !claude) {
@@ -24,24 +24,7 @@ if (!plugin || !claude) {
 
 const work = mkdtempSync(join(tmpdir(), 'design canvas '));
 const project = join(work, 'project');
-const examples = resolve(dirname(fileURLToPath(import.meta.url)), '../examples');
-cpSync(join(examples, 'approvals'), join(project, 'designs/approvals'), { recursive: true });
-const comment = {
-  id: 'c-1',
-  author: { kind: 'person', name: 'Dana' },
-  body: 'Make the title larger.',
-  createdAt: '2026-12-22T09:14:00.000Z',
-  toClaude: true,
-};
-writeFileSync(
-  join(project, 'designs/approvals/comments/larger-title.json'),
-  JSON.stringify({
-    version: 1,
-    anchor: { artboard: 'inbox', at: { x: 40, y: 40 } },
-    status: 'open',
-    comments: [comment],
-  }),
-);
+canvas.check.prepare?.(project);
 
 const run = spawn(
   resolve(claude),

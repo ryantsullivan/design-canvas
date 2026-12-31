@@ -1,18 +1,37 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * Writes THIRD-PARTY-NOTICES.txt: the licence of everything by others that the plugin or this repository holds.
+ * What is particular to this plugin, for the release and check scripts that all canvases share. Those are in
+ * vendor/canvas-design/plugin, and docs/PLUGIN.md there explains them:
  *
- *   node scripts/plugin.mjs notices           write the file
+ *   node scripts/plugin.mjs assemble     put the installable plugin together, in out/plugin
+ *   node scripts/plugin.mjs check        install it as a person does, and use it
+ *   node scripts/plugin.mjs advisories   security notices for what is built in; needs a network
+ *   node scripts/plugin.mjs names        names that must stay out; its list is in FORBIDDEN_TERMS
+ *   node scripts/plugin.mjs readme       what changed since the README was last held against the plugin
+ *   node scripts/plugin.mjs publish      only for the release workflow
+ *
+ * And one of its own, for the licence of everything by others that the plugin or this repository holds:
+ *
+ *   node scripts/plugin.mjs notices           write THIRD-PARTY-NOTICES.txt
  *   node scripts/plugin.mjs notices --check   fail when it is out of date (CI)
  *
- * The shared script in canvas-design finds what the engines and the page contain. Its own file cannot be used,
- * since it stops at a crate that comes without its licence and has none beside it, as those of swc. This adds
- * those, the starter kit, and what is committed as built files, such as fonts. Run `pnpm install` first.
+ * The shared script finds what the engines and the page contain. Its own file cannot be used, since it stops at
+ * a crate that comes without its licence and has none beside it, as those of swc. This adds those, the starter
+ * kit, and what is committed as built files, such as fonts. Run `pnpm install` first.
  */
-import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { run } from '../vendor/canvas-design/plugin/canvas.mjs';
 import { crates, npm } from '../vendor/canvas-design/plugin/notices.mjs';
 
 /** @import { Package } from '../vendor/canvas-design/plugin/notices.mjs' */
@@ -28,6 +47,18 @@ const BUILT_IN = [
   { from: 'starter-kit', names: ['cmdk', 'radix-ui', 'react-day-picker', 'sonner', 'esbuild'] },
   { from: DESIGN, names: ['linkedom', 'esbuild'] },
 ];
+
+/** Security notices for {@link BUILT_IN} that do not matter here, each with why. */
+const UNUSED = 'linkedom only takes the parser of htmlparser2, which never calls domutils.';
+/** @type {Record<string, string>} */
+const LOOKED_AT = {
+  'GHSA-42h4-gpjh-8xhf': UNUSED,
+  'GHSA-5pwf-qwq7-cwxj': UNUSED,
+  'GHSA-67qx-9g9r-35qr': UNUSED,
+  'GHSA-f3vc-4w2g-4762': UNUSED,
+  'GHSA-pvqx-4ghw-x6gp': UNUSED,
+  'GHSA-qx47-vpjg-465w': UNUSED,
+};
 
 /** What is not a package, with the file that has its licence. */
 const PARTS = [
@@ -187,17 +218,122 @@ export function notices() {
   return [INTRO, ...packages, ...parts, ...compilers].join(RULE) + '\n';
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [script, ...args] = process.argv.slice(2);
-  if (script !== 'notices') {
-    console.error('Say what to do: notices, or notices --check');
-    process.exit(1);
+/** The starter kit's built files. They are not in git; `pnpm install` makes them. */
+const KIT = ['kit.js', 'kit.css', 'components.css'].map((file) => `starter-kit/kit/dist/${file}`);
+
+/** @type {import('../vendor/canvas-design/plugin/canvas.mjs').Canvas} */
+export const canvas = {
+  repo,
+  name: 'design-canvas',
+  ships: ['starter-kit/kit'],
+  needs: ['LICENSE', ...KIT],
+  builds: TARGETS.map((target) => ['design-canvas', target]),
+  accepted: {
+    'RUSTSEC-2026-0235':
+      'It is about archives with shared pointers. rkyv is only here for the stored source maps of parcel_sourcemap, which have none and which nothing reads or writes.',
+  },
+  check: {
+    // A design in which a comment waits.
+    prepare: (project) => {
+      const design = join(project, 'designs/approvals');
+      cpSync(join(repo, 'examples/approvals'), design, { recursive: true });
+      const comment = {
+        id: 'c-1',
+        author: { kind: 'person', name: 'Dana' },
+        body: 'Make the title larger.',
+        createdAt: '2026-12-22T09:14:00.000Z',
+        toClaude: true,
+      };
+      const thread = {
+        version: 1,
+        anchor: { artboard: 'inbox', at: { x: 40, y: 40 } },
+        status: 'open',
+        comments: [comment],
+      };
+      writeFileSync(join(design, 'comments/larger-title.json'), JSON.stringify(thread));
+    },
+    says: /designs\/approvals/,
+    // That a new comment wakes Claude is for start-check.mjs, since nothing listens in a session of this check.
+    use: async ({ engine, project, expect }) => {
+      const at = { path: 'designs/check' };
+      const { link } = await engine.call('open_design', { ...at, title: 'Check' });
+      const page = await fetch(link);
+      const has = page.ok && /<script[^>]+src=/.test(await page.text());
+      expect(has, 'the installed engine serves the canvas page');
+      const { artboards } = await engine.call('read_design', { path: 'designs/approvals' });
+      expect(artboards.length > 0, 'it reads a design');
+      const { files } = await engine.call('export', { path: 'designs/approvals', format: 'png' });
+      const start = readFileSync(join(project, files[0].file)).subarray(1, 4).toString();
+      expect(start === 'PNG', 'it draws a design with the starter kit');
+    },
+  },
+};
+
+/**
+ * On Windows a program can be named without its ending, and only the engine for Windows is built there. So the
+ * commands of the README put the plugin together on both systems.
+ * @param {string[]} args
+ */
+export function forThisSystem(args) {
+  const at = args.indexOf('--engine');
+  const given = args[at + 1];
+  if (args[0] !== 'assemble' || at < 0 || !given) return args;
+  const is = (/** @type {string} */ path) =>
+    statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+  const engine = !is(given) && is(`${given}.exe`) ? `${given}.exe` : given;
+  if (!engine.endsWith('.exe') || args.includes('--windows-engine')) return args;
+  // The page is still needed, since assembling stops when the folder that `--web` names is not there.
+  return args
+    .with(at, '--windows-engine')
+    .with(at + 1, engine)
+    .map((arg) => (arg === '--require-built' ? '--for-windows' : arg));
+}
+
+/**
+ * Whether no security notice is out for the packages of {@link BUILT_IN}. The shared script looks up only those
+ * of the page.
+ */
+async function builtInIsClear() {
+  /** @type {Record<string, string[]>} */
+  const asked = {};
+  for (const { name, version } of builtIn()) (asked[name] ??= []).push(version);
+  const answer = await fetch('https://registry.npmjs.org/-/npm/v1/security/advisories/bulk', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(asked),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!answer.ok) throw new Error(`The npm registry answered ${answer.status}.`);
+  /** @type {Record<string, { url: string, title: string, severity: string }[]>} */
+  const notices = await answer.json();
+  const all = Object.entries(notices).flatMap(([name, list]) =>
+    list.map(({ url, title, severity }) => {
+      const id = url.split('/').at(-1) ?? url;
+      return { why: LOOKED_AT[id], what: `${name}: ${title}, ${severity} (${id})` };
+    }),
+  );
+  for (const { what, why } of all) if (why) console.log(`Note: ${what} Accepted: ${why}`);
+  const open = all.filter(({ why }) => !why);
+  for (const { what } of open) console.error(what);
+  if (open.length === 0) {
+    const count = Object.keys(asked).length;
+    console.log(
+      `Nothing else stands in the way, for the ${count} packages in the starter kit and the engine's renderer.`,
+    );
   }
-  const text = notices();
-  if (!args.includes('--check')) {
+  return open.length === 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args[0] !== 'notices') {
+    await run(canvas, forThisSystem(args));
+    if (args[0] === 'advisories' && !(await builtInIsClear())) process.exitCode = 1;
+  } else if (!args.includes('--check')) {
+    const text = notices();
     writeFileSync(FILE, text);
     console.log(`Wrote THIRD-PARTY-NOTICES.txt (${Math.round(text.length / 1024)} KB)`);
-  } else if (!existsSync(FILE) || readFileSync(FILE, 'utf8') !== text) {
+  } else if (!existsSync(FILE) || readFileSync(FILE, 'utf8') !== notices()) {
     console.error('THIRD-PARTY-NOTICES.txt is out of date. Run: node scripts/plugin.mjs notices');
     process.exit(1);
   }

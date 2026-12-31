@@ -19,7 +19,7 @@ canvas on 127.0.0.1. Every artboard is a TSX file in the repo.
 - `starter-kit/`: the neutral kit; the plugin ships `starter-kit/kit/`.
 - Plugin files at the root: `.claude-plugin/`, `.mcp.json`, `skills/`, `agents/`, `hooks/`, `evals/`,
   and `assets/` with the plugin's icon, which comes from `plugin-icons/` in canvas-design.
-  `scripts/assemble-plugin.mjs` puts the installable tree together.
+  `node scripts/plugin.mjs assemble` puts the installable tree together.
 - `site/site.json`: the short lines and picture crops of the documentation site. The rest of the site comes from
   `README.md`, so a feature that is added, renamed or dropped there changes here too. `docs/PLUGIN.md` in
   canvas-design explains it.
@@ -37,6 +37,10 @@ canvas on 127.0.0.1. Every artboard is a TSX file in the repo.
 
 ## Rules
 
+- A release is started by hand: the Release workflow on `main` builds and checks the plugin on both systems, and
+  publishes it to the `release` branch only with "publish" ticked. Nothing else writes to that branch.
+  It stops when the plugin changed after the README was last held against it: `node scripts/plugin.mjs readme` says
+  what to do. Do that last, just before a release.
 - Linux and Windows, on 64-bit x86. The plugin holds an engine for each in `scripts/`, never in a top-level
   `bin/` and never through Git LFS. Nothing is fetched at run time. A path that Claude, the page or a file
   gets is made with `app_code::shown`, so it has `/` on Windows too, and git is started with `crate::git`.

@@ -1,5 +1,5 @@
 // The README keeps up with the plugin: its pictures are there and used, its links lead to files of the
-// repository (assemble-plugin.mjs checks the ones inside the plugin), and it names every command the plugin has and no other.
+// repository (assembling the plugin checks the ones inside it), and it names every command the plugin has and no other.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

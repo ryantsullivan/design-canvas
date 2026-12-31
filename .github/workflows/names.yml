@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 22
       - name: Tracked files
-        run: node scripts/check-names.mjs
+        run: node scripts/plugin.mjs names
       - name: Commit messages, branch name and pull request text
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -38,6 +38,7 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           {
-            if git cat-file -e "$BASE^{commit}" 2>/dev/null; then git log --format=%B "$BASE..HEAD"; fi
+            # Without the commit before it, as in the first push of a repository, every message is looked at.
+            if git cat-file -e "$BASE^{commit}" 2>/dev/null; then git log --format=%B "$BASE..HEAD"; else git log --format=%B HEAD; fi
             printf '%s\n%s\n%s\n' "$BRANCH" "$TITLE" "$BODY"
-          } | node scripts/check-names.mjs --stdin
+          } | node scripts/plugin.mjs names --stdin

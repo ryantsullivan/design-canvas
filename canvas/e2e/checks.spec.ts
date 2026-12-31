@@ -936,6 +936,9 @@ export default () => <div style={{ padding: 40 }}><Stack><Text>First words</Text
   await run('Align the text');
   await expect(setting(/^Align: /)).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
+  // The keyboard is back only once the list has gone.
+  await expect(setting(/^Align: /)).toHaveAttribute('aria-expanded', 'false');
+  await expect(setting(/^Align: /)).toBeFocused();
   await canvas.stage.focus();
   await page.keyboard.press('Shift+Enter');
   await expect(setting(/^Tone/)).toHaveCount(0);

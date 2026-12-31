@@ -105,16 +105,15 @@ impl Plan {
         }
     }
 
-    /// Whether the first of some items is words that go over the others: wider than each of them, and larger
-    /// than other words.
-    pub(crate) fn headed(&self, ids: &[String]) -> bool {
-        let [head, rest @ ..] = ids else { return false };
-        let Some(size) = self.words.get(head) else { return false };
-        let under = |id: &String| {
-            self.rect(id).width < self.rect(head).width
-                && self.words.get(id).is_none_or(|other| other < size)
+    /// Whether the first of some items, as large as `rects`, is words that go over the others: a line or two,
+    /// wider than each of them, and larger than other words.
+    pub(crate) fn headed(&self, ids: &[String], rects: &[Rect]) -> bool {
+        let ([first, ids @ ..], [head, rects @ ..]) = (ids, rects) else { return false };
+        let Some(size) = self.words.get(first) else { return false };
+        let under = |(id, rect): (&String, &Rect)| {
+            rect.width < head.width && self.words.get(id).is_none_or(|other| other < size)
         };
-        !rest.is_empty() && rest.iter().all(under)
+        !ids.is_empty() && head.height < size * 3.5 && ids.iter().zip(rects).all(under)
     }
 
     pub(crate) fn rect(&self, id: &str) -> Rect {

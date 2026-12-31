@@ -357,6 +357,11 @@ fn check_ends(board: &Board, arrow: &Item) -> Result<(), ToolError> {
     Ok(())
 }
 
+/// Whether an item is given a place of its own.
+fn has_place(args: &Value) -> bool {
+    args["x"].is_number() || args["y"].is_number()
+}
+
 fn free_id(board: &Board, name: &str, without: &str, taken: &BTreeSet<String>) -> String {
     free_name(name, without, |id| !board.items.contains_key(id) && !taken.contains(id))
 }
@@ -404,8 +409,7 @@ fn make(
         };
         let mut item = Item::new(&id, kind);
         set_fields(&mut item, args)?;
-        // One with a place of its own may have something beside it.
-        if ["width", "x", "y"].iter().all(|field| args[field].is_null()) {
+        if args["width"].is_null() && !has_place(args) {
             widen_text(&mut item);
         }
         if args["height"].is_null() {
@@ -421,6 +425,27 @@ fn make(
         go_after_twins(board, &mut item);
         board.items.insert(id.clone(), item);
         ids.push(id);
+    }
+    let places: Vec<_> = ids.iter().cloned().zip(given).collect();
+    for (id, args) in places.iter().filter(|(_, args)| args["width"].is_null() && has_place(args)) {
+        let mut wide = board.items[id].clone();
+        if args["height"].is_null() {
+            wide.height = None;
+        }
+        widen_text(&mut wide);
+        if args["height"].is_null() {
+            fit_text(&mut wide);
+        }
+        let (Some(now), Some(then)) = (board.items[id].rect(), wide.rect()) else { continue };
+        // Things without a place yet are not where they will be.
+        let elsewhere =
+            |other: &str| places.iter().any(|(id, args)| id == other && !has_place(args));
+        let others = board.items.values().filter(|i| i.id != *id && !elsewhere(&i.id));
+        // What it is on already has to be wide enough too.
+        let free = |r: Rect| !r.meets(&then) || (r.meets(&now) && r.right() >= then.right());
+        if others.filter_map(Item::rect).all(free) {
+            board.items.insert(id.clone(), wide);
+        }
     }
     for id in &ids {
         let item = &board.items[id];
@@ -519,7 +544,7 @@ fn settle(
     let mut placed = Vec::new();
     for (id, args) in ids.iter().zip(given).filter(|(id, _)| !board.items[*id].is_arrow()) {
         let section = arg_opt_str(args, "in").filter(|section| !section.is_empty());
-        let has_place = args["x"].is_number() || args["y"].is_number();
+        let has_place = has_place(args);
         if let Some(section) = section {
             if has_place {
                 return err(format!("Give `{id}` a place or a section with `in`, not both."));
@@ -925,7 +950,7 @@ impl DesignModule {
                         false => refit(board, id),
                     }
                 }
-                let has_place = args["x"].is_number() || args["y"].is_number();
+                let has_place = has_place(args);
                 match args.get("in") {
                     Some(Value::String(section)) if has_place && !section.is_empty() => {
                         return err(format!(

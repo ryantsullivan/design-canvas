@@ -432,12 +432,19 @@ fn a_heading_stands_above_what_comes_with_it() {
         let kind = if id == "head" { ItemKind::Text } else { ItemKind::Note };
         let mut item = Item::new(id, kind);
         item.set_rect(Rect::new(0.0, 0.0, width, height));
+        item.font_size = (id == "head").then_some(48.0);
         board.items.insert(id.into(), item);
     }
     grid(&mut board, &ids(["head", "a", "b"]), None).unwrap();
     let (head, a, b) = (at(&board, "head"), at(&board, "a"), at(&board, "b"));
     assert_eq!((a.x, a.y), (head.x, head.bottom() + 40.0));
     assert_eq!((b.x, b.y), (a.right() + 40.0, a.y));
+
+    // A paragraph is one of them.
+    board.items.get_mut("head").unwrap().font_size = None;
+    grid(&mut board, &ids(["head", "a", "b"]), None).unwrap();
+    assert_eq!(at(&board, "a").y, at(&board, "head").y);
+    board.items.get_mut("head").unwrap().font_size = Some(48.0);
 
     // Whatever is under it and however many columns that has, but a picture is no heading.
     board.items.get_mut("b").unwrap().set_rect(Rect::new(0.0, 0.0, 200.0, 40.0));

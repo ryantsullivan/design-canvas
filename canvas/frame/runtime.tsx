@@ -376,7 +376,7 @@ function measure(): LaidOut[] {
     const all = wrap ? [wrap] : more.length === 0 ? wraps.filter((w) => w.tops[0] === first) : [];
     for (const { tops } of all) {
       const [opens, ...away] = tops;
-      const holds = !host.contains(opens!) || opens!.matches('[data-state], [aria-expanded]');
+      const holds = !host.contains(opens!) || opens!.matches(TRIGGER);
       if (!holds || away.length === 0 || away.some((top) => host.contains(top))) continue;
       const [a, b] = [el, opens!].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect];
       const same = Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
@@ -530,6 +530,9 @@ function measure(): LaidOut[] {
   });
   return fitted(nodes, loose);
 }
+
+/** What opens something. A part that folds has a `data-state` too, but holds things of its own. */
+const TRIGGER = 'button, a, span[data-state], [aria-haspopup]';
 
 /** Whether an element shows nothing itself and only holds free ones together, as a group does. */
 function onlyHolds(el: Element, style: CSSStyleDeclaration): boolean {

@@ -39,7 +39,8 @@ pub fn grid(board: &mut Board, ids: &[String], columns: Option<usize>) -> Result
 /// Places in rows for items, from the origin on.
 pub(crate) fn cells(plan: &Plan, ids: &[String], columns: Option<usize>) -> Places {
     let rects: Vec<Rect> = ids.iter().map(|id| plan.rect(id)).collect();
-    ids.iter().cloned().zip(in_cells(&rects, columns, plan.headed(ids))).collect()
+    let headed = plan.headed(ids, &rects);
+    ids.iter().cloned().zip(in_cells(&rects, columns, headed)).collect()
 }
 
 /// The same for what is as large as `rects`. The first one stands above the others when it is their heading.

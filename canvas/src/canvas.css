@@ -2891,11 +2891,6 @@ body:has(.dz-find) .dc-connection-banner-slot {
   color: var(--color-text);
 }
 
-/* A button without a menu beside it has all its corners. */
-.dc-split > .dc-button:only-child {
-  border-radius: var(--radius-md);
-}
-
 /* The name and the number on one line, and the slider under both. */
 .dz-slider {
   display: grid;

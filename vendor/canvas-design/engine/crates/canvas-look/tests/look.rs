@@ -403,15 +403,15 @@ fn has_what_designs_ask_of_a_browser() {
              const css = getComputedStyle(box.current), wide = (q) => matchMedia(q).matches;
              reportError([typeof crypto.randomUUID(), new URL('../b?x=1', 'https://a.example/p/q').href, new URLSearchParams('a=1').get('a'),
                box.current.matches(':focus-visible'), box.current.closest(':focus-within') === box.current, dialog.current.open,
-               css.getPropertyValue('--brand'), css.color, css.fontSize,
+               css.getPropertyValue('--brand'), css.color, css.fontSize, css.direction, getComputedStyle(document.body).direction,
                wide('(width < 100px)'), wide('(100px <= width <= 300px) and (min-height: 10px)'), wide('not print'), wide('(made-up)'),
                structuredClone(new Map([[1, new Date(5)]])).get(1).getTime(), [...new Intl.Segmenter('en').segment('ab')].length].join('|'));
            }, []); useEffect(() => { if (s) reportError(s) }, [s]);
-           return h('div', null, h('button', { ref: box, style: { '--brand': '#f00', color: 'red', fontSize: 20 } }), h('dialog', { ref: dialog }, h('input', { autoFocus: true }))) }",
+           return h('div', null, h('button', { ref: box, style: { '--brand': '#f00', color: 'red', fontSize: 20, direction: 'rtl' } }), h('dialog', { ref: dialog }, h('input', { autoFocus: true }))) }",
     );
     assert_eq!(
         seen,
-        "string|https://a.example/b?x=1|1|true|true|true|#f00|rgb(255, 0, 0)|20px|false|true|true|false|5|2; offline"
+        "string|https://a.example/b?x=1|1|true|true|true|#f00|rgb(255, 0, 0)|20px|rtl|ltr|false|true|true|false|5|2; offline"
     );
 }
 

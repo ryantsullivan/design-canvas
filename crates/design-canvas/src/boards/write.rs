@@ -429,6 +429,9 @@ fn make(
     let places: Vec<_> = ids.iter().cloned().zip(given).collect();
     for (id, args) in places.iter().filter(|(_, args)| args["width"].is_null() && has_place(args)) {
         let mut wide = board.items[id].clone();
+        if wide.kind != ItemKind::Text {
+            continue;
+        }
         if args["height"].is_null() {
             wide.height = None;
         }
@@ -444,6 +447,7 @@ fn make(
         // What it is on already has to be wide enough too.
         let free = |r: Rect| !r.meets(&then) || (r.meets(&now) && r.right() >= then.right());
         if others.filter_map(Item::rect).all(free) {
+            wide.set_rect(then);
             board.items.insert(id.clone(), wide);
         }
     }

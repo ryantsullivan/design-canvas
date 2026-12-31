@@ -92,6 +92,7 @@ async fn a_heading_with_a_place_is_as_wide_as_there_is_room() {
     let board = board(dir.path());
     assert!(rect(&board, "free").width > 400.0);
     assert_eq!(rect(&board, "beside").width, 320.0);
+    assert!(board.items.values().all(|item| item.width.is_some() && item.height.is_some()));
     check_tidy(&board);
 }
 

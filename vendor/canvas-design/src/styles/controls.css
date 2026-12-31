@@ -498,7 +498,7 @@ input.dc-radio:checked::before {
 .dc-split {
   display: inline-flex;
 }
-.dc-split > .dc-button:first-child {
+.dc-split > .dc-button:first-child:not(:last-child) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }

@@ -44,9 +44,15 @@ export const words = (name: string) => {
   return text[0]!.toUpperCase() + text.slice(1);
 };
 
-/** The name of a color of the kit, where charts have scales with short names of their own. */
+/** The name of a color of the kit, where charts have scales with short names of their own. What is the AI's
+ * says so to people, whatever the token is called. */
 export const colourWords = (name: string) =>
-  words(name.replace(/\bseq\b/, 'scale').replace(/\bdiv\b/, 'two way'));
+  words(
+    name
+      .replace(/\bseq\b/, 'scale')
+      .replace(/\bdiv\b/, 'two way')
+      .replace(/\bclaude\b/, 'AI'),
+  );
 
 /** The tokens of one group of the kit, such as `space`, in the kit's own order. */
 export function tokensOf(kit: KitInfo | null, group: string, dark = false): Token[] {

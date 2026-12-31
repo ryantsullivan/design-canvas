@@ -283,6 +283,10 @@ export function styleFor(
   };
 }
 
+/** The same from side to side, where what is nearly as wide as `all` has the same margin on both sides. */
+const across = (at: number, size: number, all: number) =>
+  inside(all - size <= 2 * GAP ? all / 2 : at, size, all);
+
 /** What keeps a place on the artboard: everything around it counts as taken. */
 const wallsOf = (a: Box): Box[] => {
   const far = 1e6;
@@ -389,7 +393,7 @@ export function middleAt(
   taken: Box[],
   step: number,
 ): Point {
-  const to = { x: inside(p.x, w, artboard.w), y: inside(p.y, h, artboard.h) };
+  const to = { x: across(p.x, w, artboard.w), y: inside(p.y, h, artboard.h) };
   // Away from the edge that it would not fit before.
   const [right, down] = [to.x + step + w <= artboard.w, to.y + step + h <= artboard.h];
   const over = (at: Point) =>
@@ -416,10 +420,12 @@ export function pieceStyleFor(
     // In a wide place it is as wide as in its picture, not as wide as the page.
     return spot.width > width * 1.5 ? { width: '100%', maxWidth: width } : {};
   }
-  const w = width === 'full' ? artboard.w : Math.min(width ?? SMALL.w, artboard.w);
+  // Only what belongs at the edges, such as a bar, goes up to them.
+  const most = artboard.w >= 10 * GAP ? artboard.w - 2 * GAP : artboard.w;
+  const w = width === 'full' ? artboard.w : Math.min(width ?? SMALL.w, most);
   return {
     position: 'absolute',
-    left: inside(p.x, w, artboard.w) - Math.round(spot.from.x),
+    left: across(p.x, w, artboard.w) - Math.round(spot.from.x),
     top: inside(p.y, SMALL.h, artboard.h) - Math.round(spot.from.y),
     ...(width === null ? {} : { width: w }),
   };

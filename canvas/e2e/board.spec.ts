@@ -2385,8 +2385,11 @@ test('the titles of sections can be read however small the board is', async ({ b
   const zoom = page.getByRole('button', { name: /^Zoom, / });
   const zoomed = async () => parseInt((await zoom.textContent())!);
   await page.mouse.move(400, 400);
-  for (let i = 0; i < 30 && (await zoomed()) > 20; i++) await page.keyboard.press('Control+-');
-  expect(await zoomed()).toBeLessThanOrEqual(20);
+  // One step at a time, since a section has no room for its title at the least zoom.
+  for (let was = await zoomed(); was > 20; was = await zoomed()) {
+    await page.keyboard.press('Control+-');
+    await expect.poll(zoomed).toBeLessThan(was);
+  }
   await expect
     .poll(async () => (await drawn()).find(([text]) => text === 'Quick wins')?.[1])
     .toBeCloseTo(12);

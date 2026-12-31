@@ -46,4 +46,5 @@ it('says in words what short names stand for', () => {
   expect(words('div')).toBe('Div');
   expect(colourWords('chart-div-1')).toBe('Chart two way 1');
   expect(colourWords('chart-seq-3')).toBe('Chart scale 3');
+  expect(['claude', 'claude-soft'].map(colourWords)).toEqual(['AI', 'AI soft']);
 });

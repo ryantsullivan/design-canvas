@@ -435,6 +435,13 @@ describe('how a component is placed', () => {
       top: 80,
     });
     expect(pieceStyleFor(free, page, 'full', middle)).toMatchObject({ left: 0, width: page.w });
+    expect(pieceStyleFor(free, page, 420, middle)).toMatchObject({ left: 16, width: 368 });
+    expect(pieceStyleFor(free, page, 420, { x: 0, y: 0 })).toMatchObject({ left: 16, width: 368 });
+    expect(pieceStyleFor(free, { ...page, w: 40 }, 240, middle)).toMatchObject({
+      left: 0,
+      width: 40,
+    });
+    expect(middleAt({ x: 0, y: 0 }, { w: 368, h: 40 }, page, [], 16)).toEqual({ x: 16, y: 0 });
     expect(pieceStyleFor(free, page, 200, { x: 0, y: 0 })).toMatchObject({ left: 0, top: 0 });
   });
 });

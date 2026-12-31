@@ -57,7 +57,7 @@ test('a new board starts with a template, and one undo takes it away', async ({ 
   // They are the person's own, so Claude suggests when it changes them.
   expect(engine.read('boards/retro/board.jsonl')).not.toContain('"by":"claude"');
   await page.keyboard.press('Control+z');
-  await expect(page.getByText('Double-click to write a note, or ask AI')).toBeVisible();
+  await expect(page.getByText('Double-click to write a note, or ask the AI')).toBeVisible();
   await expect(start).toHaveCount(0);
 });
 
@@ -218,7 +218,7 @@ test('an artboard that was never drawn says so on itself, with a way to repair i
   const ask = card.getByRole('button', { name: 'Ask AI to repair it' });
   await expect(ask.locator('svg')).toHaveCSS('color', CLAUDE);
   await ask.click();
-  await expect(card).toContainText('Waiting for AI.');
+  await expect(card).toContainText('Waiting for the AI.');
   await expect
     .poll(() => engine.call('get_feedback', { path: 'designs/torn' }))
     .toContain('This artboard cannot be drawn. Repair it');

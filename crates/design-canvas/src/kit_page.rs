@@ -110,11 +110,11 @@ impl Kits {
         let starter = self.starter.as_ref() == Some(&kit.dir);
         (!made_here).then(|| match starter {
             true => format!(
-                "{} comes with the plugin and cannot be changed here. Ask AI to make a kit of your own from it.",
+                "{} comes with the plugin and cannot be changed here. Ask the AI to make a kit of your own from it.",
                 kit.label
             ),
             false => format!(
-                "{} is not made in this project, so it is changed where it is made. Ask AI to make a kit of your own from it.",
+                "{} is not made in this project, so it is changed where it is made. Ask the AI to make a kit of your own from it.",
                 kit.label
             ),
         })
@@ -204,7 +204,10 @@ impl Kits {
                 fits(path, to)?;
             }
             let file = drawn.kit.tokens.get(theme.name()).ok_or_else(|| {
-                format!("The kit has no file for its {} tokens. Ask AI to add one.", theme.name())
+                format!(
+                    "The kit has no file for its {} tokens. Ask the AI to add one.",
+                    theme.name()
+                )
             })?;
             if !files.contains_key(file) {
                 files.insert(file.clone(), read(&drawn, file)?);

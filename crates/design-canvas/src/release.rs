@@ -607,7 +607,7 @@ fn skill(kit: &Kit, name: &str) -> Result<String, String> {
 fn readme(kit: &Kit, name: &str, version: &str) -> String {
     let about = kit.description.as_deref().map(|d| format!("{d}\n\n")).unwrap_or_default();
     format!(
-        "# {} kit {version}\n\n{about}A design kit for the canvas plugins of Claude Code, and a skill that gives AI the look anywhere\nelse.\n\n## Install it\n\nPut this folder in a git repository of its own. It is a marketplace with one plugin, so people add it\nand install from it:\n\n```\n/plugin marketplace add <owner>/<repository>\n/plugin install {name}@{name}\n```\n\nTo try it first, give the path of this folder instead of the repository.\n\n## Use it in a project\n\nIn `.canvas/config.json`:\n\n```json\n{{ \"kit\": \"{}\", \"kitVersions\": \"^{version}\" }}\n```\n\nAdd `\"locked\": true` to keep every design in the project to this kit.\n\nThis folder is written by the export. Change the kit where it is made, and export it again.\n",
+        "# {} kit {version}\n\n{about}A design kit for the canvas plugins of Claude Code, and a skill that gives an AI the look anywhere\nelse.\n\n## Install it\n\nPut this folder in a git repository of its own. It is a marketplace with one plugin, so people add it\nand install from it:\n\n```\n/plugin marketplace add <owner>/<repository>\n/plugin install {name}@{name}\n```\n\nTo try it first, give the path of this folder instead of the repository.\n\n## Use it in a project\n\nIn `.canvas/config.json`:\n\n```json\n{{ \"kit\": \"{}\", \"kitVersions\": \"^{version}\" }}\n```\n\nAdd `\"locked\": true` to keep every design in the project to this kit.\n\nThis folder is written by the export. Change the kit where it is made, and export it again.\n",
         kit.label, kit.id
     )
 }

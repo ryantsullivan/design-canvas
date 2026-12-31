@@ -2,7 +2,7 @@
 import { MOST, boxOf, holdsWords, isBold, type End, type Item } from './items';
 import { boldIn, piecesOf } from './bolds';
 import type { Box, Point, Sides } from '../geometry';
-import { LEAST_SIZE, MOST_SIZE, SIZE, lineOf, sizeFor } from './letters';
+import { endsAfter, LEAST_SIZE, LINE, MOST_SIZE, SIZE, lineOf, sizeFor } from './letters';
 import { room } from './shapes';
 
 export const FONT = "'Inter Variable', system-ui, sans-serif";
@@ -15,6 +15,19 @@ export const fontOf = (size: number, bold: boolean): string =>
 /** How wide some of the words are, which begin at a place in them. */
 type Measure = (text: string, at: number) => number;
 
+/** The words of a line, each with the space after it, and in parts where a line may end inside one. */
+const partsOf = (line: string): string[] =>
+  line.split(/(?<=\s)(?=\S)/).flatMap((word) => {
+    const letters = [...word];
+    const parts = [''];
+    letters.forEach((letter, i) => {
+      parts[parts.length - 1] += letter;
+      const next = letters[i + 1];
+      if (next !== undefined && endsAfter(letters[i - 1] ?? '', letter, next)) parts.push('');
+    });
+    return parts;
+  });
+
 /** `text` in lines no wider than `width`, up to `most` of them. A word longer than a line breaks. */
 export function wrapped(text: string, width: number, measure: Measure, most = Infinity): string[] {
   const out: string[] = [];
@@ -24,7 +37,7 @@ export function wrapped(text: string, width: number, measure: Measure, most = In
     if (out.length >= most) return out;
     let now = '';
     let at = start;
-    for (const word of line.split(/(?<=\s)(?=\S)/)) {
+    for (const word of partsOf(line)) {
       if (out.length >= most) return out;
       if (now && measure((now + word).trimEnd(), at) > width) {
         out.push(now.trimEnd());
@@ -105,6 +118,13 @@ export function labelOf(item: Item): { lines: string[]; width: number } {
   const share = LABEL_SIZE / SIZE;
   const lines = linesOf(item, LABEL / share);
   return { lines, width: Math.max(...lines.map((line) => measured(line))) * share };
+}
+
+/** The ground that the label of an arrow stands on, around the middle of its line. */
+export function labelBox(item: Item, { x, y }: Point): Box {
+  const { lines, width } = labelOf(item);
+  const h = lines.length * LINE;
+  return { x: x - width / 2 - 6, y: y - h / 2, w: width + 12, h };
 }
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });

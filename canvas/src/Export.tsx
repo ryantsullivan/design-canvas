@@ -334,9 +334,11 @@ function Form({ editor, state }: { editor: Editor; state: State }) {
   const begins = design.artboards.filter(
     (a) => linksFrom(design.flows, design.artboards, a.id).length > 0,
   );
+  const start = startOf(design.flows, design.artboards);
   const first =
     begins.find((a) => a.id === choices.start) ??
-    (begins.length > 0 ? startOf(design.flows, design.artboards) : undefined);
+    begins.find((a) => a.id === start?.id) ??
+    begins[0];
   const apart = choices.format === 'prototype' && first && notReached(design, first.id);
   const [name] = cut.map((id) => editor.artboard(id)!.name);
   const choose = (patch: Partial<Choices>) => {

@@ -1,7 +1,7 @@
 // What an empty canvas offers: a first draft by Claude, or to begin by hand with an artboard in a common
 // size or a template for a board.
-import type { ReactNode } from 'react';
-import { IconButton } from '@canvas/design';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { IconButton, justMade } from '@canvas/design';
 import { X } from '@canvas/design/icons';
 import { Brief } from './Brief';
 import type { Reference } from './design';
@@ -33,13 +33,19 @@ export function Start({
   onAsked: () => Promise<void>;
   onClose: () => void;
 }) {
+  const section = useRef<HTMLElement>(null);
+  // Who came here by giving it a title goes on typing.
+  useEffect(() => {
+    if (!disabled && justMade.take(of.kind, of.path))
+      section.current?.querySelector('textarea')?.focus();
+  }, [disabled, of.kind, of.path]);
   return (
-    <section className="dz-start" data-scrolls aria-label={title}>
+    <section ref={section} className="dz-start" data-scrolls aria-label={title}>
       <h2>{title}</h2>
       <IconButton label="Close" size="sm" className="dz-start-close" onClick={onClose}>
         <X size={14} aria-hidden="true" />
       </IconButton>
-      <p>Say what it is for, and AI makes the first draft.</p>
+      <p>Say what it is for, and the AI makes the first draft.</p>
       <Brief of={of} example={example} disabled={disabled} onAsked={onAsked} />
       <p className="dz-start-or">{byHand}</p>
       {children}
@@ -122,7 +128,7 @@ export function StartFromFiles({
   onAsked,
   onClose,
 }: StartDesignProps & { references: Reference[] }) {
-  const title = `AI can draw from ${references.length === 1 ? 'this file' : 'these files'}.`;
+  const title = `The AI can draw from ${references.length === 1 ? 'this file' : 'these files'}.`;
   return (
     <section className="dz-start dz-start-files" data-scrolls aria-label={title}>
       <h2>{title}</h2>

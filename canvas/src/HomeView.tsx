@@ -1,7 +1,14 @@
 // The page of all designs and boards in the project: each by a picture, and a title to begin a new
 // one with. It behaves as the page of all decks in deck-canvas does.
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
-import { Button, IconButton, MenuSeparator, TooltipProvider, useAllFiles } from '@canvas/design';
+import {
+  Button,
+  IconButton,
+  MenuSeparator,
+  TooltipProvider,
+  justMade,
+  useAllFiles,
+} from '@canvas/design';
 import { Beginnings } from './Beginnings';
 import { ClearButton } from './ClearButton';
 import { CommandMenu } from './CommandMenu';
@@ -285,8 +292,8 @@ export function Home() {
   const repair = (file: Listed) =>
     void change(async () => {
       await askToRepair(file.path);
-      setSaid({ text: 'Waiting for AI.', undo: false });
-    }, 'AI was not asked');
+      setSaid({ text: 'Waiting for the AI.', undo: false });
+    }, 'The AI was not asked');
 
   const act = (file: Listed, what: Act) => {
     const { path } = file;
@@ -364,6 +371,7 @@ export function Home() {
     setProblem(null);
     try {
       const { path } = await begin(title, what);
+      justMade.keep(what, path);
       location.assign(addressOf({ kind: what, path }));
     } catch (why) {
       making.current = false;
@@ -445,7 +453,7 @@ export function Home() {
           {empty && (
             <p className="dz-home-none">
               There are no designs or boards in this project yet. Give one a title to begin, or ask
-              AI to make one.
+              the AI to make one.
             </p>
           )}
           <IconButton label="Command menu" shortcut="Mod-K" onClick={() => setCommanding(true)}>
@@ -652,7 +660,7 @@ export function Home() {
                 disabled={!!about.asked}
                 run={() => repair(about)}
               >
-                {about.asked ? 'Waiting for AI' : 'Ask AI to repair it'}
+                {about.asked ? 'Waiting for the AI' : 'Ask AI to repair it'}
               </Choice>
               <MenuSeparator />
             </>

@@ -115,7 +115,7 @@ export class Recorder implements Host {
       const filming = await this.editor.studio.claimFilm(id);
       if (!filming.ok) return;
       const made = await this.make(filming);
-      this.editor.set({ note: made.ok ? 'The video for AI is ready.' : made.message });
+      this.editor.set({ note: made.ok ? 'The video for the AI is ready.' : made.message });
     } catch {
       this.editor.set({ note: 'The canvas did not answer. Nothing was recorded.' });
     } finally {

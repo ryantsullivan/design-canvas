@@ -96,7 +96,7 @@ export function UnsavedNotice({
           {away
             ? 'The canvas has stopped too. Keep this page open, and start it again.'
             : unsaved.asked
-              ? 'Waiting for AI to repair it. Your changes are saved after that, so keep this page open.'
+              ? 'Waiting for the AI to repair it. Your changes are saved after that, so keep this page open.'
               : 'Keep this page open until that is put right.'}
         </span>
         {!away && (unsaved.over || unsaved.repair) && (

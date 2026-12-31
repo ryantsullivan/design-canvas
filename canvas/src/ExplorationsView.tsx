@@ -1,5 +1,12 @@
 // The strip of directions a design was saved in, and one of them side by side with the design.
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react';
 import { Button, IconButton, Menu, MenuItem, MenuSeparator } from '@canvas/design';
 import type { Editor, State } from './editor';
 import type { Explorations, ExplorationsState } from './explorations';
@@ -113,6 +120,20 @@ export function ExplorationsStrip({ editor, state }: Props) {
     return () => clearTimeout(soon);
   }, [explorations, at]);
 
+  // What is said at the top of the page stands below it, however high it is.
+  const strip = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    const seen = new ResizeObserver(([it]) =>
+      style.setProperty('--dz-strip', `${it!.borderBoxSize[0]!.blockSize}px`),
+    );
+    seen.observe(strip.current!);
+    return () => {
+      seen.disconnect();
+      style.removeProperty('--dz-strip');
+    };
+  }, []);
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setWrong('Give it a name first.');
@@ -122,7 +143,7 @@ export function ExplorationsStrip({ editor, state }: Props) {
   };
   const now = Date.now();
   return (
-    <section data-region className="dz-explorations" aria-label="Saved directions">
+    <section ref={strip} data-region className="dz-explorations" aria-label="Saved directions">
       <form className="dz-explore-save" onSubmit={(e) => void save(e)}>
         <label htmlFor="dz-explore-name">Keep this direction</label>
         <div>

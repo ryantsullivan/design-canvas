@@ -88,10 +88,7 @@ export class Canvas {
     const folded = bar.getByRole('button', { name: 'More', exact: true });
     const view = bar.getByRole('button', { name: 'View', exact: true });
     await expect(folded.or(view)).toBeVisible();
-    if (await folded.isVisible()) {
-      await folded.click();
-      await this.page.getByRole('menuitem', { name: 'View', exact: true }).click();
-    } else await view.click();
+    await folded.or(view).click();
     await this.page.getByRole('menu').getByText(name, { exact: true }).click();
   }
 

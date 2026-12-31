@@ -31,7 +31,7 @@ import { useHandBack } from '../handBack';
 import { rove } from '../roving';
 import { besidePanel, Lying } from '../Side';
 import { contains, meets, type Box } from '../geometry';
-import { DARK_THEME, useMedia } from '../TopBar';
+import { useDark } from '../TopBar';
 import { pinsOf, useTalk } from '../Comments';
 import { reviewBarIn } from '../Suggestions';
 import { toScreen } from '../view';
@@ -81,7 +81,7 @@ const colorOf = (items: Item[]): string => {
 
 export function Colors({ editor }: { editor: BoardEditor }) {
   const items = editor.picked.filter(hasColor);
-  const shown = shownOn(items, editor.getState().order, useMedia(DARK_THEME));
+  const shown = shownOn(items, editor.getState().order, useDark());
   // For lines, the one that most of them have comes first.
   const all: Color[] = items.some(hasFill) ? COLORS : ['white', ...COLORS.slice(0, -1)];
   return (
@@ -189,7 +189,7 @@ export function SelectionBar({ editor, state }: { editor: BoardEditor; state: St
   const { view, window: room, selection } = state;
   const back = useHandBack(() => editor.focusCanvas());
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const dark = useMedia(DARK_THEME);
+  const dark = useDark();
   const talk = useTalk(editor.talk);
   const lying = useContext(Lying);
   const bar = useCallback((el: HTMLDivElement | null) => {

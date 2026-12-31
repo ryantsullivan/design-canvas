@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  ASK_CLAUDE,
   Avatar,
   Button,
   CommentHeader,
@@ -498,8 +499,8 @@ function describe(t: Thread, unread: boolean, me: string): string {
     more === 0
       ? ''
       : more === 1
-        ? `, 1 reply${byAi ? ' by AI' : ''}`
-        : `, ${more} replies${byAi ? ', the last by AI' : ''}`;
+        ? `, 1 reply${byAi ? ' by the AI' : ''}`
+        : `, ${more} replies${byAi ? ', the last by the AI' : ''}`;
   return `${unread ? 'New answer. ' : ''}Comment from ${calledIn(first!.author, me)}: ${plainWords(first!.body).trim().replace(/\.$/, '')}${replies}.`;
 }
 
@@ -670,7 +671,7 @@ function Write({
   const [named, setNamed] = useState(() => mentionsClaude(talk.typed.get(words) ?? ''));
   const choice =
     talk.copy || (named && !always) ? null : always ? (
-      <span className="dz-to-claude">Goes to AI</span>
+      <span className="dz-to-claude">Goes to the AI</span>
     ) : (
       // A press on it leaves the keyboard in the field.
       <label className="dz-to-claude" onMouseDown={(e) => e.preventDefault()}>
@@ -681,7 +682,7 @@ function Write({
             onChange={(e) => talk.setToClaude(e.target.checked)}
           />
         </span>
-        Send to AI
+        Send to the AI
       </label>
     );
   return (
@@ -740,10 +741,10 @@ function NewThread({
                 talk.copy
                   ? 'Say what you think'
                   : state.toClaude
-                    ? 'Ask AI for a change'
+                    ? ASK_CLAUDE.placeholder
                     : 'Leave a note for people'
               }
-              submitLabel={state.toClaude ? 'Send' : 'Comment'}
+              submitLabel={state.toClaude ? ASK_CLAUDE.submit : 'Comment'}
               key={state.again}
               initial={talk.typed.get('draft')}
               toClaude={state.toClaude}
@@ -793,12 +794,12 @@ export function QuestionStatus({
       clearTimeout(timer);
     };
   }, [talk, thread]);
-  if (state === 'seen') return 'AI has seen this.';
+  if (state === 'seen') return 'The AI has seen this.';
   if (state === 'away' && now - start > ARRIVES)
-    return 'AI is not listening now. Your question is kept until it is. Send Claude Code any message, and it reads this first.';
+    return 'The AI is not listening now. Your question is kept until it is. Send Claude Code any message, and it reads this first.';
   if (now - Date.parse(asked.createdAt) > PATIENCE && talk.unheard(asked))
-    return 'Waiting for AI. It may be busy with something else. If nothing happens, send Claude Code any message, and it reads this first.';
-  return 'Waiting for AI.';
+    return 'Waiting for the AI. It may be busy with something else. If nothing happens, send Claude Code any message, and it reads this first.';
+  return 'Waiting for the AI.';
 }
 
 function OpenThread({
@@ -992,7 +993,7 @@ function OpenThread({
             label="Reply"
             stored
             placeholder={resolved ? 'Reply to open it again' : 'Reply'}
-            submitLabel={always || state.toClaude ? 'Send' : 'Reply'}
+            submitLabel={always || state.toClaude ? ASK_CLAUDE.submit : 'Reply'}
             toClaude={always || state.toClaude}
             mentionsClaude={talk.copy ? undefined : mentionsClaude}
             onSubmit={(body) => void talk.reply(id, body)}

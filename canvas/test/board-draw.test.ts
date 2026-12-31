@@ -145,6 +145,9 @@ it('has the sizes of the words of notes in the engine', async () => {
     'Q3',
     'ask\nfirst',
     '  two  spaces ',
+    'resin-coated/fibre-based',
+    'Monday–to-Thursday 9-5 or -5',
+    'really?yes…no—maybe',
   ];
   const notes = Array.from({ length: 200 }, (_, i): Item => ({
     id: `note-${i}`,

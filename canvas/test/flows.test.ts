@@ -66,6 +66,10 @@ it('a design is played from the first screen that nothing else leads to, whateve
   // One that leads to those is before them.
   expect(startOf(links([0, 1], [1, 0], [2, 0]), boards)?.name).toBe('Mine');
   expect(startOf([], boards)?.name).toBe('Launch list');
+  // A state has the links of its screen, and nothing leads to it.
+  const states = [{ ...boards[3]!, of: '1' }, ...boards.slice(0, 3)];
+  expect(startOf(links([3, 0], [0, 1], [1, 0]), states)?.name).toBe('Launch list');
+  expect(startOf([], states)?.name).toBe('Launch list');
   const design = { flows, artboards: boards } as unknown as Design;
   expect(notReached(design, '0')).toContain('lead to “Mine” and “Gone up”, so they are left out.');
   expect(notReached(design, '3')).toContain('“Launch list”, “Add” and “Mine”');

@@ -125,6 +125,7 @@ import {
   sizeOf,
   linkIn,
   notesOf,
+  labelBox,
 } from './words';
 
 export interface Finding {
@@ -764,10 +765,13 @@ export class BoardEditor implements Ground {
     const { path } = this.lines.of(item, until);
     return path && around(path.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })));
   }
-  halfwayOf(s: ItemSuggestion, until?: number): Point | null {
-    const item = this.state.shown.get(s.item);
+  /** The words of an arrow, or the point halfway along one that has none. */
+  middleOf(id: string, until?: number): Box | null {
+    const item = this.state.shown.get(id);
     const path = item?.type === 'arrow' && this.lines.of(item, until).path;
-    return path ? halfway(path) : null;
+    if (!path) return null;
+    const { x, y } = halfway(path);
+    return item.text ? labelBox(item, { x, y }) : { x, y, w: 0, h: 0 };
   }
   kindOf = (s: ItemSuggestion): string => nameOf((s.after ?? s.before)!).toLowerCase();
   whatIs = (s: ItemSuggestion): string => named((s.before ?? s.after)!);
@@ -879,15 +883,20 @@ export class BoardEditor implements Ground {
     const there = elements.flatMap((id) => shown.get(id) ?? []);
     const boxes = there.flatMap((item) => {
       if (item.type !== 'arrow') return [boxOf(item)];
+      // Around its words, since a line through them would strike them out.
+      const middle = this.middleOf(item.id);
+      if (middle && middle.w > 0) return [middle];
       const { path } = this.lines.of(item);
       return path ? (around(path.map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 }))) ?? []) : [];
     });
     const place = area && { x: area.x, y: area.y, w: area.width, h: area.height };
     const all = place ?? around(boxes);
     const [only] = there;
+    // At its middle, which nothing else is as near to as to its ends.
+    const on = place || there.length !== 1 ? all : (this.middleOf(only!.id) ?? all);
     const one = there.length === 1 ? named(only!) : there.length > 0 ? count(there.length) : null;
     return {
-      at: all ? { x: all.x + all.w, y: all.y } : (at ?? null),
+      at: on ? { x: on.x + on.w, y: on.y } : (at ?? null),
       corner: !!all,
       boxes: place ? [place] : boxes,
       gone: !area && elements.length > 0 && there.length === 0,
@@ -940,7 +949,11 @@ export class BoardEditor implements Ground {
   };
   private sayOnSelection(ask: boolean) {
     const { selection } = this.state;
-    if (selection.length > 0) this.talk.write(this.about(selection), 0, ask);
+    if (selection.length > 0) return this.talk.write(this.about(selection), 0, ask);
+    // With nothing selected, it is about what the person looks at.
+    const { view, window } = this.state;
+    const p = toCanvas(view, { x: window.w / 2, y: window.h / 2 });
+    if (ask) this.commentAt(p, true);
   }
 
   // What is where.
@@ -1395,7 +1408,7 @@ export class BoardEditor implements Ground {
     const following = !this.state.following;
     this.set({
       following,
-      spoken: following ? 'The board follows AI.' : 'The board stays where you are.',
+      spoken: following ? 'The board follows the AI.' : 'The board stays where you are.',
     });
     try {
       localStorage.setItem(FOLLOWS, String(following));

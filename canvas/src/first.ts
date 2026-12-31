@@ -57,7 +57,7 @@ export function along(there: ForClaude[], files: File[]): [ForClaude[], string |
   const fit = files.filter((file) => file.size <= MOST_BYTES);
   const all = [...there, ...fit.map((bytes) => ({ name: bytes.name, bytes }))];
   if (all.length > MOST_FILES)
-    return [all.slice(0, MOST_FILES), `AI gets up to ${MOST_FILES} files at once.`];
+    return [all.slice(0, MOST_FILES), `The AI gets up to ${MOST_FILES} files at once.`];
   return [all, large ? `“${large.name}” was not added. It is larger than 50 MB.` : null];
 }
 

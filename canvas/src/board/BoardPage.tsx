@@ -10,7 +10,7 @@ import {
   StatusBarShell,
   StatusGroup,
   TooltipProvider,
-  TopBarShell,
+  REVIEW_KEYS,
   useAllFiles,
 } from '@canvas/design';
 import { CommandMenu } from '../CommandMenu';
@@ -20,20 +20,12 @@ import { Lying, Side } from '../Side';
 import { askForMenu, browsersMenu } from '../ContextMenu';
 import { FileTitle } from '../FileTitle';
 import { carriesFiles, filesOf } from '../files';
-import { useCommandKeys, type Command } from '../commands';
+import { settleAll, useCommandKeys, type Command } from '../commands';
 import { FindBar } from '../Find';
 import { SIDES } from '../FloatingBar';
-import {
-  History,
-  Image as ImageIcon,
-  Maximize,
-  ScanSearch,
-  Search,
-  Navigation,
-  ZoomIn,
-} from '../icons';
+import { History, Image as ImageIcon, Maximize, ScanSearch, Search, ZoomIn } from '../icons';
 import { NARROW, nextRegion, useOffer, useOver, useUnwritten } from '../shell';
-import { DARK_THEME, TopActions, useMedia } from '../TopBar';
+import { TopBar, useDark, useMedia, type Shown } from '../TopBar';
 import { claudesCommands } from '../claudes';
 import { Notice } from '../Notice';
 import { UnsavedNotice, useUnsaved } from '../Unsaved';
@@ -68,6 +60,15 @@ const MODES: Record<Mode, string> = {
   suggest: 'Suggest every change',
   direct: 'Change the board directly',
 };
+/** What the Insert menu has, which the dock below has too. */
+const INSERTS: Shown[] = [
+  ...BOARD_TOOLS.filter((t) => !['select', 'hand', 'stroke'].includes(t.id)).map((t) => ({
+    id: `tool.${t.id}`,
+    name: t.label,
+    Icon: t.Icon,
+  })),
+  { id: 'files', name: 'Picture or video', Icon: ImageIcon },
+];
 const ZOOMS = ['zoom.in', 'zoom.out', 'zoom.fit', 'zoom.full', 'zoom.selection'];
 
 /** What the command menu starts with for the items that are selected. */
@@ -186,7 +187,7 @@ function Board({ editor }: { editor: BoardEditor }) {
   const found = editor.found;
   const words = editor.picked.some(holdsWords);
   const narrow = useMedia(NARROW);
-  const dark = useMedia(DARK_THEME);
+  const dark = useDark();
   const inWords = menu && overWords;
   const only = editor.picked.length === 1 && canWrite(editor.picked[0]!) && editor.picked[0];
   const allFiles = useAllFiles();
@@ -465,7 +466,9 @@ function Board({ editor }: { editor: BoardEditor }) {
       id: 'suggestion.next',
       title: 'Next suggestion',
       group: 'Review',
-      keys: ']',
+      keys: REVIEW_KEYS.next,
+      anywhere: [REVIEW_KEYS.next],
+      also: [']'],
       enabled: suggestions.length > 0,
       run: () => editor.goToNext(1),
     },
@@ -473,7 +476,9 @@ function Board({ editor }: { editor: BoardEditor }) {
       id: 'suggestion.before',
       title: 'Previous suggestion',
       group: 'Review',
-      keys: '[',
+      keys: REVIEW_KEYS.previous,
+      anywhere: [REVIEW_KEYS.previous],
+      also: ['['],
       enabled: suggestions.length > 0,
       run: () => editor.goToNext(-1),
     },
@@ -490,8 +495,9 @@ function Board({ editor }: { editor: BoardEditor }) {
       id: 'suggestion.accept',
       title: 'Accept the suggestion',
       group: 'Review',
-      keys: 'Mod-Enter',
-      anywhere: ['Mod-Alt-Enter'],
+      keys: REVIEW_KEYS.accept,
+      anywhere: [REVIEW_KEYS.accept],
+      also: ['Mod-Enter'],
       once: true,
       enabled: editable && !!suggested && !blocked(suggested, items, suggestions),
       run: () => editor.accept([suggested!]),
@@ -500,10 +506,19 @@ function Board({ editor }: { editor: BoardEditor }) {
       id: 'suggestion.reject',
       title: 'Reject the suggestion',
       group: 'Review',
-      keys: 'Mod-Backspace',
+      keys: REVIEW_KEYS.reject,
+      anywhere: [REVIEW_KEYS.reject],
+      also: ['Mod-Backspace'],
       enabled: editable && !!suggested,
       run: () => editor.reject([suggested!]),
     },
+    ...settleAll({
+      count: suggestions.length,
+      editable,
+      fits: suggestions.some((s) => !blocked(s, items, suggestions)),
+      accept: () => editor.accept(suggestions),
+      reject: () => editor.reject(suggestions),
+    }),
     {
       id: 'comment',
       title: aiming ? 'Stop commenting' : 'Comment',
@@ -528,12 +543,28 @@ function Board({ editor }: { editor: BoardEditor }) {
     },
     {
       id: 'ask.selection',
-      title: 'Ask AI about the selection',
+      title: some ? 'Ask AI about the selection' : 'Ask AI',
       group: 'Review',
       keys: 'Alt-Shift-A',
       keywords: ['question', 'change', 'request', 'Claude'],
-      enabled: editable && some,
+      enabled: editable,
       run: editor.askAboutSelection,
+    },
+    {
+      id: 'reviewing',
+      title: 'Suggestions and comments',
+      group: 'Review',
+      keys: REVIEW_KEYS.open,
+      keywords: ['review', 'open', 'waiting'],
+      whileTyping: true,
+      enabled: true,
+      run: () => {
+        // The suggestions are on the canvas, so it goes to the first, and lists the comments. Without
+        // any to list, each press goes on to the next suggestion.
+        const first = !listed && !(suggested && said > 0) && suggestions.length > 0;
+        if (first) editor.goToNext(1);
+        if (said > 0 || !first) talk.list();
+      },
     },
     {
       id: 'comments',
@@ -732,8 +763,9 @@ function Board({ editor }: { editor: BoardEditor }) {
     <TooltipProvider>
       <CanvasShell typing={!!state.writing} mainId="dz-stage" skipLabel="Skip to the board">
         <div data-region className="dz-top" role="presentation">
-          <TopBarShell
-            start={
+          <TopBar
+            path={editor.path}
+            title={
               <FileTitle
                 allFiles={allFiles}
                 onAllFiles={
@@ -749,40 +781,39 @@ function Board({ editor }: { editor: BoardEditor }) {
                 onRename={editor.setTitle}
               />
             }
-            actions={
-              <TopActions
-                commands={commands}
-                said={said}
-                listed={listed}
-                mode={state.mode}
-                says={MODES}
-                onMode={editor.setMode}
-                view={[
-                  [{ id: 'follow', name: 'Follow AI', Icon: Navigation, on: state.following }],
-                  [
-                    {
-                      id: 'history',
-                      name: 'Version history',
-                      Icon: History,
-                      on: aside === 'history',
-                    },
-                  ],
-                  [
-                    { id: 'find', name: 'Find', Icon: Search },
-                    { id: 'zoom.fit', name: 'Zoom to fit', Icon: Maximize },
-                    { id: 'zoom.full', name: 'Zoom to 100%', Icon: ZoomIn },
-                    { id: 'zoom.selection', name: 'Zoom to the selection', Icon: ScanSearch },
-                  ],
-                ]}
-                exports={['export']}
-                connection={
-                  unsaved && editable
-                    ? 'unsaved'
-                    : state.unsaved && state.connection === 'connected'
-                      ? 'saving'
-                      : state.connection
-                }
-              />
+            insert={{ shown: INSERTS, disabled: !editable }}
+            commands={commands}
+            suggestions={suggestions.length}
+            said={said}
+            listed={listed}
+            mode={state.mode}
+            says={MODES}
+            onMode={editor.setMode}
+            editable={editable}
+            follows={state.following}
+            view={[
+              [
+                {
+                  id: 'history',
+                  name: 'Version history',
+                  Icon: History,
+                  on: aside === 'history',
+                },
+              ],
+              [
+                { id: 'find', name: 'Find', Icon: Search },
+                { id: 'zoom.fit', name: 'Zoom to fit', Icon: Maximize },
+                { id: 'zoom.full', name: 'Zoom to 100%', Icon: ZoomIn },
+                { id: 'zoom.selection', name: 'Zoom to the selection', Icon: ScanSearch },
+              ],
+            ]}
+            exports={[{ id: 'export', title: 'As a picture, PDF, doc or slides' }]}
+            connection={
+              unsaved && editable
+                ? 'unsaved'
+                : state.unsaved && state.connection === 'connected'
+                  ? 'saving'
+                  : state.connection
             }
           />
         </div>
@@ -812,7 +843,7 @@ function Board({ editor }: { editor: BoardEditor }) {
           {state.missed && (
             <button type="button" className="dz-missed" onClick={editor.catchUp}>
               <span className="dc-suggestion-dot" aria-hidden="true" />
-              AI changed something out of view. Go there
+              The AI changed something out of view. Go there
             </button>
           )}
         </ConnectionNoticeSlot>
@@ -860,8 +891,8 @@ function Board({ editor }: { editor: BoardEditor }) {
                     />
                   ) : (
                     <p className="dz-empty">
-                      Nothing is on this board yet. Double-click to write a note, or ask AI for a
-                      board.{' '}
+                      Nothing is on this board yet. Double-click to write a note, or ask the AI for
+                      a board.{' '}
                       <button type="button" className="dz-link" onClick={toggleOffer}>
                         Show the templates
                       </button>

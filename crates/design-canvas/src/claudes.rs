@@ -20,7 +20,7 @@ use crate::live::{
 };
 use crate::store::id_of;
 use crate::suggest::{merge_source, with_ids_of};
-use crate::words::{said, tidy};
+use crate::words::{said, tidy, tweaks};
 
 /// What a request can change. Comments and the review state are records, so they stay.
 const CONTENT: [&str; 10] =
@@ -317,7 +317,15 @@ fn as_before(changes: &BTreeMap<Name, Change>, now: &Texts) -> Vec<String> {
         if let Some((was, to)) = one(SOURCES, id) {
             let words = |code: &str| code::read(id, code).map(|r| tidy(said(&r)));
             match (words(&was), words(&to)) {
-                (Some(was), Some(to)) if was == to => parts.push("look"),
+                (Some(old), Some(new)) if old == new => {
+                    // Not where in the file each of them is.
+                    let made = |code: &str| {
+                        let read = code::read(id, code)?;
+                        let parts = tweaks(&read).map(|l| (l.path.clone(), l.value.clone()));
+                        Some(parts.collect::<Vec<_>>())
+                    };
+                    parts.push(if made(&was) == made(&to) { "look" } else { "tweaks" });
+                }
                 (Some(was), Some(to)) => {
                     let gone = was.iter().filter(|w| !to.contains(w)).count();
                     let back: Vec<_> = to.iter().filter(|w| !was.contains(w)).collect();

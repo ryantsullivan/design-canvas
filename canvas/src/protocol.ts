@@ -233,8 +233,11 @@ export type ToFrame =
   | { type: 'stay' }
   /** The keyboard went elsewhere on the page. The browser says so too, but maybe before `retype` came. */
   | { type: 'left' }
-  /** Put back the words that could not be written. `key` says which, when others may be open. */
-  | { type: 'unretype'; key?: string }
+  /** An answer to `beside`: all that was heard on the page before is here now. */
+  | { type: 'beside' }
+  /** Put back the words that could not be written. `key` says which, when others may be open. Without it all is
+   * written that was typed, or only what `saved` says. */
+  | { type: 'unretype'; key?: string; saved?: string }
   /**
    * The person plays the artboard: the pointer and the keys are its own, and these elements lead on to
    * another one. No `element` means all of it. Null ends its turn.
@@ -308,10 +311,14 @@ export type FromFrame =
   | { type: 'marking'; box: Box | null; look?: Look | undefined }
   /** The open words come from data, and get another look: all of them, or only `some`. */
   | { type: 'lettered'; key: string; what: Lettering; some: boolean }
-  /** A key pressed or let go after the words were done, before the page had the keyboard back. */
   /** A key that goes to the next screen or the one before. */
   | { type: 'step'; by: 1 | -1 }
+  /** The person pressed beside words that are not open yet, or were just now. */
+  | { type: 'beside' }
+  /** A key pressed or let go after the words were done, before the page had the keyboard back. */
   | ({ type: 'key'; press: 'keydown' | 'keyup' } & Pick<KeyboardEventInit, 'key' | 'code' | Held>)
+  /** The page has the keyboard back, so no more of those come. */
+  | { type: 'handed' }
   /** The person pressed Escape while playing. */
   | { type: 'leave' }
   /** The person did what a link waits for. */

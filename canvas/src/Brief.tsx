@@ -109,7 +109,7 @@ export function Brief({
         }}
       />
       {files.length > 0 && (
-        <ul ref={list} aria-label="Files for AI">
+        <ul ref={list} aria-label="Files for the AI">
           {files.map((file, i) => (
             <li key={`${i} ${file.name}`}>
               <FileText size={14} aria-hidden="true" />
@@ -185,12 +185,12 @@ function Asked({
     <section
       className={`dz-start dz-asked ${low ? 'dz-start-files' : ''}`}
       data-scrolls
-      aria-label="What AI was asked for"
+      aria-label="What the AI was asked for"
     >
       <h2>
         {there
-          ? 'AI has this request, and may be working on it. Its answer is where you talk with it.'
-          : 'The first draft shows here as AI makes it.'}
+          ? 'The AI has this request, and may be working on it. Its answer is where you talk with it.'
+          : 'The first draft shows here as the AI makes it.'}
       </h2>
       {low && (
         <IconButton label="Close" size="sm" className="dz-start-close" onClick={onClose}>

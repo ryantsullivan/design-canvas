@@ -259,6 +259,13 @@ export function edit(source: string, ops: Op[], kit: Offered = {}): EditResult {
     if (parts.length === 0) splice(a.getFullStart(), a.getEnd(), '');
     else splice(e.getStart(), e.getEnd(), `{ ${parts.join(', ')} }`);
   };
+  /** One that holds nothing yet gets an end of its own, so that something can go into it. */
+  const openUp = (id: string) => {
+    const { node } = get(id);
+    if (!ts.isJsxSelfClosingElement(node)) return;
+    const end = node.getEnd();
+    splice(end - 2, end, `>\n</${node.tagName.getText()}>`);
+  };
   const place = (parent: Found, index: number): { at: number; indent: string } => {
     if (!ts.isJsxElement(parent.node)) throw new Refused('That element cannot hold others.');
     const kids = childrenOf(parent);
@@ -421,6 +428,7 @@ export function edit(source: string, ops: Op[], kit: Offered = {}): EditResult {
         const inside = [...marks].filter(([, at]) => at >= from && at < to);
         for (const [k] of inside) marks.delete(k);
         splice(from, to, '');
+        openUp(parent);
         const { at } = place(get(parent), op.index);
         splice(at, at, taken);
         for (const [k, was] of inside) marks.set(k, at + was - from);
@@ -482,12 +490,7 @@ export function edit(source: string, ops: Op[], kit: Offered = {}): EditResult {
       } else if (op.op === 'import') {
         throw new Refused('Only the engine does this.');
       } else {
-        const { node } = get(op.parent);
-        // One that holds nothing yet is opened up first.
-        if (ts.isJsxSelfClosingElement(node)) {
-          const end = node.getEnd();
-          splice(end - 2, end, `>\n</${node.tagName.getText()}>`);
-        }
+        openUp(op.parent);
         const { at, indent } = place(get(op.parent), op.index);
         const jsx =
           op.op === 'insert'

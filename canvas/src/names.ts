@@ -154,7 +154,9 @@ export function kindOf(e: SourceElement, inside: SourceElement[] = [], outermost
     const drawnIn = outermost && e.texts.length === 0 && !plain(e, 'display', 'style');
     // What an artboard is drawn in is no shape or group on it, whatever it holds.
     if (drawnIn) return { name: 'Frame', sort: 'box' };
-    if (inside.length === 0 && e.texts.length === 0 && painted(e))
+    // One that was drawn stays what it is when something is put on it.
+    const drawn = plain(e, 'position', 'style') === 'absolute' && !plain(e, 'display', 'style');
+    if ((inside.length === 0 || drawn) && e.texts.length === 0 && painted(e))
       return plain(e, 'borderRadius', 'style') === '50%'
         ? { name: 'Ellipse', sort: 'ellipse' }
         : { name: 'Rectangle', sort: 'box' };

@@ -806,3 +806,23 @@ export default function List({ sample = samples.few }) {
   await dialog.getByRole('button', { name: /^(Export|Download|Make)/ }).click();
   expect((await asks).postData()).toContain('"samples":{"list":"many"}');
 });
+
+test('the key for what the check found goes to the first of it', async ({ canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  const list = page.getByRole('menu', { name: /^Inbox, / });
+  await expect(async () => {
+    if ((await list.count()) === 0) await page.keyboard.press('Shift+F');
+    await expect(list).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(canvas.label('Inbox')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the key for what the check found says when that is nothing', async ({ canvas, page }) => {
+  await page.route('**/api/design/check*', (route) =>
+    route.fulfill({ json: { findings: [], unmeasured: [] } }),
+  );
+  await page.reload();
+  await expect(canvas.stage).toBeVisible();
+  await page.keyboard.press('Shift+F');
+  await expect(page.locator('.dz-notice')).toContainText('The check found nothing to look at.');
+});

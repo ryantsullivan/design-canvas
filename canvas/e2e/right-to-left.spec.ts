@@ -1,6 +1,7 @@
 // Words that go from right to left, and what stays where it is while somebody types.
 import { existsSync, readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
+import { fromReview } from './bar';
 import { test } from './engine';
 
 const ARABIC = 'الجولة مفتوحة يوم السبت.';
@@ -178,11 +179,32 @@ test('what a person decides is not signed by Claude, whatever git calls them', a
   expect(((await me.jsonValue()) as { name: string }).name).not.toMatch(/^claude$/i);
   await page.route('**/api/design/me', (route) => route.fulfill({ json: { name: 'Someone' } }));
   await page.reload();
-  await page.getByRole('button', { name: /Draft/ }).click();
+  await fromReview(page, 'Decisions');
   const field = page.getByLabel('Record a decision');
   await field.fill('One column on phones');
   await page.getByRole('button', { name: 'Record', exact: true }).click();
   await expect(page.locator('.dz-review-log')).toContainText('You, just now');
   const kept = engine.at('designs/approvals/review.json');
   await expect.poll(() => existsSync(kept) && readFileSync(kept, 'utf8')).toContain('"Someone"');
+});
+
+test('the name of an artboard starts at the edge of the panel, whichever way it goes', async ({
+  engine,
+  canvas,
+}) => {
+  await expect(canvas.label('Inbox')).toBeVisible();
+  await engine.call('update_artboard', {
+    path: 'designs/approvals',
+    artboard: 'inbox',
+    name: 'الجولة',
+  });
+  await canvas.label('الجولة').click();
+  const heading = canvas.properties.getByRole('heading', { name: 'الجولة' });
+  await expect(heading).toBeVisible();
+  const [name, panel] = await heading.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [range.getBoundingClientRect().x, el.getBoundingClientRect().x];
+  });
+  expect(name! - panel!).toBeLessThan(20);
 });

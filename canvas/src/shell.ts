@@ -1,5 +1,5 @@
 // What the page of a design and the page of a board have in common.
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 /** A setting this browser remembers. It is only a convenience, so a full or blocked store is fine. */
 export function useKept(name: string, start: boolean): [boolean, () => void] {
@@ -48,64 +48,11 @@ export function useOffer(name: string, things: number | null): [boolean, () => v
   return [open, toggle];
 }
 
-// Where the page changes as the window narrows, and canvas.css with it. `useFolds` folds the top bar.
+// Where the page changes as the window narrows, and canvas.css with it. The top bar folds by itself.
 /** The panel on the right lies over the canvas. */
 export const NARROW = '(width < 1000px)';
 /** The one on the left does too. */
 export const NARROWER = '(width < 800px)';
-
-/**
- * What the top bar gives up as it gets less room, in this order: the words on its buttons, the canvas's
- * own views with redo, the word beside the way home, the word "Saved", and last the way to share.
- */
-const FOLDS = ['words', 'views', 'home', 'saved', 'share'] as const;
-export type Fold = (typeof FOLDS)[number];
-/** The bar folds until this much of the title shows. A longer one is cut before the buttons go. */
-const TITLE = 240;
-/** From `home` on the title gets shorter first, down to this. */
-const SHORT = 96;
-
-/**
- * Folds the top bar that `inside` is in, and says what is folded. It goes by what fits and not by the
- * width of the window, since titles differ. canvas.css hides what `data-fold` names.
- */
-export function useFolds(inside: RefObject<HTMLElement | null>): readonly Fold[] {
-  const [folds, setFolds] = useState(0);
-  useLayoutEffect(() => {
-    const bar = inside.current?.closest<HTMLElement>('.dc-topbar');
-    const actions = bar?.querySelector<HTMLElement>('.dc-topbar-actions');
-    if (!bar || !actions) return;
-    const fits = (least: number) => {
-      const title = bar.querySelector('.dz-title-name, .dz-title-field');
-      return (
-        bar.scrollWidth <= bar.clientWidth &&
-        // Both are rounded, each its own way.
-        (!title || title.clientWidth + 1 >= Math.min(title.scrollWidth, least))
-      );
-    };
-    const fold = () => {
-      // The buttons stay where they are while the title is renamed.
-      if (bar.querySelector('.dz-title-field') && bar.scrollWidth <= bar.clientWidth) return;
-      let n = 0;
-      for (; n <= FOLDS.length; n++) {
-        bar.dataset.fold = FOLDS.slice(0, n).join(' ');
-        if (fits(n <= FOLDS.indexOf('home') ? TITLE : SHORT)) break;
-      }
-      setFolds(Math.min(n, FOLDS.length));
-    };
-    fold();
-    const sizes = new ResizeObserver(fold);
-    sizes.observe(bar);
-    sizes.observe(actions);
-    const words = new MutationObserver(fold);
-    words.observe(bar, { childList: true, characterData: true, subtree: true });
-    return () => {
-      sizes.disconnect();
-      words.disconnect();
-    };
-  }, [inside]);
-  return FOLDS.slice(0, folds);
-}
 
 /**
  * Escape goes to the canvas also while nothing has the keyboard, as when a file was just opened, or while a

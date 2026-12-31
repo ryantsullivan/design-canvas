@@ -18,31 +18,6 @@ import type { Editor, State } from './editor';
 import { Check, PencilLine, Trash2, X } from './icons';
 import { ago, calledIn, sameName } from './threads';
 
-/** The state in the top bar, which opens the panel. */
-export function ReviewButton({
-  state,
-  open,
-  onClick,
-}: {
-  state: string;
-  open: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <IconButton
-      className="dc-review-state dz-worded"
-      data-state={state}
-      label={`Review: ${stateName(state)}`}
-      shortcut="Alt-Shift-R"
-      pressed={open}
-      onClick={onClick}
-    >
-      <span className="dc-review-state-dot" aria-hidden="true" />
-      {stateName(state)}
-    </IconButton>
-  );
-}
-
 /** Ctrl+Enter sends what is written, as in every field of more than one line. */
 function submitOn(e: KeyboardEvent<HTMLTextAreaElement>) {
   if (!sendsWords(e) || e.nativeEvent.isComposing) return;
@@ -130,10 +105,10 @@ export function Decisions({
   };
   const chosen = review.decisions.find((d) => d.key === menu?.id);
   return (
-    <aside className="dz-properties" aria-label="Review" data-region tabIndex={-1}>
+    <aside className="dz-properties" aria-label="Decisions" data-region tabIndex={-1}>
       <div className="dz-kit-head">
-        <h2>Review</h2>
-        <IconButton size="sm" label="Close the review" onClick={onClose}>
+        <h2>Decisions</h2>
+        <IconButton size="sm" label="Close the decisions" onClick={onClose}>
           <X size={14} aria-hidden="true" />
         </IconButton>
       </div>
@@ -159,7 +134,7 @@ export function Decisions({
         ))}
       </div>
       {review.state !== 'draft' && mode !== 'direct' && (
-        <p className="dz-review-note">AI only suggests changes until it is a draft again.</p>
+        <p className="dz-review-note">The AI only suggests changes until it is a draft again.</p>
       )}
       <form className="dz-review-say" onSubmit={(e) => void record(e)}>
         <label htmlFor={`${name}-say`}>Record a decision</label>
@@ -178,7 +153,7 @@ export function Decisions({
           Record
         </Button>
       </form>
-      <h3 className="dz-review-title">Decisions</h3>
+      <h3 className="dz-review-title">What was decided</h3>
       {review.decisions.length === 0 ? (
         <p className="dz-review-note">
           Nothing is decided yet. A new state and what you record are kept here, with the day and

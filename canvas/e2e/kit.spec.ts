@@ -78,7 +78,10 @@ test('a color of the kit is mixed, and shows before it is written', async ({ can
   // One that could not be saved can be chosen again.
   await page.route('**/kit/tokens', (route) => route.abort(), { times: 1 });
   await swatch.click();
+  // The color is the old one before it is tried too, so the answer is waited for.
+  const failed = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/kit/tokens'));
   await mixer.getByRole('slider', { name: 'Shade' }).press('Shift+ArrowUp');
+  await failed;
   await expect(box).toHaveCSS('background-color', ACCENT);
   await code.press('Enter');
   await expect(box).not.toHaveCSS('background-color', ACCENT);

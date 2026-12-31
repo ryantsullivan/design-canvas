@@ -303,7 +303,13 @@ async fn the_page_can_ask_where_a_request_stands() {
         let said = json!({ "pid": pid, "woken": [], "woke": woke });
         std::fs::write(&listener, said.to_string()).unwrap();
     };
+    let hears = async || {
+        let (_, _, body) = send(&engine, "GET /api/design/listening?path=d", None).await;
+        serde_json::from_str::<Value>(&body).unwrap()["listening"].as_bool().unwrap()
+    };
+    assert!(!hears().await);
     listens(me, false);
+    assert!(hears().await);
     assert_eq!(stands("t-1").await.1, "waiting");
     listens(0, true);
     assert_eq!(stands("t-1").await.1, "waiting", "Claude was woken");

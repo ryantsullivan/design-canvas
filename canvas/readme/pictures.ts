@@ -101,7 +101,7 @@ test('suggestion', async ({ engine, page }) => {
   const box = (await ask.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.type('Who gets this question?');
-  await page.getByRole('checkbox', { name: 'Send to AI' }).check();
+  await page.getByRole('checkbox', { name: 'Send to the AI' }).check();
   await page.keyboard.press('Control+Enter');
   const { requests } = (
     JSON.parse(await waiting) as { structuredContent: { requests: { thread: string }[] } }
@@ -160,7 +160,7 @@ test('brief', async ({ engine, page }) => {
   await page.getByRole('button', { name: 'Add files' }).click();
   const buffer = Buffer.from('Nobody swims alone.');
   await (await chosen).setFiles([{ name: 'safety-rules.txt', mimeType: 'text/plain', buffer }]);
-  await expect(page.getByRole('list', { name: 'Files for AI' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Files for the AI' })).toBeVisible();
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await picture(page, 'brief');
 });

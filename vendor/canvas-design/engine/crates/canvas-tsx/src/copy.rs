@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -67,16 +68,48 @@ pub fn copy_shown(
 fn given(text: &str, parsed: &Parsed, sample: Option<&str>) -> Tops {
     let bound = bound_counts(&parsed.module);
     let names = Names::new(&parsed.module, |name| bound.get(name).copied().unwrap_or(0), sample);
-    let one = |(name, default): (String, Option<&Expr>)| {
+    let one = |(index, (name, default)): (usize, (String, Option<&Expr>))| {
         let of_sample = names.stands_for(&Expr::Ident(Ident::from(name.as_str())));
-        let written = of_sample.or_else(|| names.stands_for(default?));
-        let span = written.map(|expr| expr.span()).or(default.map(Spanned::span))?;
+        let written = match (of_sample, sample.filter(|_| name == "sample")) {
+            // Never the data of another one.
+            (None, Some(sample)) => Err(format!("samples[{}]", Value::from(sample))),
+            (Some(data), _) => Ok(data),
+            (None, None) => Ok(names.stands_for(default?).unwrap_or(Rc::new(default?.clone()))),
+        };
+        let value = match written {
+            Ok(data) if calls_hook(&data) => return None,
+            Ok(data) => text[parsed.range(data.span())].to_string(),
+            Err(code) => code,
+        };
         // No element in it gets an id of its own.
-        let value = Some(&text[parsed.range(span)]).filter(|value| !value.contains(ID_ATTR))?;
-        // It comes after all that it can need.
-        Some((name.clone(), vec![(text.len()..text.len(), format!("const {name} = {value};"))]))
+        if value.contains(ID_ATTR) {
+            return None;
+        }
+        // It comes after all that it can need, which can be a prop before it.
+        let at = text.len() + index;
+        Some((name.clone(), vec![(at..at, format!("const {name} = {value};"))]))
     };
-    props_of(parsed).into_iter().filter_map(one).collect()
+    props_of(parsed).into_iter().enumerate().filter_map(one).collect()
+}
+
+/// Whether code calls a hook, which only runs while a component is drawn.
+fn calls_hook(expr: &Expr) -> bool {
+    struct Hooks(bool);
+    impl Visit for Hooks {
+        fn visit_call_expr(&mut self, call: &CallExpr) {
+            let name = call.callee.as_expr().and_then(|callee| match &**callee {
+                Expr::Ident(name) => Some(&*name.sym),
+                Expr::Member(member) => member.prop.as_ident().map(|name| &*name.sym),
+                _ => None,
+            });
+            let after = name.and_then(|name| name.strip_prefix("use"));
+            self.0 |= after.is_some_and(|rest| !rest.starts_with(|c: char| c.is_lowercase()));
+            call.visit_children_with(self);
+        }
+    }
+    let mut hooks = Hooks(false);
+    expr.visit_with(&mut hooks);
+    hooks.0
 }
 
 fn copy_with(
@@ -620,6 +653,21 @@ impl Visit for Uses<'_> {
             }
             _ => prop.visit_children_with(self),
         }
+    }
+    // The key in a type is a word too.
+    fn visit_ts_property_signature(&mut self, prop: &TsPropertySignature) {
+        if prop.computed {
+            prop.key.visit_with(self);
+        }
+        prop.type_ann.visit_with(self);
+    }
+    fn visit_ts_method_signature(&mut self, method: &TsMethodSignature) {
+        if method.computed {
+            method.key.visit_with(self);
+        }
+        method.params.visit_with(self);
+        method.type_params.visit_with(self);
+        method.type_ann.visit_with(self);
     }
     fn visit_jsx_element_name(&mut self, name: &JSXElementName) {
         // `<img>` is the word img.

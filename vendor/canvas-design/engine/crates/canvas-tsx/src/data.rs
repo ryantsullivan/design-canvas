@@ -514,10 +514,14 @@ fn field(object: &ObjectLit, name: &str) -> Option<Rc<Expr>> {
     for prop in &object.props {
         // A spread may set it too.
         let PropOrSpread::Prop(prop) = prop else { return None };
-        if let Prop::KeyValue(kv) = &**prop
-            && key_name(&kv.key).as_deref() == Some(name)
-        {
-            found = Some(Rc::new((*kv.value).clone()));
+        match &**prop {
+            Prop::KeyValue(kv) if key_name(&kv.key).as_deref() == Some(name) => {
+                found = Some(Rc::new((*kv.value).clone()));
+            }
+            Prop::Shorthand(own) if own.sym == *name => {
+                found = Some(Rc::new(Expr::Ident(own.clone())));
+            }
+            _ => {}
         }
     }
     found

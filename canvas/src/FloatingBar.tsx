@@ -39,7 +39,7 @@ import {
 } from './icons';
 import { flipOf } from './insert';
 import { ColourField, lookOf, LengthField } from './PickedLook';
-import type { Box, LaidOut } from './protocol';
+import type { Box } from './protocol';
 import { useHandBack } from './handBack';
 import { rove } from './roving';
 import { pinsOf, useTalk } from './Comments';

@@ -43,7 +43,7 @@ export function ShortcutSheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dc-dialog-overlay" />
+        <Dialog.Overlay className="dc-dialog-overlay" onClick={() => onOpenChange(false)} />
         <Dialog.Content
           ref={sheet}
           className="dc-dialog dc-keys"

@@ -1,0 +1,10 @@
+[package]
+name = "canvas-chart-file"
+version = "0.1.0"
+description = "How a chart is saved, for every canvas alike: the kinds of charts, one list of settings with their defaults, and the marks on top."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde_json.workspace = true

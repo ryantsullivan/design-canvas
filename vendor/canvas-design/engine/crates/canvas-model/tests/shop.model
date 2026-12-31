@@ -1,0 +1,55 @@
+model 1
+
+# The shops' own workbook. Ask Dana before changing what is in here.
+query weekly_orders "Orders by week, without the cancelled ones"
+  SELECT date_trunc('week', day) AS week, shop, count(*) AS orders
+  FROM orders
+
+  WHERE NOT cancelled
+  GROUP BY 1, 2
+
+command latest_stock "What is on the shelves"
+  ./fetch stock --format csv
+
+table Sales   from shops.sheet!Sales date:Date
+column Sales[Date] is date, day first
+column Sales[Revenue] is number, decimal comma, empty "n/a"
+table Shops from shops.sheet!Shops
+table Targets from data/targets.csv
+table Orders from query weekly_orders
+table Stock from command latest_stock
+link Sales[Shop] -> Shops[Shop]
+link Targets[Shop] -> Shops[Shop]
+link Orders[shop] -> Shops[Shop]
+link Stock[Shop] -> Shops[Shop]
+link Sales[Week], Calendar[Weekday] -> Rota[Week], Rota[Day]
+
+calendar year:Feb week:Sunday
+currency EUR
+season "Holiday" 2025-11-20 to 2025-12-31
+season "Holiday" 2026-11-20 to 2026-12-31
+
+stages People[Reached] "Applied" > "Interview" > "Hired"
+Tickets[Days open] = Tickets[Closed] - Tickets[Opened] note:"Calendar days"
+Tickets[Band] = IF(Tickets[Days open] <= 7, "To 7 days", "Over 7 days")
+level Shops[Region] > Shops[Shop] "Places"
+
+event "New window display" 2026-04-10 to 2026-04-20 in "Shop events"
+events "Promotions" Promotions[What] Promotions[From] to Promotions[To]
+
+input price_rise = 0 from -0.2 to 0.3 step 0.01 "Price rise" percent
+scenario "Bold" price_rise 0.1
+
+# Without returns.
+revenue = SUM(Sales[Revenue])            "Revenue"        currency  good:up
+target  = SUM(Targets[Target])           "Target"         currency
+gap     = revenue - target               "Against target" currency  good:up
+average_order = revenue / SUM(Sales[Orders]) "Average order" currency2
+last_year = revenue AT LAST YEAR
+planned = revenue * (1 + price_rise)
+reached = COUNT(People) REACHING People[Reached]
+open_tickets = COUNT(Tickets) OPEN UNTIL Tickets[Closed]
+slow = COUNT(Tickets WHERE Tickets[Band] = "Over 7 days")
+stock = LAST(Stock[Units] BY Stock[Shop])
+
+check revenue = 1082292 WHERE Calendar[Year] = 2026

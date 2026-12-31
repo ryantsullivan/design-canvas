@@ -191,7 +191,8 @@ export function CommandMenu({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dc-dialog-overlay" />
+        {/* The dialog itself listens a moment after it shows, so a quick press would reach only this. */}
+        <Dialog.Overlay className="dc-dialog-overlay" onClick={() => onOpenChange(false)} />
         <Dialog.Content
           className="dc-command"
           aria-describedby={undefined}

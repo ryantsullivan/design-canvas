@@ -68,7 +68,7 @@ impl Fonts {
             let data = data.filter(|data| skrifa::FontRef::new(data).is_ok()).ok_or_else(|| {
                 RenderError::Font(format!("A font file of {} cannot be read.", face.family))
             })?;
-            Ok(Face {
+            Ok::<_, RenderError>(Face {
                 family: face.family.to_lowercase(),
                 weight: face.weight,
                 italic: face.italic,

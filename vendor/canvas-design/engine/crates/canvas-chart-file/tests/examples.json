@@ -1,0 +1,280 @@
+[
+  {
+    "chart": "columns",
+    "fields": { "category": "Month", "value": "Revenue" },
+    "file": {
+      "kind": "column",
+      "title": "June was the best month",
+      "labels": { "show": "extremes" },
+      "marks": { "best": "callout highest \"{month}: {value}\"" }
+    }
+  },
+  {
+    "chart": "bars",
+    "fields": { "category": "Shop", "value": "Revenue" },
+    "file": {
+      "kind": "bar",
+      "sort": "down",
+      "top": { "count": 5 },
+      "highlight": ["at Shop = \"Old Mill\""]
+    }
+  },
+  {
+    "chart": "stacked",
+    "fields": { "category": "Quarter", "value": "Revenue", "series": "Product" },
+    "file": {
+      "kind": "column",
+      "stack": "stacked",
+      "labels": { "totals": true },
+      "color": { "Kayaks": "chart-2" }
+    }
+  },
+  {
+    "chart": "stacked-share",
+    "fields": { "category": "Region", "value": "Revenue", "series": "Product" },
+    "file": { "kind": "bar", "stack": "share", "labels": { "show": "all", "say": ["share"] } }
+  },
+  {
+    "chart": "line",
+    "fields": { "category": "Week", "value": "Visitors" },
+    "file": {
+      "kind": "line",
+      "value": { "min": 200, "title": "Visitors a week" },
+      "marks": { "usual": "line average \"Usual week\"" }
+    }
+  },
+  {
+    "chart": "area",
+    "fields": { "category": "Month", "value": "Stock" },
+    "file": { "kind": "area", "marks": { "season": "band Jun to Aug \"Summer\"" } }
+  },
+  {
+    "chart": "stacked-area",
+    "fields": { "category": "Month", "value": "Visitors", "series": "Channel" },
+    "file": { "kind": "area", "stack": "stacked" }
+  },
+  {
+    "chart": "combo",
+    "fields": { "category": "Quarter", "value": "Revenue and margin" },
+    "file": {
+      "kind": "combo",
+      "as": { "Margin": "line" },
+      "axis": { "Margin": "second" },
+      "second": { "format": "percent0", "max": 0.4 }
+    }
+  },
+  {
+    "chart": "pie",
+    "fields": { "category": "Channel", "value": "Orders" },
+    "file": { "kind": "pie", "labels": { "show": "all", "say": ["name", "share"] } }
+  },
+  {
+    "chart": "doughnut",
+    "fields": { "category": "Channel", "value": "Orders" },
+    "file": { "kind": "doughnut", "pie": { "middle": "total" }, "color": { "Online": "accent" } }
+  },
+  {
+    "chart": "waterfall",
+    "fields": { "category": "Month", "value": "Change in profit" },
+    "file": {
+      "kind": "waterfall",
+      "marks": {
+        "half": "subtotal after Month = 2026-06 \"Mid-year\"",
+        "end": "total at Month = Total",
+        "drop": "callout biggest drop \"Biggest drop\""
+      }
+    }
+  },
+  {
+    "chart": "funnel",
+    "fields": { "category": "Stage", "value": "People" },
+    "file": { "kind": "funnel", "labels": { "show": "all", "say": ["value", "change"] } }
+  },
+  {
+    "chart": "scatter",
+    "fields": { "across": "Price", "up": "Rating", "label": "Tour" },
+    "file": {
+      "kind": "scatter",
+      "category": { "scale": "log" },
+      "marks": { "trend": "trend", "dear": "line 90 on category \"Dear\"" }
+    }
+  },
+  {
+    "chart": "bubbles",
+    "fields": { "across": "Growth", "up": "Margin", "size": "Revenue", "label": "Shop" },
+    "file": { "kind": "bubble", "bubble": { "key": true } }
+  },
+  {
+    "chart": "table",
+    "fields": { "category": "Shop", "value": "Revenue" },
+    "file": { "kind": "table", "table": { "totals": "rows" }, "cells": { "Revenue": "bar" } }
+  },
+  {
+    "chart": "cross-tab",
+    "fields": { "category": "Shop", "series": "Quarter", "value": "Revenue" },
+    "file": { "kind": "cross-tab", "table": { "totals": "both" } }
+  },
+  {
+    "chart": "heat-table",
+    "fields": { "category": "Weekday", "series": "Hour", "value": "Visitors" },
+    "file": { "kind": "heat-table", "shade": { "colors": ["surface", "accent"] } }
+  },
+  {
+    "chart": "cell-trends",
+    "fields": { "category": "Shop", "value": "Revenue by month" },
+    "file": { "kind": "table", "cells": { "Revenue by month": "trend" } }
+  },
+  {
+    "chart": "number",
+    "fields": { "value": "Revenue", "target": "Target" },
+    "file": {
+      "kind": "number",
+      "good": { "*": "up" },
+      "numbers": { "unit": "thousands", "decimals": 1 }
+    }
+  },
+  {
+    "chart": "number",
+    "fields": { "value": "Revenue", "target": "Target", "change": "Growth from last year" },
+    "file": { "kind": "number", "good": { "*": "up" } }
+  },
+  {
+    "chart": "small-charts",
+    "fields": { "category": "Month", "value": "Revenue", "each": "Shop" },
+    "file": { "kind": "line", "each": { "columns": 3 }, "value": { "same": "revenue" } }
+  },
+  {
+    "chart": "target",
+    "fields": { "category": "Shop", "value": "Revenue", "target": "Target" },
+    "file": { "kind": "bar", "marks": { "miss": "callout first below target \"Below target\"" } }
+  },
+  {
+    "chart": "timeline",
+    "fields": { "category": "Task", "start": "Start", "end": "End", "series": "Team" },
+    "file": {
+      "kind": "timeline",
+      "timeline": { "unit": "week", "weekends": true, "columns": ["Owner"] }
+    }
+  },
+  {
+    "chart": "mekko",
+    "fields": { "category": "Market", "series": "Seller", "value": "Sales" },
+    "file": {
+      "kind": "mekko",
+      "stack": "stacked",
+      "top": { "least": 0.03 },
+      "bars": { "outline": true }
+    }
+  },
+  {
+    "chart": "histogram",
+    "fields": { "across": "Order size" },
+    "file": { "kind": "column", "category": { "ranges": 25 } }
+  },
+  {
+    "chart": "slope",
+    "fields": { "category": "Month", "value": "Revenue", "series": "Shop" },
+    "file": {
+      "kind": "line",
+      "category": { "only": "ends" },
+      "labels": { "show": "ends" },
+      "highlight": ["biggest rise"]
+    }
+  },
+  {
+    "chart": "range-bars",
+    "fields": { "category": "Method", "low": "Low", "high": "High" },
+    "file": { "kind": "bar", "marks": { "offer": "line 42 \"The offer\"" } }
+  },
+  {
+    "chart": "back-to-back",
+    "fields": { "category": "Age", "value": "Visitors", "series": "Season" },
+    "file": { "kind": "bar", "bars": { "mirror": true, "gap": 10 } }
+  },
+  {
+    "chart": "pareto",
+    "fields": { "category": "Cause", "value": "Complaints" },
+    "file": {
+      "kind": "column",
+      "sort": "down",
+      "running": "share",
+      "marks": { "most": "line 0.8 on second" }
+    }
+  },
+  {
+    "chart": "area-share",
+    "fields": { "category": "Month", "value": "Orders", "series": "Channel" },
+    "file": { "kind": "area", "stack": "share" }
+  },
+  {
+    "chart": "dots",
+    "fields": { "category": "Shop", "value": "Revenue", "series": "Year" },
+    "file": { "kind": "bar", "bars": { "draw": "dots" } }
+  },
+  {
+    "chart": "stacks-in-groups",
+    "fields": {
+      "category": "Quarter",
+      "value": "Revenue",
+      "series": "Product",
+      "group": "Plan or actual"
+    },
+    "file": {
+      "kind": "column",
+      "stack": "stacked",
+      "marks": { "grew": "compare first to last as yearly" }
+    }
+  },
+  {
+    "chart": "treemap",
+    "fields": { "category": "Product", "value": "Revenue", "group": "Department" },
+    "file": { "kind": "treemap", "labels": { "show": "all", "say": ["name", "value"] } }
+  },
+  {
+    "chart": "shaded-map",
+    "fields": { "place": "State", "value": "Revenue per shop" },
+    "file": {
+      "kind": "shaded-map",
+      "shade": { "colors": ["danger", "surface", "success"], "middle": 0 }
+    }
+  },
+  {
+    "chart": "dot-map",
+    "fields": { "place": "Town", "size": "Revenue", "label": "Shop" },
+    "file": { "kind": "dot-map", "bubble": { "size": 0.6 } }
+  },
+  {
+    "chart": "box",
+    "fields": { "category": "Team", "value": "Hours to answer" },
+    "file": { "kind": "box", "box": { "whiskers": "all", "points": "none" } }
+  },
+  {
+    "chart": "breakdown",
+    "fields": { "value": "Profit" },
+    "file": { "kind": "breakdown", "breakdown": { "next": ["Region", "Shop"] } }
+  },
+  {
+    "chart": "rank",
+    "fields": { "category": "Month", "value": "Revenue", "series": "Shop" },
+    "file": { "kind": "line", "rank": true, "highlight": ["last of \"Old Mill\""] }
+  },
+  {
+    "chart": "steps",
+    "fields": { "category": "Date", "value": "Price" },
+    "file": { "kind": "line", "curve": { "*": "steps" } }
+  },
+  {
+    "chart": "flow",
+    "fields": { "from": "Page", "to": "Next page", "value": "Visitors" },
+    "file": { "kind": "flow", "top": { "count": 10 } }
+  },
+  {
+    "chart": "calendar",
+    "fields": { "category": "Day", "value": "Visitors" },
+    "file": {
+      "kind": "heat-table",
+      "table": { "layout": "weeks" },
+      "shade": { "by": "rules", "rules": ["below 0 danger"] }
+    }
+  }
+]

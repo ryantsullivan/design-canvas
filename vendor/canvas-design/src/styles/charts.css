@@ -1,0 +1,405 @@
+/*
+ * A chart from `@canvas/design/charts`: its title, legend, picture, and the words beside the pointer. A canvas that
+ * draws charts imports this after the shared styles:
+ *
+ *   import '@canvas/design/charts.css';
+ */
+.dc-chart {
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.dc-chart :is(p, h2) {
+  margin: 0;
+}
+.dc-chart .dc-chart-title {
+  overflow: hidden;
+  flex: none;
+  margin-bottom: var(--space-1);
+  font-size: var(--size-md);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-chart .dc-chart-subtitle {
+  margin: calc(var(--space-1) * -1) 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  line-height: var(--leading-snug);
+}
+.dc-chart .dc-chart-title + .dc-chart-subtitle {
+  margin-top: 0;
+}
+.dc-chart-plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.dc-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  flex: none;
+  max-height: 50%;
+  margin: 0 0 0 calc(var(--space-1) * -1);
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.dc-chart-legend button:focus-visible {
+  outline-offset: -2px !important;
+}
+.dc-chart[data-legend='bottom'] .dc-chart-legend {
+  order: 1;
+  margin-top: var(--space-1);
+}
+.dc-chart[data-legend='right'] {
+  display: grid;
+  grid-template: auto auto 1fr auto auto / minmax(0, 1fr) fit-content(35%);
+  column-gap: var(--space-3);
+}
+.dc-chart[data-legend='right'] .dc-chart-legend {
+  flex-flow: column;
+  max-height: 100%;
+  grid-area: 3 / 2;
+  align-self: center;
+}
+.dc-chart[data-legend='right'] .dc-chart-plot {
+  grid-area: 3 / 1;
+}
+.dc-chart[data-legend='right'] > :is(h2, p) {
+  grid-column: 1 / -1;
+}
+.dc-chart[data-legend='right'] > .dc-chart-title {
+  grid-row: 1;
+}
+.dc-chart[data-legend='right'] > .dc-chart-subtitle {
+  grid-row: 2;
+}
+.dc-chart[data-legend='right'] > .dc-chart-notes {
+  grid-row: 4;
+}
+.dc-chart[data-legend='right'] > .dc-chart-source {
+  grid-row: 5;
+}
+.dc-chart-legend li {
+  display: flex;
+}
+.dc-chart-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--size-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.dc-chart-legend button:hover,
+.dc-chart-legend button[aria-pressed='true'] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.dc-chart-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+@media (forced-colors: active) {
+  /* The color is what tells the entries apart. */
+  .dc-chart-swatch {
+    forced-color-adjust: none;
+  }
+}
+.dc-chart-swatch[data-mark='line'] {
+  width: 14px;
+  height: 3px;
+}
+.dc-chart-swatch[data-mark='dot'] {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dc-chart-picture {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  touch-action: pan-y;
+}
+.dc-chart-picture[data-pick] {
+  cursor: pointer;
+}
+.dc-chart-picture:focus-visible,
+.dc-chart-legend button:focus-visible,
+.dc-chart-scroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.dc-chart-svg svg {
+  display: block;
+}
+.dc-chart-svg [data-entry] {
+  transition: opacity var(--duration-fast) var(--easing-standard);
+}
+.dc-chart-svg .dc-chart-back {
+  opacity: 0.18;
+}
+.dc-chart-veil,
+.dc-chart-rings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dc-chart-rings {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+.dc-chart-veil {
+  fill: var(--color-surface);
+  opacity: 0.68;
+}
+.dc-chart-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dc-chart-over line {
+  stroke: var(--color-border-strong);
+}
+.dc-chart-over circle {
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+.dc-chart-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  max-width: 260px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--size-xs);
+  line-height: var(--leading-snug);
+  pointer-events: none;
+}
+.dc-chart-tip strong {
+  font-weight: 600;
+}
+.dc-chart-tip table {
+  border-spacing: 0;
+}
+.dc-chart-tip td {
+  padding: 1px var(--space-2) 1px 0;
+  color: var(--color-text-muted);
+}
+.dc-chart-tip td:nth-child(n + 3) {
+  padding-right: 0;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.dc-chart-tip td:nth-child(4) {
+  padding-left: var(--space-2);
+  color: var(--color-text-muted);
+}
+.dc-chart-tip p {
+  margin-top: var(--space-1);
+}
+.dc-chart-tip em {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-style: normal;
+}
+.dc-chart-notes,
+.dc-chart-source {
+  order: 2;
+  padding-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  line-height: var(--leading-snug);
+}
+
+/* Its values as a table. */
+.dc-chart-scroll {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.dc-chart-table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: var(--size-sm);
+}
+.dc-chart-table :is(td, th) {
+  padding: 6px var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.dc-chart-table thead :is(td, th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 500;
+}
+.dc-chart-table [data-number] {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.dc-chart-state {
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+/* The part that a click opens, while the pointer is on it. */
+.dc-chart-part {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.dc-chart-part rect {
+  fill: none;
+  stroke: var(--selection-mark);
+  stroke-width: 1.5;
+}
+.dc-chart-picture[data-part] {
+  cursor: pointer;
+}
+.dc-chart-settings {
+  display: grid;
+  gap: var(--space-2);
+  width: 288px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--size-sm);
+}
+.dc-chart-settings .dc-property {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+.dc-chart-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+.dc-chart-settings-head strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-chart-settings-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.dc-chart-settings-number {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.dc-chart-settings-number > span {
+  position: absolute;
+  inset: 0 var(--space-2) 0 auto;
+  align-content: center;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+.dc-chart-settings [aria-invalid] {
+  border-color: var(--color-danger);
+}
+.dc-chart-settings-marks {
+  display: grid;
+  gap: var(--space-2);
+}
+.dc-chart-settings-mark {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.dc-chart-settings-mark > span:first-child {
+  color: var(--color-text-muted);
+}
+/* The words of an arrow, and of a line at a number, stand under it. */
+.dc-chart-settings-mark > .dc-chart-settings-number ~ .dc-field,
+.dc-chart-settings-mark[data-kind='compare'] > input.dc-field {
+  grid-area: 2 / 2;
+}
+/* Why it is not on the chart. */
+.dc-chart-settings-mark > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+.dc-chart-settings-mark > .dc-icon-button {
+  grid-area: 1 / 3;
+}
+.dc-chart-settings-more {
+  width: 100%;
+  margin: 0 calc(var(--space-2) * -1);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-align: left;
+}
+.dc-chart-settings-more:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.dc-chart-settings-more:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* One small chart for each value of a field. */
+.dc-charts-all {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 8px 16px;
+  overflow: auto;
+}
+.dc-charts-one {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.dc-charts-one h3 {
+  overflow: hidden;
+  flex: none;
+  height: 20px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

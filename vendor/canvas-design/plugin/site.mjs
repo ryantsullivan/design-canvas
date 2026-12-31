@@ -322,11 +322,11 @@ ${site.highlights
   )
   .join('\n')}
 <section class="install"><h2>Install it</h2>${how ? markdown(how) : ''}${commands ? code(commands) : ''}${markdown(needs)}<p><a href="${link('start')}">All the steps</a></p></section>
-<section><h2>Other canvas plugins</h2><p>Each works alone. Together they share one list of your files.</p>
+<section><h2>Other canvas plugins</h2><p>Each works alone. Together they share one list of your files. <a href="${SITES}/canvas-suite/">See the whole suite</a></p>
 <ul class="family">${FAMILY.filter(([id]) => `${id}-canvas` !== name)
       .map(([id, says]) => {
         copies[`icons/${id}-canvas.svg`] = join(design, `plugin-icons/${id}-canvas.svg`);
-        return `<li><img src="icons/${id}-canvas.svg" alt="" width="56" height="56"><div><strong>${id}-canvas</strong><span>${says}</span></div></li>`;
+        return `<li><a href="${SITES}/${id}-canvas/"><img src="icons/${id}-canvas.svg" alt="" width="56" height="56"><span><strong>${id}-canvas</strong><small>${says}</small></span></a></li>`;
       })
       .join('')}</ul></section>
 </div>`,

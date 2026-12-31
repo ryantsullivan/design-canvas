@@ -1,0 +1,14 @@
+[package]
+name = "canvas-values"
+description = "Values, dates and the words for data files, for the canvases that read data. No I/O, so it also builds to WebAssembly."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+# Numbers must read back to the last bit, or the page and the engine would disagree. A canvas that writes
+# files turns on `preserve_order` itself, since it would change the order of things in the engine here.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+thiserror = "2"

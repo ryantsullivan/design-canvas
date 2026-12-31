@@ -476,35 +476,36 @@ shows them as a grade.
 
 Use the shared part where there is one, so that a fix reaches every canvas.
 
-| Part                                             | Where it is                                                                                                   |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| The frame, top bar, rails, status bar            | `CanvasShell`, which takes the words of a field when the page closes; `TopBarShell`, `Rail`, `StatusBarShell` |
-| Buttons, tooltips, keys, dropdown menus          | `Button`, `IconButton`, `Tooltip`, `Kbd`, `Menu`                                                              |
-| Toolbar buttons, and placing it over a selection | `Toolbar`, `ToolbarButton`, `useToolbarPlace`                                                                 |
-| Comments, suggestions, presence                  | `ThreadCard` with `data-thread`, `QuestionStatus`, `SuggestionCard`, `ReviewBar`, `ClaudeStatus`              |
-| Saved and offline                                | `ConnectionPill`, `ConnectionNotice`                                                                          |
-| Right-click menus                                | `ContextMenu`, `PageMenu` around the page, `browserMenu` on fields inside                                     |
-| Commands, their keys, the shortcut sheet         | `Command`, `useCommandKeys`, `CommandItems`, `ShortcutSheet`                                                  |
-| An editable that only waits for typing           | `data-canvas-keys` on it: its keys and right-clicks stay the canvas's                                         |
-| Command menu                                     | `CommandMenu` with `files={projectFiles}`, and `matching` for any other list found by typing                  |
-| Lists, ticks, switches, sliders, colours         | `Select`, `Checkbox`, `Radio`, `Switch`, `Range`, `ColorField`, `Swatches`; `.dc-field` on a text field       |
-| A rail that becomes a panel                      | `SidePanel` in `panel` mode closes as W2 says, keeps a field's words, and stays open where it covers nothing  |
-| Rows and groups of a side panel                  | `PropertyRow`, `PropertyGroup`                                                                                |
-| Dropdown of commands                             | `CommandDropdown`, with ticks and submenus; `Menu` for anything else                                          |
-| A button whose word drops away                   | `LabelButton` with `iconOnly`                                                                                 |
-| Things to choose by their looks, in a menu       | `MenuPictures`, before or after the entries of a `CommandDropdown`                                            |
-| Split button                                     | `SplitButton`                                                                                                 |
-| The top bar                                      | `CanvasBar`, with `BarOwn` for its own place, `BarInsert` for an Insert menu with pictures, `reviewCommands`  |
-| Light or dark                                    | `keepTheme` as the page starts, `useThemeCommands` for the command menu, `theme-first.js` before it paints    |
-| The way to all files and the title               | `TitleField`                                                                                                  |
-| Export: the file, its download and its card      | `useExport`, `readExport`, `ExportCard`, and `LiveDoc::arrive` in the engine                                  |
-| A clip that plays in a doc, a slide or a design  | `EmbeddedVideo`, with `video` of the engine's answer to `/api/embed`                                          |
-| A live block of another file                     | `LiveBlock`, and `EmbeddedVideo` inside it for a clip                                                         |
-| Home                                             | Served by the engine at `/k/home/` for every kind. A canvas gives `Module::files`, and no page of its own     |
-| Opening a file at a place in it                  | `takePlace`, read once the file is there. The engine asks for the text of a file with `Files::passages`       |
-| Where "All files" leads                          | `useAllFiles`, given to `TitleField` as `homeHref`                                                            |
-| How a first version by the AI stands             | `FirstVersion`, which `CanvasShell` has already                                                               |
-| First steps                                      | `FirstSteps`, under a new file or instead of content that is not there                                        |
+| Part                                             | Where it is                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| The frame, top bar, rails, status bar            | `CanvasShell`, which takes the words of a field when the page closes; `TopBarShell`, `Rail`, `StatusBarShell`  |
+| Buttons, tooltips, keys, dropdown menus          | `Button`, `IconButton`, `Tooltip`, `Kbd`, `Menu`                                                               |
+| Toolbar buttons, and placing it over a selection | `Toolbar`, `ToolbarButton`, `useToolbarPlace`                                                                  |
+| Comments, suggestions, presence                  | `ThreadCard` with `data-thread`, `QuestionStatus`, `SuggestionCard`, `ReviewBar`, `ClaudeStatus`               |
+| Saved and offline                                | `ConnectionPill`, `ConnectionNotice`                                                                           |
+| Right-click menus                                | `ContextMenu`, `PageMenu` around the page, `browserMenu` on fields inside                                      |
+| Commands, their keys, the shortcut sheet         | `Command`, `useCommandKeys`, `CommandItems`, `ShortcutSheet`                                                   |
+| An editable that only waits for typing           | `data-canvas-keys` on it: its keys and right-clicks stay the canvas's                                          |
+| Command menu                                     | `CommandMenu` with `files={projectFiles}`, and `matching` for any other list found by typing                   |
+| Lists, ticks, switches, sliders, colours         | `Select`, `Checkbox`, `Radio`, `Switch`, `Range`, `ColorField`, `Swatches`; `.dc-field` on a text field        |
+| A rail that becomes a panel                      | `SidePanel` in `panel` mode closes as W2 says, keeps a field's words, and stays open where it covers nothing   |
+| Rows and groups of a side panel                  | `PropertyRow`, `PropertyGroup`                                                                                 |
+| Dropdown of commands                             | `CommandDropdown`, with ticks and submenus; `Menu` for anything else                                           |
+| A button whose word drops away                   | `LabelButton` with `iconOnly`                                                                                  |
+| Things to choose by their looks, in a menu       | `MenuPictures`, before or after the entries of a `CommandDropdown`                                             |
+| Settings of a chart                              | `ChartPopover` beside the part that was clicked, and `searchFor` for the command menu ([CHARTS.md](CHARTS.md)) |
+| Split button                                     | `SplitButton`                                                                                                  |
+| The top bar                                      | `CanvasBar`, with `BarOwn` for its own place, `BarInsert` for an Insert menu with pictures, `reviewCommands`   |
+| Light or dark                                    | `keepTheme` as the page starts, `useThemeCommands` for the command menu, `theme-first.js` before it paints     |
+| The way to all files and the title               | `TitleField`                                                                                                   |
+| Export: the file, its download and its card      | `useExport`, `readExport`, `ExportCard`, and `LiveDoc::arrive` in the engine                                   |
+| A clip that plays in a doc, a slide or a design  | `EmbeddedVideo`, with `video` of the engine's answer to `/api/embed`                                           |
+| A live block of another file                     | `LiveBlock`, and `EmbeddedVideo` inside it for a clip                                                          |
+| Home                                             | Served by the engine at `/k/home/` for every kind. A canvas gives `Module::files`, and no page of its own      |
+| Opening a file at a place in it                  | `takePlace`, read once the file is there. The engine asks for the text of a file with `Files::passages`        |
+| Where "All files" leads                          | `useAllFiles`, given to `TitleField` as `homeHref`                                                             |
+| How a first version by the AI stands             | `FirstVersion`, which `CanvasShell` has already                                                                |
+| First steps                                      | `FirstSteps`, under a new file or instead of content that is not there                                         |
 
 What the plugins share outside the page, such as how one plugin starts on Linux and on Windows, is in
 [PLUGIN.md](PLUGIN.md).
@@ -515,6 +516,7 @@ The engine has shared parts too, which a canvas links only when it uses them:
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ---------------------------------- |
 | Frames of anything animated, and an MP4, GIF, WebM, see-through MOV or Lottie file of them | `canvas-motion`: `Renderer`, `Ffmpeg`, `Lottie` (#57)                 | design-canvas, deck-canvas         |
 | A page drawn in Chromium, with no port open                                                | `canvas-motion`: `Browser` (#61)                                      | Any canvas that exports a picture  |
+| Claude sees and uses a page of a canvas that nobody has open                               | `canvas-browser`: `see`                                               | Every canvas                       |
 | Finding ffmpeg, and Chrome or Edge on Windows too                                          | `Ffmpeg::find`, `Browser::find` (#61)                                 | Any canvas that starts one of them |
 | The sound of a clip                                                                        | `canvas-sound` (#50)                                                  | deck-canvas, design-canvas         |
 | Code that reads the clock, chance or the network                                           | `canvas_tsx::timeless` (#61)                                          | design-canvas, for animated boards |

@@ -326,6 +326,27 @@ test('a dropdown of commands has ticks and submenus, and gives the focus back be
   await expect(view).toBeFocused();
 });
 
+test('a press beside a dialog closes it from the moment it shows', async ({ page }) => {
+  for (const keys of ['Control+k', 'Control+/']) {
+    // Before the dialog itself listens, which it does a moment later.
+    await page.evaluate(() =>
+      new MutationObserver((_, seen) => {
+        const beside = document.querySelector<HTMLElement>('.dc-dialog-overlay');
+        if (!beside) return;
+        seen.disconnect();
+        beside.click();
+        document.body.dataset.pressed = 'yes';
+      }).observe(document.body, { childList: true, subtree: true }),
+    );
+    await page.keyboard.press(keys);
+    await expect(page.locator('body[data-pressed]')).toHaveCount(1);
+    await page.evaluate(() => delete document.body.dataset.pressed);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Keys reach the page again once the shade is gone too.
+    await expect(page.locator('.dc-dialog-overlay')).toHaveCount(0);
+  }
+});
+
 test('a press outside a dialog in the page closes it, and one inside does not', async ({
   page,
 }) => {

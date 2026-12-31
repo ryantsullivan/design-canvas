@@ -1,0 +1,13 @@
+[package]
+name = "canvas-chart-wasm"
+version = "0.1.0"
+description = "canvas-chart as WebAssembly, for a canvas page."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+canvas-chart = { path = "../canvas-chart" }

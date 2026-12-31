@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/canvas-engine", "crates/canvas-calc", "crates/canvas-calc-wasm", "crates/canvas-tsx", "crates/canvas-look", "crates/canvas-motion", "crates/canvas-sound", "crates/canvas-talk", "crates/step-plan", "crates/step-run"]
+members = ["crates/canvas-engine", "crates/canvas-browser", "crates/canvas-calc", "crates/canvas-calc-wasm", "crates/canvas-chart", "crates/canvas-chart-wasm", "crates/canvas-chart-file", "crates/canvas-chart-callouts", "crates/canvas-tsx", "crates/canvas-look", "crates/canvas-motion", "crates/canvas-sound", "crates/canvas-talk", "crates/canvas-metrics", "crates/canvas-metrics-wasm", "crates/canvas-model", "crates/canvas-values", "crates/canvas-data", "crates/canvas-source", "crates/canvas-tables", "crates/step-plan", "crates/step-run"]
 exclude = ["patches"]
 
 [workspace.package]
@@ -35,6 +35,13 @@ codegen-units = 4
 strip = true
 panic = "abort"
 
+# What a page downloads. Small first: canvas-metrics is a third smaller this way, and as fast.
+[profile.page]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+
 # Without these, canvas-look's tests spend minutes in an unoptimised JavaScript engine.
 [profile.dev.package.boa_engine]
 opt-level = 1
@@ -65,3 +72,6 @@ opt-level = 2
 # depends on canvas-look needs this line too, with the path to this folder.
 [patch.crates-io]
 libwebp-sys = { path = "patches/libwebp-sys" }
+# The parquet crate reads zstd with C code, which the static binary cannot take in. Ours is pure Rust. A
+# workspace that depends on canvas-source needs this line too, with the path to this folder.
+zstd = { path = "patches/zstd" }

@@ -1,0 +1,17 @@
+[package]
+name = "canvas-tables"
+description = "Data files as tables that the metrics engine can work with."
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+canvas-data = { path = "../canvas-data" }
+canvas-metrics = { path = "../canvas-metrics" }
+canvas-source = { path = "../canvas-source" }
+canvas-values = { path = "../canvas-values" }
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

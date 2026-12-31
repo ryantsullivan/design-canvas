@@ -2,11 +2,14 @@
 
 `engine/` is the shared local engine of the canvas plugins, in Rust: `crates/canvas-engine`, a
 library each plugin links into its own binary. More crates are for the canvases that want them:
-`crates/canvas-calc`, spreadsheet calculation (see Calculation), `crates/canvas-tsx`, which compiles
+`crates/canvas-calc`, spreadsheet calculation (see Calculation), `crates/canvas-metrics`, metrics over tables (see
+Metrics), `crates/canvas-model`, the model file that canvases share (see The model file), `crates/canvas-tsx`, which compiles
 and edits TSX (see TSX), `crates/canvas-look`, which draws an artboard with no browser (see Look),
 `crates/canvas-motion`, animated scenes (see Motion), `crates/canvas-sound`, the sound of a clip (see
-Sound), `crates/canvas-talk`, comments that wake Claude (see Comments), and `crates/step-run`, SQL steps on DuckDB,
-with the list of them in `crates/step-plan` (see [docs/STEP-RUN.md](../docs/STEP-RUN.md)). One process does everything a canvas needs on the person's machine:
+Sound), `crates/canvas-talk`, comments that wake Claude (see Comments), `crates/canvas-source` with its
+neighbours, data files (see Data files), and `crates/step-run`, SQL steps on DuckDB, with the list of them in
+`crates/step-plan` (see [docs/STEP-RUN.md](../docs/STEP-RUN.md)). One process does everything a canvas needs on the
+person's machine:
 
 - **MCP over stdio.** Claude Code starts the binary from the plugin's `.mcp.json`. Newline-delimited
   JSON-RPC 2.0, tools only (`initialize`, `tools/list`, `tools/call`, `ping`). Calls run
@@ -507,6 +510,77 @@ formula reads what.
 It adds about 6 MB to a static binary (3.5 MB to 9.7 MB for the example canvas, 10.7 MB with
 `panic = "unwind"`). The page's module is 4.5 MB, 1.2 MB gzipped.
 
+## Metrics
+
+`crates/canvas-metrics` answers questions about tables in a small language of metrics.
+[METRICS.md](../docs/METRICS.md) has the language and its rules. An `Engine` holds a `Model` (the lines) and the
+tables, and `ask` answers a `Question`. A formula goes through these steps:
+
+- `parse.rs` and `lines.rs` read a line into parts, and the parts write themselves back as the same line.
+- `compile.rs` turns every aggregate into a leaf: one table, its conditions, and the changes to its time. What is
+  left of the metric is worked out from the leaves for each row of the answer.
+- `engine.rs` numbers the rows of a table by the cell of the answer that they count in, and `adding.rs` adds them up.
+  A leaf that is moved in time is added up by day first, and `times.rs` says which days each period takes.
+- `rows.rs` keeps columns, conditions and codes between questions, since a page asks many with the same filters.
+  A change of the model or of a table empties it.
+
+`canvas-engine` does not depend on it, and CI checks that. `crates/canvas-metrics-wasm` is the same code for the page,
+spoken to in JSON (`canvas_metrics::wire`), and a large table goes in as bytes. It builds with the profile `page`, which
+puts size first, and may be 1 MB at most.
+
+What keeps it small, for whoever adds to it or links it for a page:
+
+- **Read JSON with `from_json`.** It goes by way of one `Value`, so the module holds the code that reads a type once.
+  `serde_json::from_str` for the same type adds it again, and so does an enum with `tag` or `untagged`, which reads through
+  two more forms. `json.rs` has the types with several forms, by hand.
+- **A sort is 3 KB or more for each type and order that is sorted,** and so is `collect` into a `BTreeMap`. Sort what is
+  sorted elsewhere already, or put a few values in their place one by one.
+
+## The model file
+
+`crates/canvas-model` reads and changes the file that metrics, tables and links are kept in.
+[MODEL.md](../docs/MODEL.md) has the format. It turns text into text; only the feature `disk`, which needs
+`canvas-engine`, reads and writes files.
+
+- `file.rs` cuts the text into parts, each with its text as it was and what it says. A part that nobody changes is
+  written back as it was. `line.rs` reads one part. The lines of `canvas-metrics` are read there.
+- `edit.rs` makes edits, `suggest.rs` keeps them for later and settles them, and `seal.rs` finds what a metric is
+  made of, which says both when a verified mark goes and which numbers can move.
+- `view.rs` is what a page gets.
+- `standard/` imports and exports the open standard: `write.rs` puts a formula into SQL, `sql.rs` reads SQL, and
+  `import.rs` puts it into a formula.
+
+## Data files
+
+Four crates read data files. Only a canvas that depends on them carries them, and CI checks that `canvas-engine` does
+not.
+
+- `crates/canvas-values`: values, dates, addresses in a sheet, and the words with which a file says where its data is
+  and what its columns hold. No I/O.
+- `crates/canvas-data`: what the columns of a file hold, and pivots. No I/O.
+- `crates/canvas-source`: the files themselves, one row at a time. CSV, TSV, JSON, Parquet and the sheets of Excel
+  workbooks. `discover` says what a file holds, and what it is not sure of comes as a doubt for a person or Claude to
+  settle. `scan` reads the columns that are asked for. A path has to lead inside the project, links included.
+  A large CSV, TSV or Parquet file is read in parts on all processors at once (`scan_parts`). It has to give exactly what
+  reading it from start to end gives, which `src/parts_tests.rs` checks on made-up files. A file with anything odd at
+  the end of a part is read from start to end.
+  `discover_and_scan` does both in one go for a large CSV or TSV file, by what a look at the first rows of each part shows.
+- `crates/canvas-tables`: `read` makes a file into a table of `canvas-metrics`. `discover` may have read it `Ahead` already, and
+  that table counts only when what was found says to read the file in just that way. Numbers are rounded to 15 digits first.
+  `settle` goes by the `column` lines of a model first, where somebody said what a doubtful column holds.
+  A value that does not fit is an error in its place, and so is a sum with it. `examples/ask.rs` answers questions about
+  the files in a folder.
+
+A JSON file is a list of objects, an object on each line (`.jsonl`, `.ndjson`), or an object with one such list inside. When it
+has several lists, `sheet` names the one to read by its path, such as `data.orders`. An object in a row gives columns such
+as `shop.city`. A list in a row is left out, and a note says so.
+
+`parquet` reads zstd with C code, so `patches/zstd` stands in for it in pure Rust. A workspace that depends on
+`canvas-source` needs the same line under `[patch.crates-io]` as `engine/Cargo.toml` has.
+
+A canvas that writes files turns on `preserve_order` of `serde_json` in its own workspace. It keeps
+the fields that nobody knows in their order. The crates here leave it off, since it would change the engine's answers too.
+
 ## Releasing
 
 The engine's version is the `version` in `crates/canvas-engine/Cargo.toml`; the repository's tag
@@ -708,7 +782,7 @@ same program started again with `--render-scene`, each with no environment, a ti
 limit. The canvas's binary has to call `canvas_motion::run_if_child` first thing in `main`. This crate has a
 newer resvg than the engine's, because it draws the weights of variable fonts.
 
-**The browser path.** It finds the machine's Chromium, or the one `CANVAS_CHROMIUM` names, and speaks
+**The browser path**, on `canvas-browser`. It finds the machine's Chromium, or the one `CANVAS_CHROMIUM` names, and speaks
 with it over pipes, so no port is open. Every request of the page is answered by the engine, and
 nothing goes to the network. Dates are in UTC and written as in American English, as in the engine. A font
 that the scene names and does not have is one of the machine's here, which `Notes` says, and the
@@ -734,6 +808,18 @@ After a deliberate change, look at the frames, then write the file again with
 `WRITE_FRAMES=1 cargo test -p canvas-motion`.
 `js/runtime.js` and `js/browser-runtime.js` are built by `pnpm look:runtime` from `js/` and
 `src/motion`, and a unit test fails when they are out of date.
+
+## Browser
+
+`crates/canvas-browser` starts the machine's own Chromium, Chrome or Edge without a window, and speaks with it over pipes. It is
+small, so a canvas that only wants this need not carry the renderer of `canvas-motion`, which is built on it.
+
+- **`see`** opens a page of a canvas that nobody has open and takes pictures of it, so that Claude sees its work as a person
+  would. The canvas answers each request of the page itself, by its address, so there is no port and no key. A page can only
+  read: it never gets what is not a GET, and it has no WebSocket.
+- **`Sight::ready`** is asked when the page is as it will stay. A page that wants to be used says what to press or type (`act`),
+  and `see` does it with the browser's own mouse and keys, then asks again.
+- **`find`** looks where a browser can be. A machine may have none, so say that in plain words.
 
 ## Sound
 
@@ -779,6 +865,15 @@ target/x86_64-unknown-linux-musl/release/examples/notes-engine --self-check
 cargo build --release -p canvas-calc --examples --target x86_64-unknown-linux-musl
 cargo build --release -p canvas-calc-wasm --target wasm32-wasip1
 node ../scripts/calc-parity.mjs
+
+# The metrics module
+cargo build --release -p canvas-metrics --example wire
+cargo build --profile page -p canvas-metrics-wasm --target wasm32-unknown-unknown
+node ../scripts/metrics-parity.mjs && node ../scripts/metrics-bench.mjs
+
+# Charts: every shared setting on one page, and the module for the page (0.6 MB)
+cargo run -p canvas-chart --example settings -- out/charts.html
+cargo build --profile page -p canvas-chart-wasm --target wasm32-unknown-unknown
 ```
 
 `examples/notes-engine.rs` is the smallest canvas (plain `*.note` files) and the CI smoke test.

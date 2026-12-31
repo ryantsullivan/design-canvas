@@ -1,0 +1,58 @@
+# A model of a made-up chain of bookshops, as another tool would write it.
+version: '0.3.0.dev0'
+name: books
+description: Sales of the bookshops
+datasets:
+  - name: sales
+    source: books.public.sales
+    primary_key: [sale_id]
+    description: One row for each book that was sold
+    fields:
+      - { name: sale_id, expression: { sql: sale_id }, datatype: Integer }
+      - { name: sold_on, expression: { sql: day }, datatype: Date, dimension: { is_time: true } }
+      - { name: shop, expression: { sql: shop_id }, datatype: Integer }
+      - { name: price, expression: { sql: price }, datatype: Decimal }
+      - { name: cost, expression: { sql: cost }, datatype: Decimal }
+      - { name: margin, expression: { sql: price - cost }, datatype: Decimal }
+      - { name: format, expression: { sql: format }, datatype: String }
+    metrics:
+      - { name: sold, expression: { sql: COUNT(*) } }
+      - { name: paperbacks, expression: { sql: "COUNT(*) FILTER (WHERE format = 'Paperback')" } }
+  - name: shops
+    source: books.public.shops
+    primary_key: [id]
+    fields:
+      - { name: id, expression: { sql: id }, datatype: Integer }
+      - { name: town, expression: { sql: town }, datatype: String }
+  - name: weekly
+    source: |
+      SELECT week, shop_id, count(*) AS visits
+      FROM visits
+      GROUP BY 1, 2
+    fields:
+      - { name: shop_id, expression: { sql: shop_id } }
+      - { name: visits, expression: { sql: visits } }
+relationships:
+  - { name: sales_shop, from: sales, to: shops, from_columns: [shop], to_columns: [id] }
+  - {
+      name: shop_visits,
+      from: shops,
+      to: weekly,
+      from_columns: [id],
+      to_columns: [shop_id],
+      cardinality: OneToMany,
+    }
+metrics:
+  - name: revenue
+    display_name: Revenue
+    description: Without gift cards.
+    expression: { sql: SUM(sales.price) }
+    extended_metadata: { desired_direction: higher_is_better }
+  - name: margin_share
+    expression: { sql: 'SUM(sales.margin) / NULLIF(SUM(sales.price), 0)' }
+  - name: paperback_share
+    expression: { sql: AGG(sales.paperbacks) * 1.0 / AGG(sales.sold) }
+  - name: per_visit
+    expression: { sql: SUM(sales.price) / SUM(weekly.visits) }
+  - name: running
+    expression: { sql: SUM(SUM(sales.price)) OVER (ORDER BY sales.sold_on) }

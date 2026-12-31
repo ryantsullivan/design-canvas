@@ -18,9 +18,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{
-    Ffmpeg, Frames, Piece, RenderError, SAME_TIME, Scene, Timeline, browser::private, encode::file,
-};
+use canvas_browser::private;
+
+use crate::{Ffmpeg, Frames, Piece, RenderError, SAME_TIME, Scene, Timeline, encode::file};
 
 /// How far a film may be ahead, because times in a timeline are rounded to a millisecond.
 const EARLY: f64 = 0.001;

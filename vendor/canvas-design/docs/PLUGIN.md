@@ -164,7 +164,8 @@ started, a guide, a reference and help. All sites share these pages and one look
 icon at the top. The README stays the source: its steps, features, commands, keys, files, limits and problems come
 from there. `site/site.json` in the plugin's repository adds a short line for each feature, something to ask for,
 and the part of each picture to show, wide and on a phone. A feature that is in only one of the two stops the build.
-With `--one-page` all pages are in one file, for showing a draft in private.
+The first page links to the sites of the other canvases, so a canvas joins `FAMILY` in `plugin/site.mjs` only when its
+site goes online. With `--one-page` all pages are in one file, for showing a draft in private.
 
 `.github/workflows/site.yml` here builds the site for the plugin's GitHub Pages. A plugin's repository calls it from
 `.github/workflows/site.yml` of its own, and publishes what it built. Only that last job may write, and a pull request

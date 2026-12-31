@@ -838,8 +838,13 @@ test('a link whose start is gone says so, and a press removes it', async ({
   page,
 }) => {
   await add(engine, 'Card', '<Button data-dc-id="go">Go</Button>');
-  await engine.call('link', { links: [{ from: 'card', element: 'go', to: 'poster' }] });
-  expect(engine.manifest().flows).toHaveLength(1);
+  await engine.call('link', {
+    links: [
+      { from: 'card', element: 'go', to: 'inbox' },
+      { from: 'card', element: 'go', to: 'poster', trigger: 'hover' },
+    ],
+  });
+  expect(engine.manifest().flows).toHaveLength(2);
   await engine.call('propose_edit', {
     artboard: 'card',
     find: '<Button data-dc-id="go">Go</Button>',
@@ -852,10 +857,10 @@ test('a link whose start is gone says so, and a press removes it', async ({
     name: /A link to “Launch poster” starts on something/,
   });
   await item.click();
-  await expect.poll(() => engine.manifest().flows ?? []).toHaveLength(0);
+  await expect.poll(() => engine.manifest().flows).toMatchObject([{ to: 'inbox' }]);
   await expect(item).toHaveCount(0);
   // It is a step like any other.
   await canvas.label('Card').click();
   await page.keyboard.press('Control+z');
-  await expect.poll(() => engine.manifest().flows ?? []).toHaveLength(1);
+  await expect.poll(() => engine.manifest().flows).toHaveLength(2);
 });

@@ -254,4 +254,11 @@ export default function Buttons() {
   await expect.poll(order).toBe('Alpha,Beta,Gamma');
   await page.keyboard.press('Alt+ArrowRight');
   await expect.poll(order).toBe('Beta,Alpha,Gamma');
+
+  // The menu goes by the order, and shows the key that does the same.
+  await page.locator('.dz-floating').getByRole('button', { name: 'More', exact: true }).click();
+  const back = page.getByRole('menuitem', { name: 'Move on one place' });
+  await expect(back).toContainText('Alt-←');
+  await back.click();
+  await expect.poll(order).toBe('Beta,Gamma,Alpha');
 });

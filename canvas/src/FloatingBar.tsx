@@ -11,7 +11,7 @@ import { useTellsPlace } from './barPlace';
 import { beside } from './beside';
 import type { Artboard } from './design';
 import type { Editor, State } from './editor';
-import { meets, type Side } from './geometry';
+import { meets, type Point, type Side } from './geometry';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -37,6 +37,7 @@ import {
   Trash2,
   Ungroup,
 } from './icons';
+import { flipOf } from './insert';
 import { ColourField, lookOf, LengthField } from './PickedLook';
 import type { Box, LaidOut } from './protocol';
 import { useHandBack } from './handBack';
@@ -60,13 +61,39 @@ export const SIDES: { side: Side; label: string; keys: string; Icon: typeof Copy
 ];
 
 /** How the one picked element lies in the flow of what holds it, when it can change places there. */
-export function flowOf(editor: Editor): { lays: LaidOut['lays'] } | null {
+export function orderOf(editor: Editor): Order | null {
   const picked = editor.picked();
   const [only, ...more] = picked?.elements ?? [];
   const node = picked?.nodes[0];
   if (!only?.direct || more.length > 0 || !node?.parent || node.free) return null;
-  return { lays: editor.node(picked!.artboard, node.parent)?.lays ?? 'column' };
+  const around = editor.node(picked!.artboard, node.parent);
+  const lays = around?.lays ?? 'column';
+  const ways = lays === 'row' ? WAYS.row : WAYS.column;
+  const [back, on] = flipOf(around) === (lays === 'row' ? 'x' : 'y') ? [ways[1], ways[0]] : ways;
+  return { back, on };
 }
+
+/** The arrow key that takes something a place back in its order, and the one that takes it on. */
+interface Order {
+  back: Way;
+  on: Way;
+}
+interface Way {
+  Icon: typeof Copy;
+  key: string;
+  sign: string;
+  by: Point;
+}
+const WAYS: Record<'row' | 'column', [Way, Way]> = {
+  row: [
+    { Icon: ArrowLeft, key: 'Alt-ArrowLeft', sign: 'Alt-←', by: { x: -1, y: 0 } },
+    { Icon: ArrowRight, key: 'Alt-ArrowRight', sign: 'Alt-→', by: { x: 1, y: 0 } },
+  ],
+  column: [
+    { Icon: ArrowUp, key: 'Alt-ArrowUp', sign: 'Alt-↑', by: { x: 0, y: -1 } },
+    { Icon: ArrowDown, key: 'Alt-ArrowDown', sign: 'Alt-↓', by: { x: 0, y: 1 } },
+  ],
+};
 
 /** The last thing on every toolbar, and the one in Claude's color. */
 export function AskClaude({ onClick }: { onClick: () => void }) {
@@ -180,9 +207,7 @@ export function FloatingBar({
 
   const look = lookOf(editor, state);
   const sides = SIDES.filter(({ side }) => editor.canAlign(side));
-  const flow = flowOf(editor);
-  const lays = flow?.lays;
-  const [Before, After] = lays === 'row' ? [ArrowLeft, ArrowRight] : [ArrowUp, ArrowDown];
+  const order = orderOf(editor);
   return (
     <div
       ref={bar}
@@ -317,19 +342,19 @@ export function FloatingBar({
               </button>
             }
           >
-            {flow && (
+            {order && (
               <>
                 <MenuItem
-                  shortcut={lays === 'row' ? 'Alt-←' : 'Alt-↑'}
-                  icon={<Before size={16} aria-hidden="true" />}
-                  onSelect={() => editor.arrow({ x: 0, y: -1 }, false)}
+                  shortcut={order.back.sign}
+                  icon={<order.back.Icon size={16} aria-hidden="true" />}
+                  onSelect={() => editor.arrow(order.back.by, false)}
                 >
                   Move back one place
                 </MenuItem>
                 <MenuItem
-                  shortcut={lays === 'row' ? 'Alt-→' : 'Alt-↓'}
-                  icon={<After size={16} aria-hidden="true" />}
-                  onSelect={() => editor.arrow({ x: 0, y: 1 }, false)}
+                  shortcut={order.on.sign}
+                  icon={<order.on.Icon size={16} aria-hidden="true" />}
+                  onSelect={() => editor.arrow(order.on.by, false)}
                 >
                   Move on one place
                 </MenuItem>

@@ -31,6 +31,7 @@ import type {
   ToFrame,
 } from '../src/protocol';
 import type { Said } from '../src/line';
+import { stepsBack, undoneNow } from '../src/wordSteps';
 import { richWords, type RichWords } from '../src/richWords';
 
 const host = document.getElementById('artboard')!;
@@ -761,11 +762,15 @@ interface Retyping {
   typed: boolean;
   /** Whether the page heard of new words, and may have written them. */
   said: boolean;
+  /** How many steps of the typing are taken back just now, for the browser to bring back. */
+  undone: number;
   done: boolean;
   /** Whether the page has yet to say that the words are in the code, once they are done. */
   unwritten: boolean;
 }
 let retyping: Retyping | null = null;
+/** The element whose words are one step to undo with putting it in. */
+let joined: string | null = null;
 
 /** The innermost element that holds all the words of `el`: a button's label, say. */
 function wordsIn(el: HTMLElement): HTMLElement {
@@ -1232,6 +1237,7 @@ function retype(
     at,
     typed: false,
     said: false,
+    undone: 0,
     done: false,
     unwritten: false,
   };
@@ -1526,9 +1532,6 @@ function reachable(can: boolean) {
   );
 }
 
-/** How many steps of typing are brought back at most. */
-const MOST_STEPS = 500;
-
 /** Tab goes on in the next cell of a table. Anywhere else it only ends the words. */
 const onwards = (by: 1 | -1) => (retyping?.el.closest('td, th') ? by : undefined);
 
@@ -1814,9 +1817,10 @@ addEventListener(
   true,
 );
 
-addEventListener('input', () => {
+addEventListener('input', (e) => {
   if (!retyping || retyping.done) return;
   retyping.said = true;
+  retyping.undone = undoneNow(retyping.undone, e);
   const { key, el, which } = retyping;
   tell({ type: 'typing', key, text: typed(el), lettered: letteredNow(), ...which, dir: turned() });
 });
@@ -1877,7 +1881,7 @@ addEventListener(
         finish('keys', e.key === 'Tab' ? onwards(e.shiftKey ? -1 : 1) : undefined);
       } else if (pressed(e, UNDO) && e.isTrusted) {
         e.preventDefault();
-        const { said: touched, text, el } = retyping;
+        const { said: touched, key, el } = retyping;
         const step = (way: 'undo' | 'redo') => {
           const was = el.innerHTML;
           document.execCommand(way);
@@ -1887,12 +1891,11 @@ addEventListener(
         if (!(touched && step('undo')) && !e.repeat) {
           // With nothing left to take back in them, the page goes on with what was done before. What was typed
           // comes back first, as a step of the page that is taken back too, so that redo can bring it again.
-          let again = 0;
-          while (touched && again < MOST_STEPS && step('redo')) again++;
+          const again = touched ? stepsBack(retyping.undone, () => step('redo')) : 0;
           finish('keys');
           hand(e);
-          // Words that are new are one step with what they are in.
-          if (again > 0 && text) hand(e);
+          // Words that are new can be one step with what they are in.
+          if (again > 0 && key !== joined) hand(e);
           return;
         }
       } else if (pressed(e, FIND) && e.isTrusted) {
@@ -2343,6 +2346,7 @@ function hear(m: ToFrame) {
     const keys = [...page, ...here];
     const at = keys.findIndex(isMove);
     first = at < 0 ? { page, here } : { page: keys.slice(0, at), here: [] };
+    joined = m.joined ? m.key : null;
     retype(m.key, m.all, m.among, m.at, m.piece, !!m.typed, m.says);
     if (at >= 0) {
       press(keys[at]!, 'here');

@@ -6,18 +6,14 @@ import type { Command } from './commands';
 import { Ask, Choice, ContextMenu, Do, ForPage, More } from './ContextMenu';
 import type { Editor, State } from './editor';
 import { chooseFiles, download } from './files';
-import { flowOf, SIDES } from './FloatingBar';
+import { orderOf, SIDES } from './FloatingBar';
 import { linkOf } from './flows';
 import { contains, type Point } from './geometry';
 import {
   AlignHorizontalDistributeCenter,
   AlignStartVertical,
   AlignVerticalDistributeCenter,
-  ArrowDown,
   ArrowDownToLine,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Check,
   ClipboardPaste,
   CornerLeftUp,
@@ -247,29 +243,28 @@ function ForArtboards({ editor, state }: Props) {
 
 /** What lies over what, and what comes before what. Only there for what can overlap or change places. */
 function Order({ editor }: { editor: Editor }) {
-  const lays = flowOf(editor)?.lays;
-  const row = lays === 'row';
+  const order = orderOf(editor);
   return (
-    <More name="Order" Icon={BringToFront} {...(lays ? {} : { needs: ['front', 'back'] })}>
+    <More name="Order" Icon={BringToFront} {...(order ? {} : { needs: ['front', 'back'] })}>
       <Do id="front" some />
       <Do id="forward" some />
       <Do id="backward" some />
       <Do id="back" some />
-      {lays && (
+      {order && (
         <>
           <Choice
-            Icon={row ? ArrowLeft : ArrowUp}
-            keys={row ? 'Alt-ArrowLeft' : 'Alt-ArrowUp'}
+            Icon={order.back.Icon}
+            keys={order.back.key}
             disabled={!editor.editable}
-            run={() => editor.arrow({ x: 0, y: -1 }, false)}
+            run={() => editor.arrow(order.back.by, false)}
           >
             Move back one place
           </Choice>
           <Choice
-            Icon={row ? ArrowRight : ArrowDown}
-            keys={row ? 'Alt-ArrowRight' : 'Alt-ArrowDown'}
+            Icon={order.on.Icon}
+            keys={order.on.key}
             disabled={!editor.editable}
-            run={() => editor.arrow({ x: 0, y: 1 }, false)}
+            run={() => editor.arrow(order.on.by, false)}
           >
             Move on one place
           </Choice>

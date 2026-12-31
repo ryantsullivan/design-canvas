@@ -2,6 +2,7 @@ import { TextArea, Toolbar, ToolbarButton } from '@canvas/design';
 import { Bold } from '../icons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toScreen } from '../view';
+import { stepsBack, undoneNow } from '../wordSteps';
 import { inkOf } from './colors';
 import { nameOf, type BoardEditor, type State } from './editor';
 import { besideTitle, boxOf, holdsWords, isBold, titleLine, type Item } from './items';
@@ -12,9 +13,6 @@ import { halfway } from './route';
 import { room } from './shapes';
 import { boldWidth, isRtl, lineOf } from './letters';
 import { linesOf, sizeOf, widthAt } from './words';
-
-/** How many steps of typing are brought back at most. */
-const MOST_STEPS = 500;
 
 /** The words of an item as a field, just where the board shows them. */
 export function WordsField({
@@ -28,6 +26,8 @@ export function WordsField({
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const typed = useRef(false);
+  /** How many steps of the typing are taken back just now. */
+  const undone = useRef(0);
   useLayoutEffect(() => {
     field.current!.focus({ preventScroll: true });
     // Words that a key began go after those that are there. Otherwise all of them are picked.
@@ -107,6 +107,7 @@ export function WordsField({
         placeholder={item.type === 'text' ? 'Write something' : ''}
         onChange={(e) => {
           typed.current = true;
+          undone.current = undoneNow(undone.current, e.nativeEvent);
           editor.type(item.id, oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value);
         }}
         onPointerDown={(e) => e.stopPropagation()}
@@ -138,8 +139,7 @@ export function WordsField({
             if ((typed.current && step('undo')) || e.repeat) return;
             // With nothing left to take back in the words, it goes on with what was done before them. What was
             // typed comes back first, as a step of the board that is taken back too, for redo to bring it again.
-            let again = 0;
-            while (typed.current && again < MOST_STEPS && step('redo')) again++;
+            const again = typed.current ? stepsBack(undone.current, () => step('redo')) : 0;
             editor.undoWords(item.id, again > 0);
             editor.focusCanvas();
             return;

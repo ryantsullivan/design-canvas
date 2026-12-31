@@ -704,8 +704,8 @@ test('gaps come as dashed suggestions, each accepted or rejected', async ({ boar
   await page.keyboard.press('Control+Enter');
   await expect.poll(() => board.items().map((i) => i.id)).toEqual(['a', 'who']);
 
-  // Rejecting one takes the arrow to it along.
-  await page.getByRole('button', { name: 'Go to the suggestion for Sticky note “By' }).click();
+  // The next one opens by itself. Rejecting it takes the arrow to it along.
+  await expect(page.getByRole('article', { name: /By when/ })).toBeVisible();
   await page.keyboard.press('Control+Backspace');
   await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Accept', exact: true }).last().click();
@@ -713,6 +713,27 @@ test('gaps come as dashed suggestions, each accepted or rejected', async ({ boar
   await page.keyboard.press('Control+z');
   await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
   await expect.poll(() => board.items().map((i) => i.id)).toEqual(['a', 'who']);
+});
+
+test('after a note is rejected with its arrow, the next note opens', async ({ board, page }) => {
+  await board.call('add_items', { items: [{ id: 'a', text: 'Plan', x: 0, y: 0 }] });
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'More to plan.',
+    items: [
+      { id: 'who', text: 'Who signs it off?', x: 500, y: 0 },
+      { id: 'l', type: 'arrow', from: 'who', to: 'a' },
+      { id: 'when', text: 'By when?', x: 0, y: 500 },
+      { id: 'where', text: 'And where?', x: 500, y: 500 },
+    ],
+  });
+  await expect(page.getByText('4 suggestions', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  await page.getByRole('button', { name: 'Go to the suggestion for Sticky note “Who' }).click();
+  await expect(page.getByRole('article', { name: /Who signs it off/ })).toBeVisible();
+  await page.keyboard.press('Control+Backspace');
+  await expect(page.getByText('2 suggestions', { exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: /By when/ })).toBeVisible();
 });
 
 test('the next suggestion on a board is the next one as it is read', async ({ board, page }) => {

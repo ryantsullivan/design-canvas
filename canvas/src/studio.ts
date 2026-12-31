@@ -448,6 +448,8 @@ export interface Finding {
   /** The id of the element it is about. */
   element?: string;
   line?: number;
+  /** The link that it is about. */
+  flow?: string;
   /** The states that a screen has no artboard for. */
   missing?: string[];
 }

@@ -229,6 +229,8 @@ export type ToFrame =
       piece?: string;
       at?: { x: number; y: number };
       typed?: string[];
+      /** It was just made, and its words are one step to undo with that. */
+      joined?: true;
     }
   /** A key that was pressed for the open words before the frame had the keyboard. Escape and Tab end
    * them. */

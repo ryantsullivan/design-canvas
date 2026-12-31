@@ -1676,12 +1676,9 @@ export class Editor implements Ground {
 
   /** The link that a finding is about, when what it starts on is not there any more. */
   deadLink = (artboard: string, finding: Finding): { id: string; to: string } | null => {
-    const element = finding.rule === 'broken-flow' && startOf(finding);
     const flow =
-      element &&
-      this.state.design.flows.find(
-        (f) => f.from.artboard === artboard && f.from.element === element,
-      );
+      startOf(finding) !== undefined &&
+      this.state.design.flows.find((f) => f.id === finding.flow && f.from.artboard === artboard);
     const to = flow && this.artboard(flow.to);
     return to ? { id: flow.id, to: to.name } : null;
   };
@@ -3201,8 +3198,8 @@ export class Editor implements Ground {
         }
         const all = this.siblings(now.artboard, e.id);
         const parent = now.nodes[0] ? now.nodes[0].parent : e.parent;
-        const back = flipOf(parent ? this.node(now.artboard, parent) : undefined);
-        const way = d.x + d.y > 0 !== (back === (d.x ? 'x' : 'y')) ? 1 : -1;
+        const flip = flipOf(parent ? this.node(now.artboard, parent) : undefined);
+        const way = d.x + d.y > 0 !== (flip === (d.x ? 'x' : 'y')) ? 1 : -1;
         const container = idOf(parent ?? '');
         // Its place is among what the same container shows in the flow.
         const inFlow = (x: SourceElement) => {
@@ -3870,6 +3867,7 @@ export class Editor implements Ground {
       ...(among && piece !== undefined && piece !== key ? { piece: idOf(piece) } : {}),
       ...(at ? { at } : {}),
       ...(typed && { typed }),
+      ...(made ? { joined: true } : {}),
     });
     return true;
   };

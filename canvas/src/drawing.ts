@@ -208,13 +208,15 @@ export class Drawing {
     return [...design.artboards].reverse().find((a) => contains(this.editor.shownBox(a), p));
   }
 
-  /** The artboard that the most of a box is on. A straight line has no width or height, and is on one too. */
+  /** The artboard that the most of a box is on. A straight line has no width or height, and is on one too. What only
+   * touches an edge is beside it. */
   private mostUnder(box: Box): Artboard | undefined {
     const shared = (a: Artboard) => {
       const b = this.editor.shownBox(a);
       const w = Math.min(b.x + b.w, box.x + box.w) - Math.max(b.x, box.x);
       const h = Math.min(b.y + b.h, box.y + box.h) - Math.max(b.y, box.y);
-      return w < 0 || h < 0 ? 0 : (w + 1) * (h + 1);
+      const beside = (shared: number, size: number) => (size > 0 ? shared <= 0 : shared < 0);
+      return beside(w, box.w) || beside(h, box.h) ? 0 : (w + 1) * (h + 1);
     };
     const all = this.editor.getState().design.artboards.map((a) => ({ a, by: shared(a) }));
     return all.filter(({ by }) => by > 0).sort((a, b) => b.by - a.by)[0]?.a;

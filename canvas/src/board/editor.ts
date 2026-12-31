@@ -836,12 +836,12 @@ export class BoardEditor implements Ground {
     this.goTo(all[(at + by + all.length) % all.length]!);
   };
   /** The one that follows the one the person is at, when that is all they are done with. */
-  private onward(list: ItemSuggestion[]): string | undefined {
+  private onward(list: ItemSuggestion[], gone: string[] = []): string | undefined {
     const now = this.reviewed;
     if (list.length !== 1 || !now || list[0]!.id !== now.id) return undefined;
     const all = this.inPlace();
     const at = all.indexOf(now);
-    return [...all.slice(at + 1), ...all.slice(0, at)][0]?.id;
+    return [...all.slice(at + 1), ...all.slice(0, at)].find((s) => !gone.includes(s.id))?.id;
   }
   private goOn(next: string | undefined, done: string) {
     const to = this.state.suggestions.find((s) => s.id === next);
@@ -879,8 +879,8 @@ export class BoardEditor implements Ground {
   };
   reject = (list: ItemSuggestion[]) => {
     if (!this.guard()) return;
-    const next = this.onward(list);
     const gone = rejecting(list, this.state.suggestions);
+    const next = this.onward(list, gone);
     this.person(() => {
       for (const id of gone) this.link.doc.getMap('suggestions').delete(id);
     });

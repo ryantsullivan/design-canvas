@@ -700,3 +700,41 @@ test('a shape can begin beside an artboard, and its sides go to the edges', asyn
   await draw([3, 100], [width - 3, 160]);
   await canvas.writes('poster', new RegExp(`left: 0, top: \\d+, width: ${width},`));
 });
+
+test('a shape that only touches an artboard is beside it', async ({ canvas, page }) => {
+  const before = canvas.source('poster');
+  await page.keyboard.press('r');
+  await page.mouse.move(...(await canvas.at('Launch poster', 760, 100)));
+  await page.mouse.down();
+  await page.mouse.move(...(await canvas.at('Launch poster', 700, 140)), { steps: 3 });
+  await page.mouse.move(...(await canvas.at('Launch poster', 643, 180)), { steps: 3 });
+  await page.mouse.up();
+  await expect(page.locator('.dz-notes')).toContainText('Start on an artboard.');
+  expect(canvas.source('poster')).toBe(before);
+});
+
+test('undo takes a new text away in one step, and leaves what was done before it', async ({
+  canvas,
+  page,
+}) => {
+  const draw = async (key: string, at: [number, number], to: [number, number]) => {
+    await page.keyboard.press(key);
+    await page.mouse.move(...(await canvas.at('Launch poster', ...at)));
+    await page.mouse.down();
+    await page.mouse.move(...(await canvas.at('Launch poster', ...to)), { steps: 4 });
+    await page.mouse.up();
+  };
+  await draw('r', [300, 300], [400, 380]);
+  await canvas.writes('poster', 'width: 100, height: 80');
+  const before = canvas.source('poster');
+  await draw('t', [80, 380], [240, 420]);
+  const words = canvas.frame('Launch poster').locator('[data-dc-retyping]');
+  await expect(words).toBeFocused();
+  await page.keyboard.type('Hello');
+  await canvas.writes('poster', 'Hello');
+  for (let i = 0; i < 4 && canvas.source('poster') !== before; i++) {
+    await page.keyboard.press('Control+z');
+    await page.waitForTimeout(400);
+  }
+  await expect.poll(() => canvas.source('poster')).toBe(before);
+});

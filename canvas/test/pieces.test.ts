@@ -241,6 +241,16 @@ describe('withRoom', () => {
     const above = [line('a', 20, 0, 18), line('b', 20, 20)];
     expect(boxes(above)[1]).toEqual([2, 18]);
   });
+  it('keeps texts that stand side by side on their line', () => {
+    const row = node('row', null, [0, 100, 400, 40], { free: false, lays: 'row' });
+    const icon = node('icon', 'row', [0, 100, 40, 40], { free: false });
+    const empty = node('empty', 'row', [48, 100, 0, 0], { free: false, blank: 20 });
+    const button = node('button', 'row', [56, 100, 80, 40], { free: false });
+    const [, , at] = withRoom([row, icon, empty, button], (n) => !!n.blank);
+    expect(at!.box).toEqual({ x: 48, y: 100, w: 20, h: 20 });
+    const middle = { ...empty, box: { ...empty.box, y: 120 } };
+    expect(withRoom([row, icon, middle, button], (n) => !!n.blank)[2]!.box.y).toBe(110);
+  });
   it('leaves alone what is no text', () => {
     const nodes = [line('a', 24, 0, 20)];
     expect(withRoom(nodes, () => false)).toEqual(nodes);

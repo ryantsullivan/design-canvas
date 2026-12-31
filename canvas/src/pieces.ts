@@ -47,6 +47,16 @@ export function withRoom(nodes: LaidOut[], isText: (n: LaidOut) => boolean): Lai
       boxes.set(n, { ...n.box, h: Math.max(n.box.h, n.blank!), w: Math.max(n.box.w, n.blank!) });
       continue;
     }
+    const around = nodes.find((o) => o.key === n.parent);
+    // Side by side, each has a line of its own, around the place where it stands.
+    if (around?.lays === 'row' || around?.lays === 'grid') {
+      const [h, w] = [Math.max(n.box.h, n.blank!), Math.max(n.box.w, n.blank!)];
+      const { y } = n.box;
+      const most = around.box.y + around.box.h - h;
+      const to = Math.max(around.box.y, Math.min(most, y - (h - n.box.h) / 2));
+      boxes.set(n, { x: n.box.x, y: to, w, h });
+      continue;
+    }
     // Those that follow each other share the room.
     const end = beside.findIndex((o, i) => i > from && !blank.has(o));
     const all = beside.slice(from, end < 0 ? undefined : end);
@@ -57,9 +67,9 @@ export function withRoom(nodes: LaidOut[], isText: (n: LaidOut) => boolean): Lai
     const above = !next || next.y >= top + most ? 0 : last ? Math.min(most, last.h * 0.4) : most;
     let y = top - above;
     // Alone in something, as in the middle of a cell, they stay inside it.
-    const around = nodes.find((o) => o.key === n.parent)?.box;
-    if (!last && !next && around && all.every((o) => o.box.h === 0))
-      y = Math.max(around.y, Math.min(y, around.y + around.h - most));
+    const room = around?.box;
+    if (!last && !next && room && all.every((o) => o.box.h === 0))
+      y = Math.max(room.y, Math.min(y, room.y + room.h - most));
     for (const one of all) {
       const h = above ? (one.blank! / most) * above : one.blank!;
       const under = one.box.h === 0;

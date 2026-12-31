@@ -414,6 +414,7 @@ fn make(
         if item.is_section() && item.text.is_empty() {
             return err(format!("The section `{id}` needs a title in `text`."));
         }
+        go_after_twins(board, &mut item);
         board.items.insert(id.clone(), item);
         ids.push(id);
     }
@@ -424,6 +425,15 @@ fn make(
         }
     }
     Ok(ids)
+}
+
+/// Put an arrow after those that are between the same two items already, which keep their lines then.
+fn go_after_twins(board: &Board, arrow: &mut Item) {
+    let twins = board.items.values().filter(|other| arrow.is_twin(other));
+    let last = twins.map(|other| other.z.unwrap_or(0.0)).reduce(f64::max);
+    if let Some(last) = last.filter(|last| arrow.z.unwrap_or(0.0) <= *last) {
+        arrow.z = Some(last + 1.0);
+    }
 }
 
 /// Give new notes that were given no color the one that all the notes of their section have.
@@ -874,6 +884,10 @@ impl DesignModule {
                 let was = board.items[id].clone();
                 let mut item = was.clone();
                 set_fields(&mut item, args)?;
+                // It keeps its place among them while it is still between the same two.
+                if !(Item { id: String::new(), ..was.clone() }).is_twin(&item) {
+                    go_after_twins(board, &mut item);
+                }
                 // Without a size of its own it has the usual one.
                 if let Some(rect) = item.rect().filter(|_| !item.is_arrow()) {
                     (item.width, item.height) = (Some(rect.width), Some(rect.height));

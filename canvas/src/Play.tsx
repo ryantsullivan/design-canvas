@@ -251,7 +251,7 @@ export function Device({ editor, state }: Props) {
   if (!playing || !at) return null;
   // On a window as narrow as the screen itself, such as a phone, the edge would only take room away.
   const narrow = size.w < at.width + 2 * ROOM && size.w <= NARROW;
-  const device = narrow ? 'none' : deviceOf(at);
+  const device = narrow ? 'none' : deviceOf(at, state.design.artboards);
   const edge = 2 * EDGE[device];
   const room = narrow ? 0 : ROOM;
   const scale = Math.max(

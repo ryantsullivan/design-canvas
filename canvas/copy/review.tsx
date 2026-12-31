@@ -290,11 +290,9 @@ function Review({ away }: { away: Away }) {
         </main>
         <div data-region className="dz-bottom" role="presentation">
           <StatusBarShell>
-            <span>
-              {canComment && !mine.saved
-                ? 'Your comments are only in this browser until you save them'
-                : ''}
-            </span>
+            {canComment && !mine.saved && (
+              <span>Your comments are only in this browser until you save them</span>
+            )}
             <StatusGroup>
               <span>
                 {count} {count === 1 ? 'artboard' : 'artboards'}

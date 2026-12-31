@@ -168,6 +168,7 @@ function SliderField({
       <input
         ref={range}
         type="range"
+        className="dc-range"
         aria-label={t.label}
         aria-valuetext={`${now}${t.unit ? ` ${t.unit}` : ''}`}
         min={t.min}

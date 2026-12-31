@@ -60,7 +60,10 @@ export function tagBeside(
     .filter((b) => meets(b, { ...usual, w, h }))
     .flatMap((b) => [b.x - gap - w, b.x + b.w + gap].map((x) => ({ x, y: usual.y })))
     .filter(({ x }) => x >= before && x <= after);
-  const beside = [after, before].flatMap((x) => [below, above].map((y) => ({ x, y })));
+  const corners = (x: number) => [below, above].map((y) => ({ x, y }));
+  // Against its edge comes before the side where the usual place is not, which can be on something else.
+  const against = [box.x + box.w - w, box.x].flatMap(corners);
+  const beside = [...corners(after), ...(box.w >= w ? against : []), ...corners(before)];
   const inRow = [all.x + all.w + gap, all.x - gap - w].map((x) => ({ x, y: box.y }));
   const inColumn = [all.y - gap - h, all.y + all.h + gap].map((y) => ({ x: box.x, y }));
   const free = [...past, ...beside, ...inRow, ...inColumn].find(
@@ -130,6 +133,27 @@ export function fitted(box: Box, size: Size, most = 1, room = 56, above = room):
     x: (size.w - box.w * zoom) / 2 - box.x * zoom,
     y: (size.h + above - room - box.h * zoom) / 2 - box.y * zoom,
   };
+}
+
+/** How much more the bar for suggestions takes, over the dock. */
+const REVIEW = 56;
+
+/**
+ * The view that `fit` gives of `box` in the room over the dock, and where the bar for suggestions would lie on it,
+ * in the room over that bar.
+ */
+export function clearOfReview(
+  box: Box,
+  window: Size,
+  isReviewed: boolean,
+  fit: (size: Size) => View,
+): View {
+  const size = { w: window.w, h: window.h - DOCK };
+  const view = fit(size);
+  const at = toScreen(view, box);
+  // In a window that has no room for two bars it is elsewhere.
+  if (!isReviewed || isShort(window) || at.y + at.h <= size.h - REVIEW) return view;
+  return fit({ ...size, h: size.h - REVIEW });
 }
 
 /** Whether a window is so low that all of something large in it is too small to read, as at 400%. */

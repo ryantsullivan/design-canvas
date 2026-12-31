@@ -44,7 +44,16 @@ import { lookOf, type Look } from './colors';
 import { canHoldArrow, canWrite, places, scales, type BoardEditor, type State } from './editor';
 import { dotsBeside } from './dots';
 import { Ghost } from './Ghost';
-import { boxOf, inOrder, movedWith, raised, withGroups, type End, type Item } from './items';
+import {
+  afterTwins,
+  boxOf,
+  inOrder,
+  movedWith,
+  raised,
+  withGroups,
+  type End,
+  type Item,
+} from './items';
 import { Picture } from './picture';
 import { Videos } from './Videos';
 import { SelectionBar } from './SelectionBar';
@@ -651,7 +660,7 @@ export function BoardStage({ editor, state }: { editor: BoardEditor; state: Stat
         const item = items.get(what.id);
         if (!item) break;
         const end = editor.endAt(to, item[what.key === 'from' ? 'to' : 'from']?.item, exact);
-        setShowing({ end, extra: [{ ...item, [what.key]: end }] });
+        setShowing({ end, extra: [afterTwins(items, { ...item, [what.key]: end })] });
         break;
       }
       case 'ink': {

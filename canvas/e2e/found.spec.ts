@@ -91,6 +91,8 @@ test('the command menu knows the words of other apps', async ({ canvas, page }) 
   for (const [typed, title] of [
     ['clone', 'Duplicate'],
     ['preview', 'Present full screen'],
+    ['fullscreen', 'Present full screen'],
+    ['slideshow', 'Present full screen'],
     ['save as', 'Export the design'],
     ['hotkeys', 'Keyboard shortcuts'],
   ] as const) {

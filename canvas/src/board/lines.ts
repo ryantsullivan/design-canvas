@@ -1,9 +1,9 @@
 // The lines of a board's arrows, kept until something near them changes. Finding one takes a moment,
 // so a large board finds them a few at a time and draws the others straight until then.
 import { meets, type Box, type Point } from '../geometry';
-import { boundTo, boxOf, type Item, type Items, type ItemSide } from './items';
+import { boundTo, boxOf, isTwin, type Item, type Items, type ItemSide } from './items';
 import { halfway, LABEL, placeWords, type Said, type Spot } from './label';
-import { branchOf, placed, routeOf, stemOf, type Run } from './route';
+import { apart, branchOf, placed, routeOf, stemOf, type Run } from './route';
 import { middle } from './shapes';
 
 const CELL = 400;
@@ -64,15 +64,37 @@ const isSame = (a: Point[] | null, b: Point[] | null) => {
 /** After all that are led from a decision. */
 const LATER = 1e9;
 
-/** How far apart the two ends of an arrow are, and more for one that is not an answer of a decision. */
-function long(items: Items, arrow: Item, boxes?: Map<string, Box>): number {
+const isAnswer = (items: Items, { from }: Item): boolean => {
+  const at = from?.item === undefined ? undefined : items.get(from.item);
+  return at?.type === 'shape' && at.shape === 'diamond';
+};
+
+/** Whether an arrow goes on as people read: down to what lies lower, and else to the right. What is far more to
+ * one side than it is lower lies beside it. */
+function goesOn(items: Items, arrow: Item, boxes?: Map<string, Box>): boolean {
+  const [a, b] = [placed(items, arrow.from, boxes)?.box, placed(items, arrow.to, boxes)?.box];
+  if (!a || !b) return true;
+  const { x, y } = apart(a, b);
+  const [m, n] = [middle(a), middle(b)];
+  return y > 0 && 2 * y >= x ? n.y >= m.y : n.x >= m.x;
+}
+
+/** Whether `b` was there before `a`, of two between the same items: the lower one, and where neither is, the
+ * one that goes on and does not lead back. */
+function isAfterTwin(items: Items, a: Item, b: Item, boxes?: Map<string, Box>): boolean {
+  const by =
+    (a.z ?? 0) - (b.z ?? 0) || Number(goesOn(items, b, boxes)) - Number(goesOn(items, a, boxes));
+  return by > 0 || (by === 0 && a.id > b.id);
+}
+
+/** How far apart the two ends of an arrow are, and more for one that is not an answer of a decision, or that
+ * has a twin before it. */
+function long(items: Items, arrow: Item, isBack: boolean, boxes?: Map<string, Box>): number {
   const [a, b] = [placed(items, arrow.from, boxes)?.box, placed(items, arrow.to, boxes)?.box];
   if (!a || !b) return 0;
-  const across = Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w);
-  const down = Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h);
-  const from = arrow.from?.item === undefined ? undefined : items.get(arrow.from.item);
-  const answers = from?.type === 'shape' && from.shape === 'diamond';
-  return Math.max(0, across) + Math.max(0, down) + (answers ? 0 : LATER);
+  const { x, y } = apart(a, b);
+  const isFirst = isAnswer(items, arrow) && !isBack;
+  return x + y + (isFirst ? 0 : LATER);
 }
 
 /** What an arrow goes around: everything but sections, arrows, strokes and stickers. */
@@ -85,11 +107,13 @@ const OTHERS = 24;
 interface Ranked {
   item: Item;
   far: number;
+  /** How many twins it has before it. */
+  back: number;
   reach: Box | null;
 }
 
 const isBefore = (a: Ranked, b: Ranked) =>
-  a.far < b.far || (a.far === b.far && a.item.id < b.item.id);
+  (a.far - b.far || a.back - b.back || (a.item.id < b.item.id ? -1 : 1)) < 0;
 
 /** Around both ends of an arrow, with room for the ways between them. */
 function reachOf(items: Items, arrow: Item, boxes?: Map<string, Box>): Box | null {
@@ -279,7 +303,9 @@ export class Lines {
     let rank = ranks.get(item.id);
     if (rank?.item !== item) {
       const reach = reachOf(items, item, boxes);
-      ranks.set(item.id, (rank = { item, far: long(items, item, boxes), reach }));
+      const on = (this.linked().get(item.from?.item ?? '') ?? []).map((id) => this.items.get(id)!);
+      const back = on.filter((o) => isTwin(item, o) && isAfterTwin(items, item, o, boxes)).length;
+      ranks.set(item.id, (rank = { item, far: long(items, item, back > 0, boxes), back, reach }));
     }
     return rank;
   }

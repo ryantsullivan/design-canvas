@@ -650,7 +650,7 @@ export function Layers({ editor, state }: { editor: Editor; state: State }) {
                   </span>
                 )}
                 {/* Its icon says it for text. */}
-                {words && !named && (
+                {words && !named && words !== kind!.name && (
                   <span className={kind!.sort === 'text' ? 'dc-sr-only' : 'dz-layer-kind'}>
                     {kind!.name}
                   </span>

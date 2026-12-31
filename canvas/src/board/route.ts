@@ -98,6 +98,8 @@ interface Port {
   /** Where it touches, and which way it goes from there; a free end goes any way. */
   at: Point;
   way: Point | null;
+  /** For a free end of a line that goes mostly this way: the axis that its piece there should run along. */
+  main?: 'x' | 'y' | null;
   /** What it costs to start here when another line does. */
   shared: number;
 }
@@ -135,8 +137,21 @@ const grown = (b: Box, by: number): Box => ({
   h: b.h + 2 * by,
 });
 
-const portsOf = ({ item, box, end }: Placed, stem?: ItemSide): Port[] => {
-  if (!item) return [{ at: { x: box.x, y: box.y }, way: null, shared: TURN }];
+/** How much room there is between two across and down. */
+export const apart = (a: Box, b: Box): Point => ({
+  x: Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w)),
+  y: Math.max(0, a.y - (b.y + b.h), b.y - (a.y + a.h)),
+});
+
+/** The axis that a line between two mostly goes along, when it is far more than the other. */
+function mainOf(a: Box, b: Box): 'x' | 'y' | null {
+  const { x, y } = apart(a, b);
+  return x > 2 * y ? 'x' : y > 2 * x ? 'y' : null;
+}
+
+const portsOf = ({ item, box, end }: Placed, other: Box, stem?: ItemSide): Port[] => {
+  if (!item)
+    return [{ at: { x: box.x, y: box.y }, way: null, main: mainOf(box, other), shared: TURN }];
   // The answers of a decision leave by corners of their own, where there are any left.
   const shared = item.type === 'shape' && item.shape === 'diamond' ? 5 * TURN : TURN;
   const named = stem ?? sideOf(end);
@@ -166,6 +181,11 @@ function atEnd(a: Point, b: Point, busy: Run[], usual: number, { shared: apart }
   if (shared === 0) return 0;
   return shares(a, b, busy) > shared ? Math.max(AGAINST * TURN, 2 * apart) : usual;
 }
+
+/** What it costs a free end that its piece runs along x (0) or y (1): more than the two turns with which it runs
+ * the way that the line goes, so that its head points there. */
+const astray = ({ main }: Port, along: number): number =>
+  main && (main === 'x') !== (along === 0) ? 2 * TURN : 0;
 
 /** The shortest line along the axes with the fewest turns, on a grid through all that matters. */
 function find(
@@ -214,7 +234,10 @@ function find(
     const way = to[port]!.way;
     for (const along of [0, 1]) {
       const turns = way && (way.x !== 0) !== (along === 0);
-      const extra = (turns ? TURN : 0) + atEnd(p, to[port]!.at, busy, TURN, to[port]!);
+      const extra =
+        (turns ? TURN : 0) +
+        astray(to[port]!, along) +
+        atEnd(p, to[port]!.at, busy, TURN, to[port]!);
       const at = spot(p) * 2 + along;
       const now = goal.get(at);
       if (!now || extra < now.extra) goal.set(at, { extra, port });
@@ -253,7 +276,9 @@ function find(
     const way = from[port]!.way;
     for (const along of way ? [way.x !== 0 ? 0 : 1] : [0, 1]) {
       const at = spot(p) * 2 + along;
-      const c = atEnd(from[port]!.at, p, busy, from[port]!.shared, from[port]!);
+      const c =
+        astray(from[port]!, along) +
+        atEnd(from[port]!.at, p, busy, from[port]!.shared, from[port]!);
       if (cost[at]! <= c) continue;
       cost[at] = c;
       startOf.set(at, port);
@@ -326,6 +351,8 @@ function straightened(path: Point[]): Point[] {
 
 /** The largest step to one side that looks like a mistake, between two that are nearly in line. */
 const JOG = 8;
+/** The same for a line with a free end, which a hand put there and nothing else shows the place of. */
+const HAND = 24;
 
 /** Whether a line can end this far from the middle of a side, clear of the corners. */
 const isWide = ({ item, box }: Placed, aside: 'x' | 'y', step: number): boolean =>
@@ -340,10 +367,12 @@ function unbent(path: Point[], from: Placed, to: Placed): Point[] {
   const [on, aside] = Math.abs(a.y - b.y) < 0.05 ? (['x', 'y'] as const) : (['y', 'x'] as const);
   const step = Math.abs(d[aside] - a[aside]);
   // One that turns back is something else.
-  if (step > JOG || c[on] - a[on] > 0 !== d[on] - c[on] > 0) return path;
+  if (step > (from.item && to.item ? JOG : HAND) || c[on] - a[on] > 0 !== d[on] - c[on] > 0)
+    return path;
   if (isWide(to, aside, step)) return [a, { ...d, [aside]: a[aside] }];
   if (isWide(from, aside, step)) return [{ ...a, [aside]: d[aside] }, d];
-  return [a, d];
+  // Between two free ends, or from a shape that comes to a point, it leans.
+  return step > 2 * JOG ? path : [a, d];
 }
 
 /** The least of a line that is left before its first turn and after its last one when a step is taken out. */
@@ -490,8 +519,8 @@ export function routeOf(
   if (arrow.route === 'straight' || over) return direct();
   const own = [from, to].flatMap((p) => (p.item ? [p.box] : []));
   const [starts, ends] = [
-    portsOf(from, stem ?? undefined),
-    portsOf(to, stem ? OPPOSITE[stem] : undefined),
+    portsOf(from, to.box, stem ?? undefined),
+    portsOf(to, from.box, stem ? OPPOSITE[stem] : undefined),
   ];
   const but = [from.item?.id, to.item?.id];
   let blocks = own;
@@ -516,5 +545,9 @@ export function routeOf(
     inWay(piece(a, b), but).length === 0 && !words.some((w) => meets(w, piece(a, b)));
   path = evened(path, [from, to], (a, b) => isFree(a, b) && shares(a, b, busy) === 0);
   const straight = unbent(path, from, to);
-  return straight === path || isFree(straight[0]!, straight[1]!) ? straight : path;
+  // Nor on another line, more than it is already.
+  const shared = (line: Point[]) =>
+    line.slice(1).reduce((sum, p, i) => sum + shares(line[i]!, p, busy), 0);
+  const isClear = () => isFree(straight[0]!, straight[1]!) && shared(straight) <= shared(path);
+  return straight === path || isClear() ? straight : path;
 }

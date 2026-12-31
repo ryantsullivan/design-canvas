@@ -98,6 +98,9 @@ test('a reviewer comments in one file, offline, and the comments come back', asy
   const download = await saving;
   expect(download.suggestedFilename()).toBe('approvals-comments-dana-r.json');
   await expect(page.getByText('Your comments are only in this browser')).toHaveCount(0);
+  // The status begins where the title over it does.
+  const count = await page.getByText(/^\d+ artboards?$/).boundingBox();
+  expect(count!.x).toBe(16);
   expect(asked).toEqual([]);
 
   const said = await engine.call('import_comments', { file: await download.path() });

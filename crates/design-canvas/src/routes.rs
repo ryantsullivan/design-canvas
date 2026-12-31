@@ -639,7 +639,11 @@ async fn copied(
     Json(body): Json<CopiedBody>,
 ) -> Result<Response, Failed> {
     let Served { engine, module } = &served;
-    let path = module.existing(engine, &body.design)?;
+    let path = module.existing(engine, &body.design).map_err(|_| {
+        let why =
+            "The picture could not be drawn: the design it was copied from is not in this project.";
+        Failed::new(StatusCode::NOT_FOUND, why)
+    })?;
     let CopiedBody { board, source, tweaks, sample, dark, part, .. } = body;
     check_id(&board.id)?;
     if ![board.width, board.height].iter().all(|side| (1.0..=LARGEST).contains(side)) {

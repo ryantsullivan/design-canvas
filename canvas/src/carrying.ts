@@ -17,7 +17,7 @@ import {
 import { sizeOfNote } from './drawing';
 import { textJsx, wordsJsx } from './drawn';
 import type { Editor, Selection } from './editor';
-import { flowOf, linksFrom, type Carried, type Flow } from './flows';
+import { flowOf, isVisual, linksFrom, type Carried, type Flow } from './flows';
 import { drawingIn, filesOf } from './files';
 import { around, contains, freePlace, meets, type Box, type Point } from './geometry';
 import { spotFor, type Spot } from './insert';
@@ -134,7 +134,9 @@ export class Carrying {
         const tweaks = design.tweaks.get(board.id) ?? {};
         const flows = linksFrom(design.flows, design.artboards, board.id);
         const leads = flows.length > 0 ? { flows } : {};
-        return source ? [{ board, source, tweaks, ...editor.rows.sample(board.id), ...leads }] : [];
+        const looks = isVisual(board, design.artboards) ? { visual: true } : {};
+        const sample = editor.rows.sample(board.id);
+        return source ? [{ board, source, tweaks, ...sample, ...leads, ...looks }] : [];
       });
     if (artboards.length === 0) return null;
     const names = artboards.map((a) => a.board.name).join('\n');
@@ -568,11 +570,12 @@ export class Carrying {
     for (const { board } of all) ids.set(board.id, idLike(editor.doc, board.id, [...ids.values()]));
     editor.person(() => {
       const names = new Set(now.artboards.map((x) => x.name));
-      for (const { board, source, tweaks } of all) {
+      for (const { board, source, tweaks, visual } of all) {
         const id = ids.get(board.id)!;
         const name = names.has(board.name) ? copyName(board.name, names) : board.name;
         names.add(name);
         const { of: was, kind, state, cites, ...rest } = board;
+        const isPicture = visual || kind === 'visual';
         // A variant or a state belongs to an artboard that came along, or to one of this design.
         const mine = design === editor.path && now.artboards.some((x) => x.id === was);
         const of = was && (ids.get(was) ?? (mine ? was : undefined));
@@ -581,7 +584,7 @@ export class Carrying {
           source,
           board: {
             ...rest,
-            ...(of ? { of, kind, state } : {}),
+            ...(of ? { of, kind, state } : isPicture ? { kind: 'visual' } : {}),
             ...(cited?.length ? { cites: cited } : {}),
             id,
             name,

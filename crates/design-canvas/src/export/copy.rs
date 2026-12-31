@@ -129,6 +129,8 @@ pub(super) fn page(
                 "id": b.id, "name": b.name, "kind": b.kind, "x": b.x, "y": b.y,
                 "width": b.width, "height": b.height, "fidelity": b.fidelity,
                 "of": b.of, "state": b.state,
+                // What it is of may not be in the export.
+                "visual": manifest.is_visual(&b.id),
             })
         })
         .collect();

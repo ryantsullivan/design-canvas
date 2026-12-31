@@ -163,6 +163,7 @@ import { withParts, withRoom } from './pieces';
 import { resend, type Unsent } from './unsent';
 import {
   ABOVE,
+  clearOfReview,
   closeTo,
   DOCK,
   fitted,
@@ -5718,7 +5719,10 @@ export class Editor implements Ground {
     ]);
     if (!all) return;
     // The toolbar of what is near the top of an artboard goes over its name.
-    this.look(fitted(all, { ...window, h: window.h - DOCK }, 1, undefined, ABOVE));
+    const isReviewed = design.suggestions.length > 0;
+    this.look(
+      clearOfReview(all, window, isReviewed, (size) => fitted(all, size, 1, undefined, ABOVE)),
+    );
   };
 
   /** Where the selection is on the canvas. */

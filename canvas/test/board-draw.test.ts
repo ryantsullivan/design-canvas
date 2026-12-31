@@ -102,6 +102,35 @@ const BACK: Item[] = [
   { id: 'z-back', type: 'arrow', from: { item: 'change' }, to: { item: 'safe' } },
 ];
 
+/** The same flow with more arrows between two that have one, and arrows that end where nothing is. */
+const TWINS: Item[] = [
+  ...BACK,
+  { id: 'a-again', type: 'arrow', from: { item: 'build' }, to: { item: 'safe' }, z: 1 },
+  { id: 'a-third', type: 'arrow', from: { item: 'safe' }, to: { item: 'build' }, z: 2 },
+  ...[5, 10, 20, 40, 90].flatMap((off, i): Item[] => [
+    { id: `f-${i}`, type: 'shape', x: 1000, y: i * 300, width: 120, height: 80 },
+    {
+      id: `free-${i}`,
+      type: 'arrow',
+      from: { item: `f-${i}` },
+      to: { x: 1250, y: i * 300 + 40 - off },
+    },
+    {
+      id: `loose-${i}`,
+      type: 'arrow',
+      from: { x: 1000 + off, y: i * 300 + 110 },
+      to: { x: 1000, y: i * 300 + 260 },
+    },
+  ]),
+];
+
+/** Another line runs where one with a free end would be straight. */
+const TAKEN: Item[] = [
+  { id: 'a', type: 'shape', x: 0, y: 0, width: 120, height: 80 },
+  { id: 'b', type: 'arrow', from: { x: 150, y: 60 }, to: { x: 230, y: 60 } },
+  { id: 'c', type: 'arrow', from: { item: 'a' }, to: { x: 320, y: 60 } },
+];
+
 const SAID = [
   'Yes',
   'When the tide is low',
@@ -157,6 +186,8 @@ it('finds the lines that the engine is tested with', async () => {
     ...Array.from({ length: 12 }, (_, seed) => made(seed + 101, 5)),
     ...Array.from({ length: 24 }, (_, seed) => tree(seed + 1)),
     BACK,
+    TWINS,
+    TAKEN,
   ];
   const boards = all.map((all) => {
     const items = new Map(all.map((item) => [item.id, item]));

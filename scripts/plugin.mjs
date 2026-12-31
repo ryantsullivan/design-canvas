@@ -48,6 +48,18 @@ const BUILT_IN = [
   { from: DESIGN, names: ['linkedom', 'esbuild'] },
 ];
 
+/** Security notices for {@link BUILT_IN} that do not matter here, each with why. */
+const UNUSED = 'linkedom only takes the parser of htmlparser2, which never calls domutils.';
+/** @type {Record<string, string>} */
+const LOOKED_AT = {
+  'GHSA-42h4-gpjh-8xhf': UNUSED,
+  'GHSA-5pwf-qwq7-cwxj': UNUSED,
+  'GHSA-67qx-9g9r-35qr': UNUSED,
+  'GHSA-f3vc-4w2g-4762': UNUSED,
+  'GHSA-pvqx-4ghw-x6gp': UNUSED,
+  'GHSA-qx47-vpjg-465w': UNUSED,
+};
+
 /** What is not a package, with the file that has its licence. */
 const PARTS = [
   { what: 'Inter, in the engine', file: `${LOOK}/LICENSE-inter.txt` },
@@ -277,10 +289,47 @@ export function forThisSystem(args) {
     .map((arg) => (arg === '--require-built' ? '--for-windows' : arg));
 }
 
+/**
+ * Whether no security notice is out for the packages of {@link BUILT_IN}. The shared script looks up only those
+ * of the page.
+ */
+async function builtInIsClear() {
+  /** @type {Record<string, string[]>} */
+  const asked = {};
+  for (const { name, version } of builtIn()) (asked[name] ??= []).push(version);
+  const answer = await fetch('https://registry.npmjs.org/-/npm/v1/security/advisories/bulk', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(asked),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!answer.ok) throw new Error(`The npm registry answered ${answer.status}.`);
+  /** @type {Record<string, { url: string, title: string, severity: string }[]>} */
+  const notices = await answer.json();
+  const all = Object.entries(notices).flatMap(([name, list]) =>
+    list.map(({ url, title, severity }) => {
+      const id = url.split('/').at(-1) ?? url;
+      return { why: LOOKED_AT[id], what: `${name}: ${title}, ${severity} (${id})` };
+    }),
+  );
+  for (const { what, why } of all) if (why) console.log(`Note: ${what} Accepted: ${why}`);
+  const open = all.filter(({ why }) => !why);
+  for (const { what } of open) console.error(what);
+  if (open.length === 0) {
+    const count = Object.keys(asked).length;
+    console.log(
+      `Nothing else stands in the way, for the ${count} packages in the starter kit and the engine's renderer.`,
+    );
+  }
+  return open.length === 0;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args[0] !== 'notices') await run(canvas, forThisSystem(args));
-  else if (!args.includes('--check')) {
+  if (args[0] !== 'notices') {
+    await run(canvas, forThisSystem(args));
+    if (args[0] === 'advisories' && !(await builtInIsClear())) process.exitCode = 1;
+  } else if (!args.includes('--check')) {
     const text = notices();
     writeFileSync(FILE, text);
     console.log(`Wrote THIRD-PARTY-NOTICES.txt (${Math.round(text.length / 1024)} KB)`);

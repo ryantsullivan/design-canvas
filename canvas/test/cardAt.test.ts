@@ -18,7 +18,7 @@ it('covers a chart before it covers a word that the suggestion changes', () => {
   // More of it is over the window each time, as when somebody scrolls.
   for (let up = 0; up < 2400; up += 50) {
     const at = { x: -100, y: 10 - up, w: 1200, h: 2600 };
-    const card = cardAt(at, room, true, 120, [...keep, ...seen])!;
+    const card = cardAt(at, room, 72, 120, [...keep, ...seen])!;
     expect([title, label].filter((b) => meets(b, card))).toEqual([]);
     expect(card.y).toBeGreaterThanOrEqual(8);
   }
@@ -33,5 +33,5 @@ it('covers a part of a changed word before the word that was just found', () => 
     { box: changed, counts: WANTED },
     { box: found, counts: FOUND },
   ];
-  expect(meets(cardAt(at, room, true, 120, keep)!, found)).toBe(false);
+  expect(meets(cardAt(at, room, 72, 120, keep)!, found)).toBe(false);
 });

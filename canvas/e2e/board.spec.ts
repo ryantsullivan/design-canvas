@@ -3810,6 +3810,29 @@ test('a note that other words are suggested for is still picked by a press', asy
   await expect.poll(() => board.items().map((i) => i.id)).toEqual(['b']);
 });
 
+test('the comment tool is marked in the dock, and its line covers no button', async ({
+  board,
+  page,
+}) => {
+  await withSuggested(board, page);
+  const bar = page.locator('.dc-review-bar');
+  const tool = (name: string) => page.locator('.dz-dock').getByRole('button', { name });
+  await expect(bar).toBeVisible();
+  await tool('Comment').click();
+  await expect(page.locator('.dz-aiming')).toBeVisible();
+  await expect(bar).toBeHidden();
+  await expect(tool('Comment')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tool('Select')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('v');
+  await expect(tool('Select')).toHaveAttribute('aria-pressed', 'true');
+  await expect(bar).toBeVisible();
+  // The same key stops it.
+  await page.keyboard.press('c');
+  await expect(tool('Comment')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('c');
+  await expect(tool('Comment')).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('find looks in what is suggested too', async ({ board, page }) => {
   await withSuggested(board, page);
   await page.keyboard.press('Control+f');

@@ -46,8 +46,8 @@ export function cardOf(
 ): Box | undefined {
   if (!on) return undefined;
   const { window: room, cardHeight: h, finding, view, shown, suggestions } = state;
-  // The bars make way for it in so low a window.
-  const foot = isShort(room) ? 8 : FOOT;
+  // The bars make way for it in so low a window, but not the line that says what a press does.
+  const foot = isShort(room) ? (editor.talk.getState().aiming ? 52 : 8) : FOOT;
   // A panel over the board lies on its right.
   const wide = besidePanel(room.w, lying, WIDTH + 16).w;
   const usual = {

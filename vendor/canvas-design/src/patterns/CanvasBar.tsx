@@ -407,12 +407,23 @@ export function CanvasBar({
   const themes = useThemeCommands();
   const state = review.state?.value ?? 'draft';
   const menus = insert && typeof insert === 'object' && 'groups' in insert ? insert : null;
+  const steps = review.groups.flat();
   const views: MenuEntry[][] = [
     ...(folded ? [[{ ...redo, icon: icon(Redo2) }], ...(own?.entries ?? [])] : []),
     ...(noExport
       ? [
-          ...review.groups,
           [
+            // One name for all of it, so that the menu stays short.
+            ...(steps.length === 0 || steps.some((e) => 'within' in e)
+              ? steps
+              : [
+                  {
+                    id: 'bar.review',
+                    title: 'Review',
+                    icon: icon(MessageSquare),
+                    within: review.groups as Command[][],
+                  },
+                ]),
             {
               id: 'bar.export',
               title: 'Export',

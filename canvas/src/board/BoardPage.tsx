@@ -36,7 +36,7 @@ import { Shortcuts } from '../Shortcuts';
 import { ToolDock } from '../ToolDock';
 import { Unopened } from '../Unopened';
 import { toCanvas } from '../view';
-import { BOARD_TOOLS } from '../tools';
+import { BOARD_DOCK, BOARD_TOOLS } from '../tools';
 import { usePageMenu } from '../ContextMenu';
 import { reloadWithFile } from '../home';
 import { BoardHistory } from './BoardHistory';
@@ -521,8 +521,9 @@ function Board({ editor }: { editor: BoardEditor }) {
       keywords: ['note', 'feedback', 'ask AI', 'Claude', 'area'],
       enabled: editable,
       run: () => {
+        // Taking another tool stops it.
         editor.take('select');
-        talk.aim();
+        if (!aiming) talk.aim(true);
       },
     },
     {
@@ -895,9 +896,12 @@ function Board({ editor }: { editor: BoardEditor }) {
                   )))}
               <ToolDock
                 focusCanvas={() => editor.focusCanvas()}
-                tools={BOARD_TOOLS}
-                tool={tool}
-                onTool={editor.take}
+                tools={BOARD_DOCK}
+                tool={aiming ? 'comment' : tool}
+                onTool={(id) => {
+                  if (id !== 'comment') editor.take(id);
+                  else if (editor.guard()) byId('comment').run();
+                }}
                 disabled={!editable}
                 kinds={{
                   shape: {
@@ -910,6 +914,7 @@ function Board({ editor }: { editor: BoardEditor }) {
                   },
                 }}
                 also={{
+                  before: 'comment',
                   label: 'Picture or video',
                   keys: 'I',
                   Icon: ImageIcon,

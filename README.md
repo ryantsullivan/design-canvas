@@ -135,8 +135,8 @@ any number too, or a sum such as `300+26`. Shapes and boxes can have an outline,
 in use, also when nothing is set, and keep the settings that only matter to the code under More. Layers go by the
 words on them, so you find a button by what it says.
 
-The View menu in the top bar shows and hides the panels, links and layout guides, and turns the artboards
-dark or into wireframes. The command menu is in it too. In a narrow window, one panel at a time opens over the canvas, and Escape or a
+The View menu in the top bar shows and hides the panels. Under On the artboards it has links, layout guides, dark and
+wireframes. The command menu is in it too. In a narrow window, one panel at a time opens over the canvas, and Escape or a
 press beside it closes it. The top bar goes by what fits: first the buttons lose their words, then the View menu, which
 has three dots then, takes the panels and redo. The title, Insert, undo and Present always stay.
 

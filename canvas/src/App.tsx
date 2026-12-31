@@ -51,6 +51,7 @@ import {
   SwatchBook,
   Workflow,
   ZoomIn,
+  Frame,
 } from './icons';
 import { CompareVersions, HistoryPanel, useHistory } from './HistoryView';
 import { FileTitle } from './FileTitle';
@@ -1173,19 +1174,26 @@ function Canvas({ editor }: { editor: Editor }) {
                 },
               ],
               [
-                { id: 'flows', name: 'Links', Icon: Workflow, on: state.flowView },
-                { id: 'guides', name: 'Layout guides', Icon: Grid3x3, on: state.guides },
-                { id: 'dark', name: 'Artboards in dark', Icon: Moon, on: state.dark },
                 {
-                  id: 'wireframe',
-                  name: 'Wireframe',
-                  Icon: LayoutTemplate,
-                  on: editor.isWireframe,
-                },
-                {
-                  id: 'widths',
-                  name: 'See at several widths',
-                  Icon: MonitorSmartphone,
+                  id: 'view.artboards',
+                  name: 'On the artboards',
+                  Icon: Frame,
+                  within: [
+                    { id: 'flows', name: 'Links', Icon: Workflow, on: state.flowView },
+                    { id: 'guides', name: 'Layout guides', Icon: Grid3x3, on: state.guides },
+                    { id: 'dark', name: 'Artboards in dark', Icon: Moon, on: state.dark },
+                    {
+                      id: 'wireframe',
+                      name: 'Wireframe',
+                      Icon: LayoutTemplate,
+                      on: editor.isWireframe,
+                    },
+                    {
+                      id: 'widths',
+                      name: 'See at several widths',
+                      Icon: MonitorSmartphone,
+                    },
+                  ],
                 },
               ],
               [

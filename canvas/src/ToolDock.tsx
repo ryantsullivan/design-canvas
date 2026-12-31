@@ -15,8 +15,10 @@ import { useHandBack } from './handBack';
 import { besidePanel, Lying } from './Side';
 import { fitting, type Tool } from './tools';
 
-/** A button after the tools that does something at once. */
-interface Also {
+/** A button among the tools that does something at once. */
+interface Also<Id> {
+  /** The tool that it goes before. */
+  before: Id;
   label: string;
   keys: string;
   Icon: Tool['Icon'];
@@ -44,7 +46,7 @@ export function ToolDock<Id extends string>({
   disabled?: boolean;
   /** For a tool with kinds: the name of its menu, and what is in it. */
   kinds?: Partial<Record<Id, { label: string; items: ReactNode }>>;
-  also?: Also;
+  also?: Also<Id>;
 }) {
   const back = useHandBack(focusCanvas);
   const [room, setRoom] = useState(Infinity);
@@ -59,6 +61,16 @@ export function ToolDock<Id extends string>({
   const free = besidePanel(room, useContext(Lying));
   const shown = fitting(tools, tool, (id) => !!kinds[id], !!also, free.w);
   const left = tools.filter((t) => !shown.includes(t));
+  const button = also && left.length === 0 && (
+    <ToolbarButton
+      label={also.label}
+      shortcut={also.keys}
+      onClick={also.run}
+      className={disabled ? 'dz-idle' : undefined}
+    >
+      <also.Icon size={18} aria-hidden="true" />
+    </ToolbarButton>
+  );
   return (
     <div
       ref={measure}
@@ -75,6 +87,7 @@ export function ToolDock<Id extends string>({
           const more = kinds[id];
           return (
             <span key={id} className="dz-dock-tool">
+              {id === also?.before && button}
               {apart && <ToolbarSeparator />}
               <ToolbarButton
                 label={label}
@@ -105,16 +118,6 @@ export function ToolDock<Id extends string>({
             </span>
           );
         })}
-        {also && left.length === 0 && (
-          <ToolbarButton
-            label={also.label}
-            shortcut={also.keys}
-            onClick={also.run}
-            className={disabled ? 'dz-idle' : undefined}
-          >
-            <also.Icon size={18} aria-hidden="true" />
-          </ToolbarButton>
-        )}
         {left.length > 0 && (
           <Menu
             label="More tools"

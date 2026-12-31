@@ -57,6 +57,14 @@ export interface Shown {
   on?: boolean;
 }
 
+/** Several of them behind a name. */
+export interface ShownIn {
+  id: string;
+  name: string;
+  Icon: Icon;
+  within: Shown[];
+}
+
 /** Whether a media query holds, kept up to date. */
 export function useMedia(query: string): boolean {
   return useSyncExternalStore(
@@ -147,7 +155,7 @@ export function TopBar({
   /** Whether the view goes along with Claude, where it can. */
   follows?: boolean;
   /** What the View menu has, in groups. */
-  view: Shown[][];
+  view: (Shown | ShownIn)[][];
   /** Whether it can be presented. */
   present?: boolean;
   /** The commands of the Export menu. */
@@ -172,6 +180,8 @@ export function TopBar({
       }),
     } satisfies BarCommand;
   };
+  const shown = ({ id, name, Icon, on }: Shown) =>
+    bar(id, { title: name, Icon, ...(on !== undefined && { on }) });
   const listening = useListening(path);
   const steps: MenuEntry[] = REVIEWING.map((id) =>
     bar(id, id === 'suggestion.side' ? { Icon: Eye } : {}),
@@ -218,8 +228,15 @@ export function TopBar({
         }),
       }}
       view={view.map((group) =>
-        group.map(({ id, name, Icon, on }) =>
-          bar(id, { title: name, Icon, ...(on !== undefined && { on }) }),
+        group.map((one) =>
+          'within' in one
+            ? {
+                id: one.id,
+                title: one.name,
+                icon: <one.Icon size={16} aria-hidden="true" />,
+                within: [one.within.map(shown)],
+              }
+            : shown(one),
         ),
       )}
       commandMenu={bar('menu')}

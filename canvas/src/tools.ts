@@ -44,6 +44,11 @@ export const BOARD_TOOLS: Tool<BoardTool>[] = [
   { id: 'sticker', label: 'Sticker', keys: 'E', Icon: Smile, cursor: 'copy' },
 ];
 
+const COMMENT = { id: 'comment', label: 'Comment', keys: 'C', Icon: MessageSquare } as const;
+
+/** With the one that is not for drawing. */
+export const BOARD_DOCK: Tool<BoardTool | 'comment'>[] = [...BOARD_TOOLS, COMMENT];
+
 export type DesignTool =
   | 'select'
   | 'hand'
@@ -130,7 +135,7 @@ export const DESIGN_TOOLS: Tool<DesignTool>[] = [
     cursor: 'copy',
     keywords: ['post-it', 'memo', 'new'],
   },
-  { id: 'comment', label: 'Comment', keys: 'C', Icon: MessageSquare },
+  COMMENT,
 ];
 
 // The sizes of the dock in canvas.css, in pixels.

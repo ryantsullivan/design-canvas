@@ -1,0 +1,167 @@
+{
+  "title": "Screens you design with the AI",
+  "thing": "design",
+  "repo": "ryantsullivan/design-canvas",
+  "search": "Documentation of design-canvas, a plugin for Claude Code to design screens, flows and clickable prototypes together with the AI in a live canvas. How to install it, a guide with pictures, commands, keys, where files are kept and help.",
+  "hero": "canvas",
+  "highlights": [
+    {
+      "title": "Clickable prototypes",
+      "text": "Link a button to the screen it opens, then play the flow or present it full screen.",
+      "picture": "flow",
+      "feature": "Turn screens into a prototype"
+    },
+    {
+      "title": "Several directions side by side",
+      "text": "Ask for three more, compare them side by side, and mix the ones you like.",
+      "picture": "variants",
+      "feature": "Explore other directions"
+    },
+    {
+      "title": "Whiteboards",
+      "text": "Notes, arrows and templates, with the AI to sort them and add what is missing.",
+      "picture": "board",
+      "feature": "Think on a whiteboard"
+    }
+  ],
+  "guide": [
+    {
+      "title": "Work with the AI",
+      "features": {
+        "Work with the AI on the same designs": {
+          "text": "Select, drag and retype. Once an artboard has content, the AI's changes wait as suggestions.",
+          "ask": "Make this quieter.",
+          "picture": "suggestion"
+        },
+        "Ask AI about anything": {
+          "text": "Press `C` and click anything to comment. Write @ai, and the AI makes the change and answers.",
+          "ask": "Compare this with last year.",
+          "picture": "ask-claude"
+        },
+        "Find everything in one place": {
+          "text": "**All files** shows every design and board with a picture, and searches the words in them.",
+          "picture": "home"
+        }
+      }
+    },
+    {
+      "title": "Design",
+      "features": {
+        "Turn screens into a prototype": {
+          "text": "Press `Shift+L` and drag from a button to the artboard it opens.",
+          "ask": "Link these screens.",
+          "picture": "flow"
+        },
+        "See every width": {
+          "text": "Press `W` to see a screen on a phone, a tablet and a desktop, side by side."
+        },
+        "Draw every state": {
+          "text": "See each screen empty, loading and failing, and with far too much in it.",
+          "ask": "Add the empty, loading and error states.",
+          "picture": "states"
+        },
+        "Explore other directions": {
+          "text": "New directions appear beside the original, numbered, so you can mix them.",
+          "ask": "Show me three other directions.",
+          "picture": "variants"
+        },
+        "Add motion, film and 3D": {
+          "text": "An artboard can animate, play a film or show a 3D scene. It plays offline too."
+        },
+        "Think on a whiteboard": {
+          "text": "Start from a template or an empty board, then turn it into a document, slides or wireframes.",
+          "ask": "Sort these notes into themes.",
+          "picture": "board"
+        }
+      }
+    },
+    {
+      "title": "Bring in and check",
+      "features": {
+        "Bring in what you have": {
+          "text": "Drop a sketch, a screenshot, a PDF or an Office file on the canvas for the AI to work from.",
+          "ask": "Turn this sketch into a screen."
+        },
+        "Use your app's own components": {
+          "text": "Artboards can use the real components of your React app.",
+          "ask": "Use our Badge here."
+        },
+        "Check a design": {
+          "text": "The checker finds colors that are not the kit's, text that is hard to read and links that lead nowhere.",
+          "ask": "Check this design."
+        },
+        "Go back to an earlier version": {
+          "text": "Press `Shift+H` to compare versions, and bring back one artboard or all of it.",
+          "ask": "What changed since last week?"
+        }
+      }
+    },
+    {
+      "title": "Export and hand off",
+      "features": {
+        "Hand off to code": {
+          "text": "The AI writes a folder with the code, states and decisions that the real feature is built from.",
+          "ask": "Hand this off."
+        },
+        "Export": {
+          "text": "Get a clickable prototype, pictures, a PDF, PowerPoint, a video or a copy to review.",
+          "ask": "Export this as a prototype.",
+          "picture": "export"
+        },
+        "Your own brand": {
+          "text": "A kit holds your components, colors and type. Make one from your app or your brand files.",
+          "ask": "Make a kit from our app's styles.",
+          "picture": "kit"
+        },
+        "Light and dark": {
+          "text": "The canvas follows your system. Press `Alt+Shift+D` to see the artboards in the other theme.",
+          "picture": "dark"
+        }
+      }
+    }
+  ],
+  "pictures": {
+    "canvas": {
+      "phone": [20, 19, 59, 58]
+    },
+    "suggestion": {
+      "crop": [20, 9, 60, 68],
+      "phone": [45, 31, 24, 40]
+    },
+    "ask-claude": {
+      "crop": [19, 20, 60, 46],
+      "phone": [20, 49, 34, 17]
+    },
+    "home": {
+      "crop": [10, 4, 80, 77],
+      "phone": [11, 17, 28, 31]
+    },
+    "flow": {
+      "crop": [19, 18, 61, 60],
+      "phone": [20, 19, 40, 34]
+    },
+    "states": {
+      "crop": [17, 20, 83, 48],
+      "phone": [19, 29, 31, 34]
+    },
+    "variants": {
+      "crop": [2, 30, 80, 38],
+      "phone": [2, 33, 40, 28]
+    },
+    "board": {
+      "crop": [2, 19, 96, 56],
+      "phone": [3, 47, 52, 28]
+    },
+    "export": {
+      "crop": [26, 11, 48, 66],
+      "phone": [28, 13, 44, 63]
+    },
+    "kit": {
+      "crop": [19, 4, 81, 84],
+      "phone": [81, 34, 19, 46]
+    },
+    "dark": {
+      "phone": [20, 19, 59, 58]
+    }
+  }
+}

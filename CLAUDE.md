@@ -20,6 +20,9 @@ canvas on 127.0.0.1. Every artboard is a TSX file in the repo.
 - Plugin files at the root: `.claude-plugin/`, `.mcp.json`, `skills/`, `agents/`, `hooks/`, `evals/`,
   and `assets/` with the plugin's icon, which comes from `plugin-icons/` in canvas-design.
   `scripts/assemble-plugin.mjs` puts the installable tree together.
+- `site/site.json`: the short lines and picture crops of the documentation site. The rest of the site comes from
+  `README.md`, so a feature that is added, renamed or dropped there changes here too. `docs/PLUGIN.md` in
+  canvas-design explains it.
 - `schemas/` and `examples/`: the schemas of the files, and made-up designs and boards that follow them.
 - `vendor/canvas-design`: the shared design system and engine, vendored with
   `node scripts/design-sync.mjs <tag-or-commit>`. Never edit it here; change canvas-design and sync

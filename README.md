@@ -195,7 +195,7 @@ On All files, **Ask AI** sends a request about any file or about none. The answe
 the AI is not listening, the page says so and keeps your words. **Waiting for you**, at the top, leads to every file
 where the AI left a suggestion or an answer.
 
-![The page of all files: a picture of each design and board, a search, and the buttons to ask AI and to start a new one](assets/readme/home.png)
+![The page of all files: a picture of each design and board, a search, and the buttons to ask the AI and to start a new one](assets/readme/home.png)
 
 ### Turn screens into a prototype
 

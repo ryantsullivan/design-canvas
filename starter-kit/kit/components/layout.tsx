@@ -234,18 +234,20 @@ export function ScrollArea({
   ...rest
 }: ComponentProps<typeof RScrollArea.Root>) {
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
   return (
-    <RScrollArea.Root className={cx('k-scroll', className)} {...rest} dir={dir}>
-      <RScrollArea.Viewport className="k-scroll-view" tabIndex={0}>
-        {children}
-      </RScrollArea.Viewport>
-      <RScrollArea.Scrollbar className="k-scrollbar" orientation="vertical">
-        <RScrollArea.Thumb className="k-scroll-thumb" />
-      </RScrollArea.Scrollbar>
-      <RScrollArea.Scrollbar className="k-scrollbar" orientation="horizontal">
-        <RScrollArea.Thumb className="k-scroll-thumb" />
-      </RScrollArea.Scrollbar>
-    </RScrollArea.Root>
+    <>
+      {mark}
+      <RScrollArea.Root className={cx('k-scroll', className)} {...rest} dir={dir}>
+        <RScrollArea.Viewport className="k-scroll-view" tabIndex={0}>
+          {children}
+        </RScrollArea.Viewport>
+        <RScrollArea.Scrollbar className="k-scrollbar" orientation="vertical">
+          <RScrollArea.Thumb className="k-scroll-thumb" />
+        </RScrollArea.Scrollbar>
+        <RScrollArea.Scrollbar className="k-scrollbar" orientation="horizontal">
+          <RScrollArea.Thumb className="k-scroll-thumb" />
+        </RScrollArea.Scrollbar>
+      </RScrollArea.Root>
+    </>
   );
 }

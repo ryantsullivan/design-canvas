@@ -6,8 +6,12 @@ import { cx, part, useDirection } from './lib';
 /** Switches between views of the same thing. */
 export function Tabs({ className, ...rest }: ComponentProps<typeof RTabs.Root>) {
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
-  return <RTabs.Root className={cx('k-tabs', className)} {...rest} dir={dir} />;
+  return (
+    <>
+      {mark}
+      <RTabs.Root className={cx('k-tabs', className)} {...rest} dir={dir} />
+    </>
+  );
 }
 export interface TabsListProps extends ComponentProps<typeof RTabs.List> {
   /** Line for the sections of a page, segmented for a small switch. @default "line" */
@@ -61,7 +65,6 @@ export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'onChange'>
 /** Moves through a long list a page at a time. */
 export function Pagination({ page, pages, onPageChange, className, ...rest }: PaginationProps) {
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
   const [back, on]: IconName[] =
     dir === 'rtl' ? ['chevron-right', 'chevron-left'] : ['chevron-left', 'chevron-right'];
   const near = [1, page - 1, page, page + 1, pages].filter((p) => p >= 1 && p <= pages);
@@ -78,24 +81,27 @@ export function Pagination({ page, pages, onPageChange, className, ...rest }: Pa
     </button>
   );
   return (
-    <nav aria-label="Pages" className={cx('k-pagination', className)} {...rest}>
-      {step(page - 1, 'Previous page', back!)}
-      {shown.map((p, i) => (
-        <span key={p} className="k-page-slot">
-          {i > 0 && p - shown[i - 1]! > 1 && <span className="k-page-gap">…</span>}
-          <button
-            type="button"
-            className="k-page"
-            aria-label={`Page ${p}`}
-            aria-current={p === page ? 'page' : undefined}
-            onClick={() => onPageChange?.(p)}
-          >
-            {p}
-          </button>
-        </span>
-      ))}
-      {step(page + 1, 'Next page', on!)}
-    </nav>
+    <>
+      {mark}
+      <nav aria-label="Pages" className={cx('k-pagination', className)} {...rest}>
+        {step(page - 1, 'Previous page', back!)}
+        {shown.map((p, i) => (
+          <span key={p} className="k-page-slot">
+            {i > 0 && p - shown[i - 1]! > 1 && <span className="k-page-gap">…</span>}
+            <button
+              type="button"
+              className="k-page"
+              aria-label={`Page ${p}`}
+              aria-current={p === page ? 'page' : undefined}
+              onClick={() => onPageChange?.(p)}
+            >
+              {p}
+            </button>
+          </span>
+        ))}
+        {step(page + 1, 'Next page', on!)}
+      </nav>
+    </>
   );
 }
 
@@ -161,11 +167,13 @@ export const SidebarFooter = part('div', 'k-sidebar-footer');
 /** A row of links where some open a panel, for the top of a public site. */
 export function NavigationMenu({ className, children, ...rest }: ComponentProps<typeof RNav.Root>) {
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
   return (
-    <RNav.Root className={cx('k-navmenu', className)} {...rest} dir={dir}>
-      <RNav.List className="k-navmenu-list">{children}</RNav.List>
-    </RNav.Root>
+    <>
+      {mark}
+      <RNav.Root className={cx('k-navmenu', className)} {...rest} dir={dir}>
+        <RNav.List className="k-navmenu-list">{children}</RNav.List>
+      </RNav.Root>
+    </>
   );
 }
 /** One entry of a NavigationMenu: a link, or a trigger with content. */

@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
   Button,
+  Calendar,
   CodeInput,
   Combobox,
   Command,
   CommandInput,
   DatePicker,
   Dialog,
+  DialogContent,
+  DialogTitle,
   DialogTrigger,
   Dropzone,
   Field,
@@ -19,11 +22,18 @@ import {
   Input,
   InputGroup,
   LineChart,
+  Pagination,
   Progress,
   RadioGroup,
   RadioGroupItem,
+  Screen,
+  ScrollArea,
   Slider,
   Stack,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Toggle,
   ToggleGroup,
   ToggleGroupItem,
@@ -136,6 +146,38 @@ export function Sizes() {
       </ToggleGroup>
       <Progress value={120} label="Budget used" />
     </Stack>
+  );
+}
+
+/** A language switch, with parts in parts. */
+export function Languages() {
+  const [arabic, setArabic] = useState(true);
+  const outside = useRef<HTMLDivElement>(null);
+  const [first, setFirst] = useState('');
+  useLayoutEffect(() => setFirst(outside.current ? 'there' : 'missing'), []);
+  return (
+    <Screen dir={arabic ? 'rtl' : 'ltr'}>
+      <Button onClick={() => setArabic((was) => !was)}>Switch</Button>
+      <output>{first}</output>
+      <ScrollArea ref={outside}>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">One</TabsTrigger>
+            <TabsTrigger value="b">Two</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a">
+            <Pagination page={2} pages={4} />
+            <Calendar />
+          </TabsContent>
+        </Tabs>
+      </ScrollArea>
+      <Dialog defaultOpen modal={false}>
+        <DialogContent>
+          <DialogTitle>Move it?</DialogTitle>
+          <Slider defaultValue={[20]} label="Level" />
+        </DialogContent>
+      </Dialog>
+    </Screen>
   );
 }
 

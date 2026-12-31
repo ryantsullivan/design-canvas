@@ -129,8 +129,12 @@ export function Toggle({ size = 'md', className, ...rest }: ToggleProps) {
 /** A row of choices where one (type "single") or several (type "multiple") stay pressed. */
 export function ToggleGroup({ className, ...rest }: ComponentProps<typeof RToggleGroup.Root>) {
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
-  return <RToggleGroup.Root className={cx('k-toggle-group', className)} {...rest} dir={dir} />;
+  return (
+    <>
+      {mark}
+      <RToggleGroup.Root className={cx('k-toggle-group', className)} {...rest} dir={dir} />
+    </>
+  );
 }
 
 /** One choice in a ToggleGroup. */

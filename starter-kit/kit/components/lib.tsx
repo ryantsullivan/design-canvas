@@ -109,20 +109,51 @@ export function part<
 }
 
 export type Direction = 'ltr' | 'rtl';
+
+/** The parts that go by the direction around them, each with the one it has. */
+const following = new Map<() => void, Direction>();
+let watching: MutationObserver | undefined;
+
+function follow(read: () => void) {
+  if (!watching && typeof MutationObserver !== 'undefined') {
+    watching = new MutationObserver(() => following.forEach((_, each) => each()));
+    watching.observe(document, { attributeFilter: ['dir'], subtree: true });
+  }
+  return () => {
+    following.delete(read);
+    if (following.size > 0) return;
+    watching?.disconnect();
+    watching = undefined;
+  };
+}
+
 /**
- * The way the words around a part run. Its behaviour has to know it, and only the page does. Until it is
- * read, which is before anything shows, the part draws the mark that stands in its place.
+ * The way the words around a part run, now and when that changes. The behaviour of the part has to know it,
+ * and only the page does. The mark goes beside the part and is there until the first look, which comes before
+ * anything shows.
  */
 export function useDirection(given?: string): [Direction | undefined, ReactNode] {
   const [found, setFound] = useState<Direction>();
   const mark = useRef<HTMLSpanElement>(null);
+  const around = useRef<Element>(null);
+  const known = given === 'rtl' || given === 'ltr' ? given : undefined;
   useLayoutEffect(() => {
-    const at = mark.current;
-    if (!at) return;
-    // Exports are drawn without a browser, where only the attribute says it.
-    const near = at.closest('[dir]')?.getAttribute('dir');
-    setFound(getComputedStyle(at).direction === 'rtl' || near === 'rtl' ? 'rtl' : 'ltr');
-  }, []);
-  const known = given === 'rtl' || given === 'ltr' ? given : found;
-  return [known, known ? null : <span ref={mark} hidden />];
+    if (known) return;
+    around.current ??= mark.current?.parentElement ?? null;
+    const read = () => {
+      const at = around.current;
+      if (!at) return;
+      const now = getComputedStyle(at).direction === 'rtl' ? 'rtl' : 'ltr';
+      following.set(read, now);
+      setFound(now);
+    };
+    read();
+    return follow(read);
+  }, [known]);
+  const dir = known ?? found;
+  useLayoutEffect(() => {
+    // What is in this part may have read what it said before it knew.
+    if (dir) following.forEach((has, read) => has !== dir && read());
+  }, [dir]);
+  return [dir, dir ? null : <span ref={mark} hidden />];
 }

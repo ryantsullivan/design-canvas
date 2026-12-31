@@ -8,7 +8,7 @@ use crate::letters::{LETTERS, letter_width};
 /// The height of a line, at the size boards are set in.
 const LINE: f64 = 24.0;
 /// The size boards are set in.
-const SIZE: f64 = 16.0;
+pub(crate) const SIZE: f64 = 16.0;
 /// The widest word for which a shape gets wider.
 const WHOLE: f64 = 240.0;
 /// So much wider a line would have to be for its words to be on the next one for certain.

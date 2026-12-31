@@ -39,18 +39,14 @@ pub fn grid(board: &mut Board, ids: &[String], columns: Option<usize>) -> Result
 /// Places in rows for items, from the origin on.
 pub(crate) fn cells(plan: &Plan, ids: &[String], columns: Option<usize>) -> Places {
     let rects: Vec<Rect> = ids.iter().map(|id| plan.rect(id)).collect();
-    ids.iter().cloned().zip(in_cells(&rects, columns)).collect()
+    ids.iter().cloned().zip(in_cells(&rects, columns, plan.headed(ids))).collect()
 }
 
-/// The same for what is as large as `rects`.
-pub(crate) fn in_cells(rects: &[Rect], columns: Option<usize>) -> Vec<Rect> {
-    // A low, wide one before the others is their heading, and stands above them.
-    if let ([head, rest @ ..], None) = (rects, columns)
-        && !rest.is_empty()
-        && rest.iter().all(|r| r.width < head.width && r.height > head.height * 2.0)
-    {
+/// The same for what is as large as `rects`. The first one stands above the others when it is their heading.
+pub(crate) fn in_cells(rects: &[Rect], columns: Option<usize>, headed: bool) -> Vec<Rect> {
+    if let ([head, rest @ ..], true) = (rects, headed) {
         let down = head.height + GAP;
-        let below = in_cells(rest, None).into_iter().map(|r| Rect { y: r.y + down, ..r });
+        let below = in_cells(rest, columns, false).into_iter().map(|r| Rect { y: r.y + down, ..r });
         return std::iter::once(Rect { x: 0.0, y: 0.0, ..*head }).chain(below).collect();
     }
     let widest = rects.iter().map(|r| r.width).fold(0.0, f64::max) + GAP;

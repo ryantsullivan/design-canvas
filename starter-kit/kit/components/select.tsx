@@ -8,8 +8,12 @@ import { cx, outer, part, useDirection, useValue } from './lib';
 /** Picks one of a few known choices. For long lists, use a Combobox. */
 export function Select(props: ComponentProps<typeof RSelect.Root>) {
   const [dir, mark] = useDirection(props.dir);
-  if (!dir) return mark;
-  return <RSelect.Root {...props} dir={dir} />;
+  return (
+    <>
+      {mark}
+      <RSelect.Root {...props} dir={dir} />
+    </>
+  );
 }
 
 export interface SelectTriggerProps extends ComponentProps<typeof RSelect.Trigger> {
@@ -178,58 +182,60 @@ export function Combobox(props: ComboboxProps) {
   const label = options.find((o) => o.value === picked)?.label;
   const field = useField(rest);
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
   return (
-    <RPopover.Root open={open} onOpenChange={setOpen}>
-      <RPopover.Trigger asChild>
-        <button
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          className={cx('k-input', 'k-select-trigger', `k-control-${size}`, className)}
-          data-placeholder={label === undefined ? '' : undefined}
-          {...field}
-          {...rest}
-        >
-          <span className="k-truncate">{label ?? placeholder}</span>
-          <Icon name="chevrons-up-down" size="sm" />
-        </button>
-      </RPopover.Trigger>
-      <RPopover.Portal>
-        <RPopover.Content
-          align="start"
-          sideOffset={4}
-          collisionPadding={8}
-          aria-label={searchPlaceholder}
-          className="k-menu k-combobox-content"
-          onOpenAutoFocus={keepFocusOutside}
-          dir={dir}
-        >
-          <C label={searchPlaceholder}>
-            <CommandInput placeholder={searchPlaceholder} />
-            <CommandList>
-              <CommandEmpty>{emptyText}</CommandEmpty>
-              {options.map((o) => (
-                <C.Item
-                  key={o.value}
-                  value={o.value}
-                  keywords={[o.label]}
-                  className="k-menu-item"
-                  onSelect={() => {
-                    setOwn(o.value);
-                    onValueChange?.(o.value);
-                    setOpen(false);
-                  }}
-                >
-                  <span className="k-truncate">{o.label}</span>
-                  {o.value === picked && <Icon name="check" size="sm" className="k-menu-check" />}
-                </C.Item>
-              ))}
-            </CommandList>
-          </C>
-        </RPopover.Content>
-      </RPopover.Portal>
-    </RPopover.Root>
+    <>
+      {mark}
+      <RPopover.Root open={open} onOpenChange={setOpen}>
+        <RPopover.Trigger asChild>
+          <button
+            type="button"
+            role="combobox"
+            aria-expanded={open}
+            className={cx('k-input', 'k-select-trigger', `k-control-${size}`, className)}
+            data-placeholder={label === undefined ? '' : undefined}
+            {...field}
+            {...rest}
+          >
+            <span className="k-truncate">{label ?? placeholder}</span>
+            <Icon name="chevrons-up-down" size="sm" />
+          </button>
+        </RPopover.Trigger>
+        <RPopover.Portal>
+          <RPopover.Content
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            aria-label={searchPlaceholder}
+            className="k-menu k-combobox-content"
+            onOpenAutoFocus={keepFocusOutside}
+            dir={dir}
+          >
+            <C label={searchPlaceholder}>
+              <CommandInput placeholder={searchPlaceholder} />
+              <CommandList>
+                <CommandEmpty>{emptyText}</CommandEmpty>
+                {options.map((o) => (
+                  <C.Item
+                    key={o.value}
+                    value={o.value}
+                    keywords={[o.label]}
+                    className="k-menu-item"
+                    onSelect={() => {
+                      setOwn(o.value);
+                      onValueChange?.(o.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="k-truncate">{o.label}</span>
+                    {o.value === picked && <Icon name="check" size="sm" className="k-menu-check" />}
+                  </C.Item>
+                ))}
+              </CommandList>
+            </C>
+          </RPopover.Content>
+        </RPopover.Portal>
+      </RPopover.Root>
+    </>
   );
 }
 

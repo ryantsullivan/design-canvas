@@ -438,6 +438,15 @@ fn a_heading_stands_above_what_comes_with_it() {
     let (head, a, b) = (at(&board, "head"), at(&board, "a"), at(&board, "b"));
     assert_eq!((a.x, a.y), (head.x, head.bottom() + 40.0));
     assert_eq!((b.x, b.y), (a.right() + 40.0, a.y));
+
+    // Whatever is under it and however many columns that has, but a picture is no heading.
+    board.items.get_mut("b").unwrap().set_rect(Rect::new(0.0, 0.0, 200.0, 40.0));
+    grid(&mut board, &ids(["head", "a", "b"]), Some(1)).unwrap();
+    let (head, a, b) = (at(&board, "head"), at(&board, "a"), at(&board, "b"));
+    assert_eq!((a.y, b.y), (head.bottom() + 40.0, a.bottom() + 40.0));
+    board.items.get_mut("head").unwrap().kind = ItemKind::Image;
+    grid(&mut board, &ids(["head", "a", "b"]), None).unwrap();
+    assert_eq!(at(&board, "a").y, at(&board, "head").y);
 }
 
 #[test]

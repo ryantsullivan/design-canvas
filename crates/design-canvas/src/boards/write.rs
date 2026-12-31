@@ -404,7 +404,8 @@ fn make(
         };
         let mut item = Item::new(&id, kind);
         set_fields(&mut item, args)?;
-        if args["width"].is_null() {
+        // One with a place of its own may have something beside it.
+        if ["width", "x", "y"].iter().all(|field| args[field].is_null()) {
             widen_text(&mut item);
         }
         if args["height"].is_null() {

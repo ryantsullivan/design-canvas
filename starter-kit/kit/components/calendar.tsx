@@ -64,22 +64,24 @@ export function Calendar({
     ...(weekends ? [] : [{ dayOfWeek: [0, 6] }]),
   ];
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
   return (
-    <DayPicker
-      showOutsideDays
-      labels={{ labelDayButton: dayLabel }}
-      className={className}
-      classNames={{ ...CLASSES, ...classNames }}
-      components={{
-        Chevron: ({ orientation }) => (
-          <Icon name={orientation === 'left' ? 'chevron-left' : 'chevron-right'} />
-        ),
-      }}
-      {...rest}
-      dir={dir}
-      disabled={off}
-    />
+    <>
+      {mark}
+      <DayPicker
+        showOutsideDays
+        labels={{ labelDayButton: dayLabel }}
+        className={className}
+        classNames={{ ...CLASSES, ...classNames }}
+        components={{
+          Chevron: ({ orientation }) => (
+            <Icon name={orientation === 'left' ? 'chevron-left' : 'chevron-right'} />
+          ),
+        }}
+        {...rest}
+        dir={dir}
+        disabled={off}
+      />
+    </>
   );
 }
 
@@ -133,57 +135,59 @@ export function DatePicker(props: DatePickerProps) {
   const label = rest['aria-label'];
   const field = useField(rest);
   const [dir, mark] = useDirection(rest.dir);
-  if (!dir) return mark;
   const named = label
     ? { 'aria-label': `${label}, ${shown}` }
     : labelId
       ? { 'aria-labelledby': `${labelId} ${shownId}` }
       : {};
   return (
-    <RPopover.Root open={open} onOpenChange={setOpen}>
-      <RPopover.Trigger asChild>
-        <button
-          type="button"
-          className={cx(
-            'k-input',
-            'k-select-trigger',
-            'k-date-trigger',
-            `k-control-${size}`,
-            className,
-          )}
-          data-placeholder={picked ? undefined : ''}
-          {...field}
-          {...rest}
-          {...named}
-        >
-          <Icon name="calendar" />
-          <span id={shownId} className="k-truncate">
-            {shown}
-          </span>
-        </button>
-      </RPopover.Trigger>
-      <RPopover.Portal>
-        <RPopover.Content
-          align="start"
-          sideOffset={4}
-          collisionPadding={8}
-          aria-label={placeholder}
-          className="k-popover k-popover-calendar"
-          onOpenAutoFocus={focusDay}
-          dir={dir}
-        >
-          <Calendar
-            mode="single"
-            selected={picked}
-            defaultMonth={picked}
-            onSelect={(date) => {
-              setOwn(date);
-              onValueChange?.(date);
-              setOpen(false);
-            }}
-          />
-        </RPopover.Content>
-      </RPopover.Portal>
-    </RPopover.Root>
+    <>
+      {mark}
+      <RPopover.Root open={open} onOpenChange={setOpen}>
+        <RPopover.Trigger asChild>
+          <button
+            type="button"
+            className={cx(
+              'k-input',
+              'k-select-trigger',
+              'k-date-trigger',
+              `k-control-${size}`,
+              className,
+            )}
+            data-placeholder={picked ? undefined : ''}
+            {...field}
+            {...rest}
+            {...named}
+          >
+            <Icon name="calendar" />
+            <span id={shownId} className="k-truncate">
+              {shown}
+            </span>
+          </button>
+        </RPopover.Trigger>
+        <RPopover.Portal>
+          <RPopover.Content
+            align="start"
+            sideOffset={4}
+            collisionPadding={8}
+            aria-label={placeholder}
+            className="k-popover k-popover-calendar"
+            onOpenAutoFocus={focusDay}
+            dir={dir}
+          >
+            <Calendar
+              mode="single"
+              selected={picked}
+              defaultMonth={picked}
+              onSelect={(date) => {
+                setOwn(date);
+                onValueChange?.(date);
+                setOpen(false);
+              }}
+            />
+          </RPopover.Content>
+        </RPopover.Portal>
+      </RPopover.Root>
+    </>
   );
 }

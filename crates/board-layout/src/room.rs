@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use design_model::{Board, End, Item, ItemKind, Rect, Route};
 
 use crate::groups::cells;
+use crate::text::SIZE;
 use crate::{GAP, LayoutError, PAD, TITLE, WIDE_GAP, fit_text};
 
 /// New places by item id.
@@ -19,6 +20,8 @@ pub(crate) struct Plan {
     /// What each thing is in: a section, or the item that a sticker or a stroke sits on.
     parent: BTreeMap<String, String>,
     sections: BTreeSet<String>,
+    /// How large loose words are set.
+    words: BTreeMap<String, f64>,
 }
 
 fn free_ends(arrow: &Item) -> impl Iterator<Item = (String, Rect)> {
@@ -49,6 +52,7 @@ impl Plan {
             plan.rects.extend(free_ends(item));
             let Some(rect) = item.rect() else { continue };
             plan.rects.insert(item.id.clone(), rect);
+            plan.hear(item);
             if item.is_section() {
                 plan.sections.insert(item.id.clone());
                 sections.push((item.id.as_str(), rect));
@@ -79,6 +83,13 @@ impl Plan {
         plan
     }
 
+    /// Keep how large the words of an item are, when it is words alone.
+    fn hear(&mut self, item: &Item) {
+        if item.kind == ItemKind::Text {
+            self.words.insert(item.id.clone(), item.words_size().unwrap_or(SIZE));
+        }
+    }
+
     /// Write the places back.
     pub(crate) fn write(self, board: &mut Board) {
         for (id, rect) in self.rects {
@@ -92,6 +103,18 @@ impl Plan {
                 item.set_rect(rect);
             }
         }
+    }
+
+    /// Whether the first of some items is words that go over the others: wider than each of them, and larger
+    /// than other words.
+    pub(crate) fn headed(&self, ids: &[String]) -> bool {
+        let [head, rest @ ..] = ids else { return false };
+        let Some(size) = self.words.get(head) else { return false };
+        let under = |id: &String| {
+            self.rect(id).width < self.rect(head).width
+                && self.words.get(id).is_none_or(|other| other < size)
+        };
+        !rest.is_empty() && rest.iter().all(under)
     }
 
     pub(crate) fn rect(&self, id: &str) -> Rect {
@@ -684,7 +707,9 @@ fn pack_in(
     let mut plan = Plan::default();
     let mut nested = Vec::new();
     for id in ids {
-        let mut rect = board.items.get(id)?.rect().unwrap_or_default();
+        let item = board.items.get(id)?;
+        plan.hear(item);
+        let mut rect = item.rect().unwrap_or_default();
         let mut own = Places::new();
         if let Some((width, height)) = pack_in(board, inside, Some(id), &mut own) {
             (rect.width, rect.height) = (width, height);

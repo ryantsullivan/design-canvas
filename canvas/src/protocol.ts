@@ -39,6 +39,8 @@ export interface LaidOut {
   says?: string;
   /** Whether words stand straight in it. */
   words?: true;
+  /** The name of the first icon that it draws by itself, or nothing in it when it does not say which. */
+  icon?: string;
   /** For free words without a width, which are as wide as they need up to the edge of what they are in: the
    * width that keeps their lines as they are, and how far they can go to the end before it is needed. */
   hugs?: { width: 'max-content' | number; room: number };

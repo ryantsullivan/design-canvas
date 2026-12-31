@@ -375,6 +375,9 @@ function measure(): LaidOut[] {
       free,
     };
     if (wrap) node.part = true;
+    const icon = el.querySelector<SVGElement>('svg');
+    if (icon && icon.parentElement?.closest('[data-dc-id]') === el && !icon.dataset.dcId)
+      node.icon = icon.dataset.icon ?? '';
     if (fixed.has(wrap ? key : el)) node.fixed = true;
     if (looped.has(idOf(key)) || wraps.some((w) => w.tops.some((top) => top.contains(el)))) {
       const says = saidIn(el);
@@ -1854,11 +1857,16 @@ addEventListener(
       if (done && e.isTrusted) {
         e.preventDefault();
         finish('keys', e.key === 'Tab' ? onwards(e.shiftKey ? -1 : 1) : undefined);
-      } else if (pressed(e, UNDO) && e.isTrusted && untouched()) {
-        // Nothing was typed in the cell yet, so it is the row or the column that is taken back.
+      } else if (pressed(e, UNDO) && e.isTrusted) {
         e.preventDefault();
-        finish('keys');
-        return hand(e);
+        const was = retyping.el.innerHTML;
+        // Nothing was typed in a cell yet, so it is the row or the column that is taken back.
+        if (!untouched()) document.execCommand('undo');
+        if (retyping.el.innerHTML === was) {
+          // With nothing left to take back in the words, the page goes on with what was done before them.
+          finish('keys');
+          return hand(e);
+        }
       } else if (pressed(e, FIND) && e.isTrusted) {
         // The page finds words, in this artboard and the others. The browser would only look here.
         finish('keys');

@@ -66,7 +66,7 @@ test('an icon is chosen from a grid of pictures, by an everyday word', async ({
   await expect(field).toHaveText(/Users/);
   await expect(field).toBeFocused();
   await field.click();
-  await choice.getByRole('button', { name: 'No icon' }).click();
+  await choice.getByRole('button', { name: 'Take this icon off' }).click();
   await has(engine, /<NavItem href/);
   await expect(field).toHaveText(/None/);
 
@@ -75,6 +75,23 @@ test('an icon is chosen from a grid of pictures, by an everyday word', async ({
   await canvas.frame('Launch poster').getByText('Boats').waitFor();
   await canvas.click('Launch poster', 60, 56);
   await expect(canvas.field('Icon')).toHaveAccessibleName('Icon: Boat, not in this kit');
+});
+
+test('a setting says which icon a component shows by itself', async ({ engine, canvas }) => {
+  await draw(
+    engine,
+    'Alert, AlertTitle',
+    '',
+    '<Alert tone="warning"><AlertTitle>Low water</AlertTitle></Alert>',
+  );
+  await canvas.frame('Launch poster').getByText('Low water').waitFor();
+  await canvas.label('Launch poster').click();
+  await canvas.page.keyboard.press('Enter');
+  await expect(canvas.picked).toHaveCount(1);
+  const field = canvas.field('Icon');
+  await expect(field).toHaveAccessibleName('Icon: Triangle alert');
+  await expect(field.locator('.dz-icon-picture')).toBeVisible();
+  await expect(field).toHaveAttribute('data-unset', 'true');
 });
 
 test('an icon goes on an artboard by what it stands for', async ({ engine, canvas, page }) => {

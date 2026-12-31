@@ -25,6 +25,7 @@ export function Icon({ name, size = 'md', label, className, ...rest }: IconProps
       strokeLinecap="round"
       strokeLinejoin="round"
       className={cx('k-icon', `k-icon-${size}`, className)}
+      data-icon={name}
       data-missing={drawing === undefined ? name : undefined}
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       {...rest}

@@ -7,6 +7,7 @@ import {
   ToolbarButton,
   ToolbarSeparator,
 } from '@canvas/design';
+import { useTellsPlace } from './barPlace';
 import { beside } from './beside';
 import type { Artboard } from './design';
 import type { Editor, State } from './editor';
@@ -101,20 +102,34 @@ function inTheWay(editor: Editor, state: State, artboard: Artboard): Box[] {
 const SIGNS = 130;
 
 /** The actions for what is selected, just above it. */
-export function FloatingBar({ editor, state }: { editor: Editor; state: State }) {
+export function FloatingBar({
+  editor,
+  state,
+  onPlace,
+}: {
+  editor: Editor;
+  state: State;
+  /** Where it is, or null when it does not show. */
+  onPlace: (box: Box | null) => void;
+}) {
   const { selection, view, window: room } = state;
   const back = useHandBack(() => editor.focusCanvas());
   const talk = useTalk(editor.talk);
   const lying = useContext(Lying);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const bar = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
-    const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
+  const shown = useTellsPlace(onPlace);
+  const bar = useCallback(
+    (el: HTMLDivElement | null) => {
+      shown.current = el;
+      if (!el) return;
+      const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
+      measure();
+      const watch = new ResizeObserver(measure);
+      watch.observe(el);
+      return () => watch.disconnect();
+    },
+    [shown],
+  );
   const box = editor.selectedBox();
   const { open, draft } = talk;
   // Nothing in it works while the canvas is away. An open comment is what the person is at, and it lies there.

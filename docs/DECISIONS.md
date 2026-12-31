@@ -1016,3 +1016,7 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-30: the AI's mark of a suggested arrow stands over the start of the arrow's words, and a comment on an arrow
   has its pin at the end of them and its glow around them. An arrow without words has both halfway along it. At a
   corner of all that an arrow spans, as with other items, they lay on its words or in the shape beside it.
+- 2026-12-31: Ctrl+Z while words are written takes back the typing first and then goes on with the step before, as
+  Undo in the top bar does. The browser's own undo stops at the words, which looked as if nothing was left.
+- 2026-12-31: the frame tells which icon a component draws by itself (`icon` of a node, from `data-icon` on the kit's
+  icon), so that its setting shows that one while none is chosen. A kit without `data-icon` gets "Its own".

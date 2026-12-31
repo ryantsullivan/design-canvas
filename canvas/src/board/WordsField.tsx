@@ -5,7 +5,7 @@ import { toScreen } from '../view';
 import { inkOf } from './colors';
 import { nameOf, type BoardEditor, type State } from './editor';
 import { besideTitle, boxOf, holdsWords, isBold, titleLine, type Item } from './items';
-import { pressed, sendsWords } from '../commands';
+import { pressed, sendsWords, UNDO } from '../commands';
 import { boldIn, piecesOf } from './bolds';
 import { hasNext } from './next';
 import { halfway } from './route';
@@ -118,6 +118,17 @@ export function WordsField({
             e.preventDefault();
             e.stopPropagation();
             editor.boldMarked(...some);
+            return;
+          }
+          if (pressed(e.nativeEvent, UNDO)) {
+            e.preventDefault();
+            e.stopPropagation();
+            const { value } = e.currentTarget;
+            document.execCommand('undo');
+            // With nothing left to take back in the words, it goes on with what was done before them.
+            if (e.currentTarget.value !== value) return;
+            editor.undo('undo');
+            editor.focusCanvas();
             return;
           }
           if (sendsWords(e) && hasNext(item)) {

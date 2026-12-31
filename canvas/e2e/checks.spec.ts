@@ -261,6 +261,11 @@ test('missing states are listed until they are there, and all of it works by key
   await expect
     .poll(async () => (await checked(engine, 'inbox')).findings.map((f) => f.message))
     .toEqual([expect.stringContaining('has no artboard yet for when it is showing an error')]);
+  await expect(async () => {
+    if ((await missing.count()) === 0) await page.keyboard.press('Shift+F');
+    await expect(missing).toContainText('You can add it in the properties.', { timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press('Escape');
   await engine.call('add_artboard', { artboards: states.slice(2) });
   await expect(inbox).toHaveCount(0);
 });

@@ -54,9 +54,12 @@ function offScale(message: string): string {
   return `${what} is not one of the kit’s. ${named(close)}`;
 }
 
-function plainly({ rule, message }: Finding): string {
+function plainly({ rule, message, missing }: Finding): string {
   if (rule === 'missing-state')
-    return message.replace(/ Add each as .*$/, ' You can add them in the properties.');
+    return message.replace(
+      / Add each as .*$/,
+      ` You can add ${missing?.length === 1 ? 'it' : 'them'} in the properties.`,
+    );
   if (rule === 'off-scale') return offScale(message);
   const said = named(message);
   if (rule === 'raw-color')

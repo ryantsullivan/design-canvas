@@ -1,4 +1,5 @@
 import { laysAs } from './insert';
+import { useBarPlace } from './barPlace';
 import { ClaudeTag } from './ClaudeTag';
 import { standOff } from './handles';
 import { lineSaid, shownBetween, type Ends, type Straight } from './straight';
@@ -1446,6 +1447,8 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
     return distances(only.box, other);
   }, [alt, only, picked, dragging, hoveredOn, hoveredNode, editor]);
 
+  /** Where the bar over what is selected lies, which Claude's name keeps off. */
+  const [bar, placeBar] = useBarPlace();
   const { claude } = state;
   const claudeOn = claude?.artboard && design.artboards.find((a) => a.id === claude.artboard);
   const claudeNodes =
@@ -1470,6 +1473,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         ...pinsOf(talking, editor.find, view, namesOf(editor, state)),
         ...(talking.card ? [talking.card] : []),
         ...namesOf(editor, state),
+        ...(bar ? [bar] : []),
       ]
     : [];
   /** The words that Claude's name is not to cover. */
@@ -2051,7 +2055,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         tool === 'select' &&
         state.references.length === 0 && (
           <>
-            <FloatingBar editor={editor} state={state} />
+            <FloatingBar editor={editor} state={state} onPlace={placeBar} />
             <NoteBar editor={editor} state={state} />
           </>
         )}

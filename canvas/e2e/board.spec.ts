@@ -2444,6 +2444,27 @@ const ADA = [
 /** The first picture of a board takes a while on a busy machine. */
 const DRAWN = { timeout: 15_000 };
 
+test('Ctrl+Z goes on past the words that are being written', async ({ board, page }) => {
+  await board.tool('Sticky note');
+  await page.mouse.click(400, 400);
+  await page.keyboard.type('One');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.locator('textarea.dz-words')).toHaveValue('');
+  await page.keyboard.type('Two');
+  const texts = () =>
+    board
+      .items()
+      .map((i) => i.text ?? '')
+      .sort();
+  await expect.poll(texts).toEqual(['One', 'Two']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(texts).toEqual(['', 'One']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(texts).toEqual(['One']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => texts().join()).toBe('');
+});
+
 test('a board has its versions, and one comes back in a step that can be undone', async ({
   board,
   page,

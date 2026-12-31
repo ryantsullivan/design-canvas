@@ -590,9 +590,14 @@ function placedAs(editor: Editor, state: State, alone: boolean, low: boolean): P
     const seen = inSight(at, room);
     if (alone && active !== s && (!seen || others.some((a) => covered(card, a.box) > 0)))
       return null;
+    // Nor may it hide what the person works on, on a screen with no room beside that. Its mark leads back.
+    const hides = inIt.some((b) => {
+      const part = covered(b, { x: 0, y: 0, ...room });
+      return part > 0 && covered(card, b) > part / 3;
+    });
     const shows =
-      active === s ||
-      (!short && seen && at.w >= NARROW && (alone || card.covers <= covered(card, at)));
+      (active === s && !hides) ||
+      (!short && !hides && seen && at.w >= NARROW && (alone || card.covers <= covered(card, at)));
     const under = { x: at.x + at.w / 2, y: at.y + at.h + 6 };
     const spot = { x: under.x - MARK / 2, y: under.y, w: MARK, h: MARK };
     // Always in sight, since it is the way to the card.

@@ -446,6 +446,8 @@ export interface Finding {
   /** The id of the element it is about. */
   element?: string;
   line?: number;
+  /** The states that a screen has no artboard for. */
+  missing?: string[];
 }
 
 /** All that decides how an artboard looks. */

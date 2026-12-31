@@ -595,6 +595,21 @@ test('zoomed in to 400% the bar is one short row over the canvas', async ({ canv
   }
 });
 
+test('a card with no room beside what is picked folds to its mark', async ({ canvas, page }) => {
+  canvas.suggest('poster', 'Clearer.', (code) => code.replace('Requests, sorted', 'All in order'));
+  const card = page.locator('.dz-suggestion');
+  await expect(card).toBeVisible();
+  await canvas.click('Launch poster', 100, 80);
+  await expect(canvas.picked).toHaveCount(1);
+  await resized(page, 720, 450);
+  await page.keyboard.press('Shift+2');
+  await expect(card).toHaveCount(0);
+  // The mark leads back to it, and then nothing but the artboard is picked.
+  await page.locator('.dz-suggestion-mark').click();
+  await expect(card).toBeVisible();
+  await expect(canvas.picked).toHaveCount(0);
+});
+
 test('zoomed in to 400% the only suggestion opens with its reason', async ({ canvas, page }) => {
   const before = 'Three requests';
   canvas.suggest('inbox', 'Clearer.', (code) => code.replace(before, 'All three'));

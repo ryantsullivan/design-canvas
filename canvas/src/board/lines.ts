@@ -2,7 +2,7 @@
 // so a large board finds them a few at a time and draws the others straight until then.
 import { meets, type Box, type Point } from '../geometry';
 import { boundTo, boxOf, isTwin, type Item, type Items, type ItemSide } from './items';
-import { halfway, LABEL, placeWords, type Said, type Spot } from './label';
+import { halfway, isOver, LABEL, placeWords, type Said, type Spot } from './label';
 import { apart, branchOf, placed, routeOf, stemOf, type Run } from './route';
 import { middle } from './shapes';
 
@@ -245,15 +245,45 @@ export class Lines {
     // Those to other children begin on the same stem.
     const others = lines.filter((_, i) => !stem || off[i]!.from?.item !== arrow.from?.item);
     const [busy, texts] = [runsOf(others), lines.flatMap(saidOn)];
-    const path =
-      (stem && branchOf(arrow, items, inWay, boxes, busy, texts, stem)) ||
-      routeOf(arrow, items, inWay, boxes, runsOf(lines), texts);
+    const branch = stem && branchOf(arrow, items, inWay, boxes, busy, texts, stem);
+    const route = (one: Item) => routeOf(one, items, inWay, boxes, runsOf(lines), texts);
+    let path = branch || route(arrow);
     const lies = (id: string) => isInWay(items.get(id) ?? this.items.get(id) ?? arrow);
     const moved = [...(boxes ?? [])].flatMap(([id, box]) => (lies(id) ? [box] : []));
     const things = (box: Box) => [...inWay(box, []), ...moved.filter((b) => meets(b, box))];
-    const said = placeWords(arrow, path, things, runsOf(lines), texts);
+    let said = placeWords(arrow, path, things, runsOf(lines), texts);
+    if (said && !branch && path && this.isShort(arrow, items, path, said, boxes)) {
+      // Between two that are beside each other there is no room for the words, but there is below or above.
+      for (const side of ['bottom', 'top'] as const) {
+        const { from, to } = arrow;
+        const way = route({ ...arrow, from: { ...from!, side }, to: { ...to!, side } });
+        const there = placeWords(arrow, way, things, runsOf(lines), texts);
+        if (!there) continue;
+        const area = around(said.area, there.area);
+        if (there.wrong < said.wrong) [path, said] = [way, there];
+        said = { ...said, area };
+        if (said.wrong === 0) break;
+      }
+    }
     if (path && said) words.set(path, said);
     return path;
+  }
+
+  /** Whether a line goes straight from one item to the next and is too short for its words, which hide some of
+   * what the items say. The sides that it was drawn between face each other then, and give way. */
+  private isShort(
+    { from, to, route }: Item,
+    items: Items,
+    path: Point[],
+    { box }: Said,
+    boxes?: Map<string, Box>,
+  ): boolean {
+    if (route === 'straight' || route === 'curved' || path.length !== 2) return false;
+    if (!from?.item || !to?.item) return false;
+    const [a, b] = path as [Point, Point];
+    if (Math.abs(a.y - b.y) > Math.abs(a.x - b.x)) return false;
+    const [one, other] = [placed(items, from, boxes)!.box, placed(items, to, boxes)!.box];
+    return !meets(one, other) && isOver(box, [one, other]);
   }
 
   /** The arrows on each item. */

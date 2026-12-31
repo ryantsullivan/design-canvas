@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use design_model::{Board, End, Item, ItemKind, ItemSide, Rect, Route, Shape};
 
-use crate::label::{Spot, place_words};
+use crate::label::{Spot, is_over, place_words};
 use crate::shapes::{SIDES, away, leaves, outline, touch};
 
 /// Across and down, in CSS pixels.
@@ -833,6 +833,27 @@ fn runs(line: &Line) -> impl Iterator<Item = Run> + '_ {
     path.windows(2).map(|two| (two[0], two[1]))
 }
 
+/// Whether a line goes straight from one item to the next and is too short for its words, which hide some of what
+/// the items say. The sides that it was drawn between face each other then, and give way.
+fn is_short(board: &Board, arrow: &Item, line: &Line) -> bool {
+    let (Some(from), Some(to), Some(spot), [a, b]) =
+        (&arrow.from, &arrow.to, line.words, &line.path[..])
+    else {
+        return false;
+    };
+    if matches!(arrow.route, Route::Curved | Route::Straight)
+        || from.item.is_none()
+        || to.item.is_none()
+        || (a.1 - b.1).abs() > (a.0 - b.0).abs()
+    {
+        return false;
+    }
+    let (Some(from), Some(to)) = (placed(board, Some(from)), placed(board, Some(to))) else {
+        return false;
+    };
+    !from.area.meets(&to.area) && is_over(&spot.area, [from.area, to.area])
+}
+
 /// The lines of all arrows that lead somewhere, by id.
 pub fn lines(board: &Board) -> BTreeMap<&str, Line> {
     let things: Vec<(&str, Rect)> = board
@@ -890,11 +911,39 @@ pub fn lines(board: &Board) -> BTreeMap<&str, Line> {
             let is_free = pieces.all(|two| shares(two[0], two[1], &busy, AGAINST) == 0.0);
             is_free.then_some(path)
         });
-        let path = branch.or_else(|| route(board, arrow, &things, &all, &words, None));
-        let line = path.map(|path| {
+        let line = |arrow: &Item, path: Vec<Point>| {
             let words = place_words(&arrow.text, &path, &boxes, &all, &words);
             Line { path, words }
-        });
+        };
+        let around = |arrow: &Item| route(board, arrow, &things, &all, &words, None);
+        let line = match branch {
+            Some(path) => Some(line(arrow, path)),
+            None => around(arrow).map(|path| {
+                let mut best = line(arrow, path);
+                if !is_short(board, arrow, &best) {
+                    return best;
+                }
+                // Between two that are beside each other there is no room for the words, but there is below
+                // or above.
+                for side in [ItemSide::Bottom, ItemSide::Top] {
+                    let mut other = arrow.clone();
+                    for end in [&mut other.from, &mut other.to].into_iter().flatten() {
+                        end.side = Some(side.clone());
+                    }
+                    let Some(there) = around(&other).map(|path| line(arrow, path)) else {
+                        continue;
+                    };
+                    let wrong = |line: &Line| line.words.map_or(usize::MAX, |spot| spot.wrong);
+                    if wrong(&there) < wrong(&best) {
+                        best = there;
+                    }
+                    if wrong(&best) == 0 {
+                        break;
+                    }
+                }
+                best
+            }),
+        };
         found.push(Found { arrow, reach, line });
     }
     found.into_iter().filter_map(|one| Some((one.arrow.id.as_str(), one.line?))).collect()

@@ -613,7 +613,7 @@ export function SelectField({
             data-setting={name}
             data-unset={now === EMPTY || undefined}
             disabled={inCode(value)}
-            aria-label={`${label}: ${said}`}
+            aria-label={`${label}: ${said}${now === EMPTY && inUse && value === null ? ', by default' : ''}`}
           >
             {swatch && (
               <span className="dz-swatch" style={{ background: swatch }} aria-hidden="true" />

@@ -38,6 +38,7 @@ import {
   MoreHorizontal,
   PencilLine,
   RotateCcw,
+  Sparkles,
   Trash2,
   X,
 } from './icons';
@@ -724,6 +725,9 @@ function NewThread({
   return (
     <ThreadCard active claude={state.toClaude}>
       <header className="dz-thread-head">
+        {state.toClaude && !talk.copy && (
+          <Sparkles size={14} aria-hidden="true" className="dz-ask" />
+        )}
         <span className="dz-thread-name">{about.name}</span>
       </header>
       {quote && <ThreadQuote>{quote}</ThreadQuote>}

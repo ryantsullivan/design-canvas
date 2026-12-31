@@ -139,6 +139,8 @@ test('from the words of a comment Tab goes to the tick, and Ctrl+Enter sends fro
   await page.keyboard.press('Space');
   await expect(tick).toBeChecked();
   await expect(tick).toBeFocused();
+  // It says from the start that it goes to the AI, as it does once it is there.
+  await expect(card.locator('header .dz-ask')).toBeVisible();
   await page.keyboard.press('Control+Enter');
   const open = thread(canvas, 'Heading 1, Launch poster');
   await expect(open).toContainText('Shorter, please');
@@ -153,6 +155,7 @@ test('an unticked comment stays for people, and the choice is remembered', async
   await canvas.click('Launch poster', ...HEADING);
   const card = draft(canvas, 'Heading 1, Launch poster');
   await expect(card.getByRole('checkbox', { name: 'Send to the AI' })).not.toBeChecked();
+  await expect(card.locator('header .dz-ask')).toHaveCount(0);
   await card.getByRole('textbox').fill('Legal must read this');
   await card.getByRole('button', { name: 'Comment', exact: true }).click();
   const open = thread(canvas, 'Heading 1, Launch poster');

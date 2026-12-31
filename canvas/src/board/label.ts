@@ -96,12 +96,20 @@ const boxAt = (p: Point, { w, h }: { w: number; h: number }): Box => ({
   h,
 });
 
+/** Whether words between two items lie over what is in one of them, further than its margin goes. */
+export const isOver = (words: Box, ends: Box[]): boolean =>
+  ends.some(({ x, y, w, h }) =>
+    meets(words, { x: x + PAD, y: y + PAD, w: w - 2 * PAD, h: h - 2 * PAD }),
+  );
+
 export interface Said {
   spot: Spot;
   /** About where the words are. */
   box: Box;
   /** All that was looked at for them: what comes there can move them. */
   area: Box;
+  /** How much is wrong with the place; 0 for a good one. */
+  wrong: number;
 }
 
 /**
@@ -164,7 +172,7 @@ export function placeWords(
       (hides ? 5 : 0) + 3 * through + 2 * things(box).filter((b) => meets(b, box)).length;
     if (wrong < least) {
       least = wrong;
-      best = { spot: { ...p, room }, box, area: box };
+      best = { spot: { ...p, room }, box, area: box, wrong };
     }
     return wrong === 0;
   };

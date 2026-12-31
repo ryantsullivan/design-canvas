@@ -1451,6 +1451,11 @@ button.dz-problem[data-state='open'] {
   margin-bottom: var(--space-2);
 }
 
+.dz-thread-head > .dz-ask {
+  flex: none;
+  margin-right: var(--space-1);
+}
+
 .dz-thread-name {
   flex: 1;
   overflow: hidden;

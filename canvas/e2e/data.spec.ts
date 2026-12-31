@@ -336,7 +336,8 @@ test('a calendar says which days can be picked, and a month opens to pick one fr
   // An arrow key makes it a day again, and Escape takes back what was typed.
   await first.press('ArrowUp');
   await expect(canvas.properties.getByText('“weekends” is no day.')).toHaveCount(0);
-  await has(engine, /firstDay=\{new Date\(/);
+  await has(engine, /firstDay=\{new Date\(2030, 4, 10\)\}/);
+  await expect(first).toHaveValue('May 10, 2030');
   await first.fill('6/1/2031');
   await first.press('Escape');
   await expect(first).not.toHaveValue(/2031/);

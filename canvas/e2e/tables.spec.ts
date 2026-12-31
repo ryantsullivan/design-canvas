@@ -971,10 +971,23 @@ test('every text of a new row can be reached, also the second line of a cell', a
   await page.keyboard.press('Escape');
   await expect(open).toHaveCount(0);
   const cell = canvas.frame('Desk').locator('tbody tr').nth(3).locator('td').first();
-  const at = await cell.evaluate((e) => {
-    const { x, y, height } = e.getBoundingClientRect();
-    return { x: x + 40, y: y + height / 2 };
-  });
+  // Measured once the row is drawn without the words that were open in it.
+  const middle = async () =>
+    cell.evaluate((e) => {
+      const { x, y, height } = e.getBoundingClientRect();
+      return { x: x + 40, y: y + height / 2 };
+    });
+  let at = await middle();
+  await expect
+    .poll(
+      async () => {
+        const was = at.y;
+        at = await middle();
+        return at.y - was;
+      },
+      { intervals: [250] },
+    )
+    .toBe(0);
   const [x, y] = await canvas.at('Desk', at.x, at.y + 9);
   await expect
     .poll(async () => {

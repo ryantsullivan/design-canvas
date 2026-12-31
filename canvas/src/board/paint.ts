@@ -17,7 +17,8 @@ import {
 import type { Lines } from './lines';
 import type { Media } from './media';
 import type { Mark } from './review';
-import { halfway } from './route';
+import type { Spot } from './label';
+import { spotOn } from './lines';
 import { lies, outline, room } from './shapes';
 import { paintSticker, stickerOf } from './stickers';
 import { LINE, SIZE, isRtl, lineOf } from './letters';
@@ -374,11 +375,11 @@ function within(pen: Pen, scene: Scene, part: Box): boolean {
     if (heads !== 'none') head(pen, path.at(-1)!, path.at(-2)!);
     if (heads === 'both') head(pen, path[0]!, path[1]!);
     const line = path;
-    if (item.text && readable && item.id !== writing) labels.push(() => label(item, halfway(line)));
+    if (item.text && readable && item.id !== writing) labels.push(() => label(item, spotOn(line)));
   };
 
-  const label = (item: Item, at: Point) => {
-    const { lines } = labelOf(item);
+  const label = (item: Item, at: Spot) => {
+    const { lines } = labelOf(item, at.room);
     const ground = labelBox(item, at);
     const top = ground.y;
     const wash = washes.findLast(([b]) => contains(b, at))?.[1];

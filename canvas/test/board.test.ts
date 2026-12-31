@@ -24,9 +24,10 @@ import {
   type ItemSide,
 } from '../src/board/items';
 import { isRtl, steppedSize } from '../src/board/letters';
-import { Lines } from '../src/board/lines';
+import { Lines, spotOn } from '../src/board/lines';
 import { accepting, readSuggestions, withSuggestions } from '../src/board/review';
-import { halfway, routeOf } from '../src/board/route';
+import { halfway } from '../src/board/label';
+import { routeOf } from '../src/board/route';
 import { grownBy } from '../src/geometry';
 import { DARK, LIGHT, shownOn } from '../src/board/colors';
 import { dotsBeside } from '../src/board/dots';
@@ -347,6 +348,109 @@ describe('lines', () => {
       { x: 200, y: 100 },
       { x: 220, y: 100 },
     ]);
+  });
+
+  const box = (id: string, x: number, y: number, shape: Item['shape'] = 'rectangle'): Item => ({
+    ...note(id, x, y),
+    type: 'shape',
+    shape,
+    width: 200,
+    height: 100,
+  });
+  const link = (id: string, from: string, to: string, text?: string): Item => ({
+    ...arrow({ item: from }, { item: to }),
+    id,
+    ...(text && { text }),
+  });
+  const found = (...items: Item[]) => {
+    const all = board(...items);
+    const lines = new Lines();
+    lines.update(all);
+    return (id: string) => lines.of(all.get(id)!).path!;
+  };
+
+  it('show on both sides of their words, which stand beside a line that is too short for that', () => {
+    const near = [box('a', 0, 0), box('b', 280, 0), box('c', 600, 0)];
+    const path = found(
+      ...near,
+      link('short', 'a', 'b', 'when it is dry enough'),
+      link('ok', 'b', 'c', 'Yes'),
+    );
+    expect(spotOn(path('ok'))).toMatchObject({ x: 540, y: 50 });
+    const { y, room } = spotOn(path('short'));
+    // Between the two, in narrow lines over the arrow.
+    expect(room).toBeLessThanOrEqual(80);
+    expect(y).toBeLessThan(50 - 24);
+    expect(found(link('l', 'a', 'b', 'Hi'), ...near)('l')).toEqual(path('short'));
+  });
+
+  it('have words that never lie on those of another', () => {
+    const path = found(
+      box('a', 0, 0),
+      box('b', 0, 300),
+      link('down', 'a', 'b', 'When the tide is low'),
+      link('up', 'b', 'a', 'When the tide is high'),
+    );
+    const [one, two] = ['down', 'up'].map((id) => spotOn(path(id)));
+    // Each is about 170 wide.
+    expect(Math.abs(one!.x - two!.x) > 170 || Math.abs(one!.y - two!.y) >= 24).toBe(true);
+  });
+
+  it('take the way they keep while an end is dragged away from other children', () => {
+    const items = [box('p', 0, 0), box('a', 400, -300), box('b', 400, 0), box('c', 400, 300)];
+    const links = ['a', 'b', 'c'].map((id) => link(`to-${id}`, 'p', id));
+    const all = board(...items, ...links);
+    const lines = new Lines();
+    lines.update(all);
+    for (const { id } of links) lines.of(all.get(id)!);
+    const dragged = { ...links[1]!, to: { x: -300, y: 50 } };
+    const preview = lines.moving(dragged, new Map(), [dragged]);
+    expect(preview).toEqual([
+      { x: 0, y: 50 },
+      { x: -300, y: 50 },
+    ]);
+    lines.update(new Map(all).set('to-b', dragged));
+    expect(lines.of(dragged).path).toEqual(preview);
+  });
+
+  it('to several children leave the parent as one and look alike', () => {
+    const items = [box('p', 0, 0), box('a', 400, -300), box('b', 400, 0), box('c', 400, 300)];
+    const links = ['a', 'b', 'c'].map((id) => link(`to-${id}`, 'p', id));
+    const path = found(...items, ...links);
+    const [a, b, c] = [path('to-a'), path('to-b'), path('to-c')];
+    const [start, turn] = [
+      { x: 200, y: 50 },
+      { x: 224, y: 50 },
+    ];
+    expect(a).toEqual([start, turn, { x: 224, y: -250 }, { x: 400, y: -250 }]);
+    expect(b).toEqual([start, { x: 400, y: 50 }]);
+    expect(c).toEqual([start, turn, { x: 224, y: 350 }, { x: 400, y: 350 }]);
+    // The answers of a decision have a corner each.
+    const asked = found({ ...items[0]!, shape: 'diamond' }, ...items.slice(1), ...links);
+    expect(new Set(links.map(({ id }) => JSON.stringify(asked(id)[0]))).size).toBe(3);
+  });
+
+  it('keep apart from those between other items', () => {
+    const path = found(
+      box('a', 0, 0),
+      box('b', 900, 0),
+      box('wall', 450, 0),
+      box('c', 200, 10),
+      box('d', 700, 10),
+      link('one', 'a', 'b'),
+      link('two', 'c', 'd'),
+    );
+    const level = (p: Point[]) => p.slice(1).flatMap((q, i) => (q.y === p[i]!.y ? [q.y] : []));
+    const [one, two] = [level(path('one')), level(path('two'))];
+    expect(one.filter((y) => two.some((other) => Math.abs(y - other) < 6))).toEqual([]);
+  });
+
+  it('take no little step on a way with turns', () => {
+    // Out of the bottom by 24, which is 4 lower than the middle of what it leads to.
+    const items = [box('a', 0, 0, 'diamond'), box('b', 400, 70), box('c', 400, -130)];
+    const path = found(...items, link('l', 'a', 'b'), link('m', 'a', 'c'))('l');
+    for (const [i, q] of path.slice(1).entries())
+      expect(Math.abs(q.x - path[i]!.x) + Math.abs(q.y - path[i]!.y)).toBeGreaterThan(8);
   });
 
   it('are found again only when something near them changes', () => {

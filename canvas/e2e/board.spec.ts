@@ -434,6 +434,39 @@ test('a section goes past a note, and into line with one inside it', async ({ bo
   expect(board.item('w')!.x).toBe(60);
 });
 
+test('words beside a short arrow are pressed as the arrow is, and its bar leaves them to be read', async ({
+  board,
+  page,
+}) => {
+  const step = (id: string, x: number) => ({ id, type: 'shape', x, y: 0, width: 200, height: 100 });
+  await board.call('add_items', {
+    layout: 'none',
+    items: [
+      { ...step('a', 0), text: 'Sieve the sand' },
+      { ...step('b', 280), text: 'Label the finds' },
+      { id: 'l', type: 'arrow', from: 'a', to: 'b', text: 'when it is dry enough' },
+    ],
+  });
+  await expect.poll(() => board.item('l')).toBeTruthy();
+  const [a, b] = [await board.middle('a'), await board.middle('b')];
+  const zoom = (b[0] - a[0]) / 280;
+  // Three narrow lines, which stand on the arrow.
+  const words = [(a[0] + b[0]) / 2, a[1] - 40 * zoom] as const;
+  await page.keyboard.press('Escape');
+  await page.mouse.click(...words);
+  const bar = page.locator('.dz-floating').first();
+  await expect(bar).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { x, y, width, height } = (await bar.boundingBox())!;
+      const box = { x: words[0] - 34 * zoom, y: words[1] - 36 * zoom, w: 68 * zoom, h: 72 * zoom };
+      return meets({ x, y, w: width, h: height }, box);
+    })
+    .toBe(false);
+  await page.mouse.dblclick(...words);
+  await expect(page.locator('textarea')).toHaveValue('when it is dry enough');
+});
+
 test('what belongs to an arrow stands at its words, and covers none of them', async ({
   board,
   page,

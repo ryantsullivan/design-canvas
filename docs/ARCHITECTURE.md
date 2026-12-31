@@ -163,7 +163,7 @@ A design or a board whose file is damaged has no live document. Its page (`canva
 A board has a page of its own in the same workspace (`canvas/src/board/`). It has no frames: it draws
 its items on one canvas element (`paint.ts`), only those in view, and leaves out words too small to read.
 Selection marks, handles and the field for words are elements over it. Where an arrow runs is worked out
-from its items and never saved (`route.ts`). `lines.ts` keeps what was found, finds again only what a change
+from its items and never saved (`route.ts`), and so is where its words stand (`label.ts`). `lines.ts` keeps what was found, finds again only what a change
 touches, and spends a few milliseconds of each drawing on it, so that a large board shows straight lines
 for a moment rather than waiting. `canvas/src/tools.ts` and `ToolDock.tsx` are the toolbar, for any canvas.
 In a narrow window the tools without room go into a menu, and the one in hand always shows.
@@ -450,7 +450,7 @@ designs. `look` draws a board the same way, so Claude can see what it laid out.
 The page draws a board on a canvas and this draws it as HTML, so two things exist twice: the way arrows
 take and the colours. `canvas/test/board-draw.test.ts` holds them together. It writes the lines the page
 finds on made-up boards to `crates/board-draw/tests/lines.json`, and a Rust test finds the same ones. After
-a change to `route.ts` or `colors.ts`, run it with `--update` and make the crate follow.
+a change to `route.ts`, `label.ts`, `lines.ts` or `colors.ts`, run it with `--update` and make the crate follow.
 
 `convert_board` (`export/convert.rs`) makes something new in the project. `board-convert` first puts what a
 board says in order (`outline.rs`): sections from the top left are its parts, items that arrows join are

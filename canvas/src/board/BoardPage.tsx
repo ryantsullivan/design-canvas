@@ -680,6 +680,7 @@ function Board({ editor }: { editor: BoardEditor }) {
       title: 'Keyboard shortcuts',
       group: 'Panels',
       keys: 'Mod-/',
+      anywhere: ['Mod-/'],
       also: ['?'],
       keywords: ['help', 'keys', 'hotkeys'],
       enabled: true,

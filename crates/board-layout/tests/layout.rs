@@ -787,3 +787,76 @@ fn a_note_that_somebody_filled_with_small_words_keeps_its_size() {
     assert!(!stays_small(&many, &note(&"word ".repeat(600))));
     assert!(!stays_small(&many, &Item { font_size: Some(24.0), ..many.clone() }));
 }
+
+#[test]
+fn an_arrow_back_to_the_start_leaves_the_steps_in_their_order() {
+    // By their ids they would be in another order.
+    let steps = ["start", "out", "dig", "home"];
+    let mut board = Board::new("");
+    for id in steps {
+        note(&mut board, id, 0.0, 0.0);
+    }
+    for (from, to) in [("start", "out"), ("out", "dig"), ("dig", "home"), ("home", "start")] {
+        arrow(&mut board, from, to);
+    }
+    flow(&mut board, &ids(steps), Direction::Right).unwrap();
+    for two in steps.windows(2) {
+        assert!(at(&board, two[0]).right() < at(&board, two[1]).x, "{two:?}");
+    }
+
+    // One in the middle that waits, and what no arrow leads to comes first though it was given last.
+    arrow(&mut board, "dig", "out");
+    note(&mut board, "ask", 0.0, 0.0);
+    arrow(&mut board, "ask", "start");
+    flow(&mut board, &ids(["start", "out", "dig", "home", "ask"]), Direction::Right).unwrap();
+    for two in ["ask", "start", "out", "dig", "home"].windows(2) {
+        assert!(at(&board, two[0]).right() < at(&board, two[1]).x, "{two:?}");
+    }
+}
+
+#[test]
+fn a_tree_has_room_for_the_words_on_its_arrows() {
+    let mut board = Board::new("");
+    for id in ["lead", "pits", "tea"] {
+        note(&mut board, id, 0.0, 0.0);
+    }
+    arrow(&mut board, "lead", "pits");
+    arrow(&mut board, "lead", "tea");
+    for item in board.items.values_mut().filter(|item| item.is_arrow()) {
+        item.text = "on every dry day".into();
+    }
+    tree(&mut board, &ids(["lead", "pits", "tea"]), Direction::Right).unwrap();
+    assert!(at(&board, "pits").x - at(&board, "lead").right() > 180.0);
+}
+
+#[test]
+fn a_flow_has_room_for_the_words_on_its_arrows() {
+    let mut board = Board::new("");
+    for id in ["a", "b", "c"] {
+        note(&mut board, id, 0.0, 0.0);
+    }
+    arrow(&mut board, "a", "b");
+    arrow(&mut board, "b", "c");
+    // Of one line, which goes on the arrow and not under it.
+    board.items.values_mut().find(|item| item.is_arrow()).unwrap().text = "Not yet, ask".into();
+    flow(&mut board, &ids(["a", "b", "c"]), Direction::Right).unwrap();
+    let gap = |from, to| at(&board, to).x - at(&board, from).right();
+    assert!(gap("a", "b") > 100.0 && gap("b", "c") < 100.0);
+}
+
+#[test]
+fn steps_that_go_round_in_a_section_begin_where_they_did() {
+    let steps = ["start", "out", "dig", "home"];
+    let mut board = Board::new("");
+    section(&mut board, "loop", Rect::new(0.0, 0.0, 1400.0, 400.0));
+    for (i, id) in steps.iter().enumerate() {
+        note(&mut board, id, 40.0 + 300.0 * i as f64, 80.0);
+    }
+    for (from, to) in [("start", "out"), ("out", "dig"), ("dig", "home"), ("home", "start")] {
+        arrow(&mut board, from, to);
+    }
+    flow(&mut board, &ids(["loop"]), Direction::Right).unwrap();
+    for two in steps.windows(2) {
+        assert!(at(&board, two[0]).right() < at(&board, two[1]).x, "{two:?}");
+    }
+}

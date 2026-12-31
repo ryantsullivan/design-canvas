@@ -1,8 +1,9 @@
 // The lines of a board's arrows, kept until something near them changes. Finding one takes a moment,
 // so a large board finds them a few at a time and draws the others straight until then.
 import { meets, type Box, type Point } from '../geometry';
-import { boundTo, boxOf, type Item, type Items } from './items';
-import { placed, routeOf, wordsOn, type Run } from './route';
+import { boundTo, boxOf, type Item, type Items, type ItemSide } from './items';
+import { halfway, LABEL, placeWords, type Said, type Spot } from './label';
+import { branchOf, placed, routeOf, stemOf, type Run } from './route';
 import { middle } from './shapes';
 
 const CELL = 400;
@@ -15,10 +16,28 @@ interface Kept {
   area: Box;
   /** The lines that it keeps off, as they were when it was found, and when that was last looked at. */
   off: (Point[] | null)[];
-  /** The words on those lines. */
-  said: string;
+  /** The side of the parent that it leaves with the lines to other children. */
+  stem: ItemSide | null;
   at: number;
 }
+
+/** Where the words on a line stand. They belong to that line, so one with other words is another. */
+const words = new WeakMap<Point[], Said>();
+
+/** Where the words of the arrow with this line go. */
+export const spotOn = (path: Point[]): Spot =>
+  words.get(path)?.spot ?? { ...halfway(path), room: LABEL };
+const saidOn = (path: Point[] | null | undefined): Box[] => {
+  const on = path && words.get(path);
+  return on ? [on.box] : [];
+};
+
+const around = (a: Box, b: Box | undefined): Box => {
+  if (!b) return a;
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+  const [right, bottom] = [Math.max(a.x + a.w, b.x + b.w), Math.max(a.y + a.h, b.y + b.h)];
+  return { x, y, w: right - x, h: bottom - y };
+};
 
 /** The smallest box around a line, with room for what is beside it. */
 function areaOf(path: Point[]): Box {
@@ -32,9 +51,15 @@ function areaOf(path: Point[]): Box {
   return { x: x - NEAR, y: y - NEAR, w: right - x + 2 * NEAR, h: bottom - y + 2 * NEAR };
 }
 
-const isSame = (a: Point[] | null, b: Point[] | null) =>
-  a === b ||
-  (!!a && a.length === b?.length && a.every((p, i) => p.x === b[i]!.x && p.y === b[i]!.y));
+const isSame = (a: Point[] | null, b: Point[] | null) => {
+  if (a === b) return true;
+  if (!a || a.length !== b?.length) return false;
+  const [on, now] = [words.get(a)?.box, words.get(b)?.box];
+  const stays =
+    on === now ||
+    (!!on && !!now && on.x === now.x && on.y === now.y && on.w === now.w && on.h === now.h);
+  return stays && a.every((p, i) => p.x === b[i]!.x && p.y === b[i]!.y);
+};
 
 /** After all that are led from a decision. */
 const LATER = 1e9;
@@ -53,8 +78,28 @@ function long(items: Items, arrow: Item, boxes?: Map<string, Box>): number {
 /** What an arrow goes around: everything but sections, arrows, strokes and stickers. */
 const isInWay = (item: Item) => !['section', 'arrow', 'stroke', 'sticker'].includes(item.type);
 
-/** The arrows on an item, in the order in which their lines are found. */
-type Order = Map<string, Item[]>;
+/** The most lines between other items that one keeps off. */
+const OTHERS = 24;
+
+/** An arrow with what says when its line is found, and where that can be. */
+interface Ranked {
+  item: Item;
+  far: number;
+  reach: Box | null;
+}
+
+const isBefore = (a: Ranked, b: Ranked) =>
+  a.far < b.far || (a.far === b.far && a.item.id < b.item.id);
+
+/** Around both ends of an arrow, with room for the ways between them. */
+function reachOf(items: Items, arrow: Item, boxes?: Map<string, Box>): Box | null {
+  const [a, b] = [placed(items, arrow.from, boxes)?.box, placed(items, arrow.to, boxes)?.box];
+  if (!a || !b) return null;
+  const all = around(a, b);
+  return { x: all.x - NEAR, y: all.y - NEAR, w: all.w + 2 * NEAR, h: all.h + 2 * NEAR };
+}
+
+const isElbow = ({ route }: Item) => route !== 'curved' && route !== 'straight';
 
 export class Lines {
   private items: Items = new Map();
@@ -77,8 +122,9 @@ export class Lines {
     for (const [id, item] of items) note(id, was.get(id), item);
     for (const [id, item] of was) if (!items.has(id)) note(id, item, undefined);
     if (changed.length === 0) return;
-    this.cells = this.arrows = null;
-    this.order = new Map();
+    this.cells = this.arrows = this.reaches = null;
+    this.ranks.clear();
+    this.prior.clear();
     this.waits.clear();
     this.at++;
     const ids = new Set(changed.map((c) => c.id));
@@ -118,11 +164,12 @@ export class Lines {
     return box;
   }
 
-  /** The lines worked out for one place of what is dragged. */
+  /** The lines worked out for one place of what is dragged, and the arrows on that. */
   private dragged: {
     boxes: Map<string, Box>;
     paths: Map<string, [Item, Point[] | null]>;
-    order: Order;
+    ranks: Map<string, Ranked>;
+    moved: Item[];
   } | null = null;
 
   /** The line of an arrow while the items in `boxes` are being moved there. */
@@ -134,26 +181,54 @@ export class Lines {
       const item = extra.find((i) => i.id === id) ?? this.items.get(id);
       return item ? [[id, item] as const] : [];
     });
+    const many = boxes.size > 30;
     // It keeps off the same arrows as it will once it is dropped, where they are then.
-    if (this.dragged?.boxes !== boxes) this.dragged = { boxes, paths: new Map(), order: new Map() };
-    const { paths, order } = this.dragged;
+    if (this.dragged?.boxes !== boxes) {
+      const ids = new Set(
+        many ? [] : [...boxes.keys()].flatMap((id) => this.linked().get(id) ?? []),
+      );
+      const moved = [...ids].map((id) => this.items.get(id)!);
+      this.dragged = { boxes, paths: new Map(), ranks: new Map(), moved };
+    }
+    const { paths } = this.dragged;
     // The board is drawn again at the same place too, as when a picture comes in.
     const before = paths.get(arrow.id);
     if (before?.[0] === arrow) return before[1];
-    const stays = (id: string) => {
-      const other = this.items.get(id);
-      return !other || !boundTo(other).some((on) => boxes.has(on));
-    };
+    const stays = (other: Item) => !boundTo(other).some((on) => boxes.has(on));
     const pathOf = (other: Item) =>
-      stays(other.id) ? (this.kept.get(other.id)?.path ?? null) : this.moving(other, boxes, extra);
-    const many = boxes.size > 30;
-    const others = many ? [] : this.before(arrow, order, boxes);
-    const lines = others.map(pathOf);
-    const words = others.flatMap((other, i) => wordsOn(other, lines[i]!));
-    const [on, around] = [new Map(ends), many ? () => [] : inWay];
-    const path = routeOf(arrow, on, around, boxes, runsOf(lines), words);
+      stays(other) ? (this.kept.get(other.id)?.path ?? null) : this.moving(other, boxes, extra);
+    const items = new Map(ends);
+    const stem = many ? null : this.stem(arrow, boxes);
+    const off = many ? [] : this.before(arrow, boxes, items);
+    const lines = off.map(pathOf);
+    const around = many ? () => [] : inWay;
+    const path = this.found(arrow, items, around, off, lines, stem, boxes);
     // Also when it has none, since those after it ask again.
     paths.set(arrow.id, [arrow, path]);
+    return path;
+  }
+
+  /** The line of an arrow that keeps off `lines`, those of `off`, with a place for its words. */
+  private found(
+    arrow: Item,
+    items: Items,
+    inWay: (run: Box, but: (string | undefined)[]) => Box[],
+    off: Item[],
+    lines: (Point[] | null)[],
+    stem: ItemSide | null,
+    boxes?: Map<string, Box>,
+  ): Point[] | null {
+    // Those to other children begin on the same stem.
+    const others = lines.filter((_, i) => !stem || off[i]!.from?.item !== arrow.from?.item);
+    const [busy, texts] = [runsOf(others), lines.flatMap(saidOn)];
+    const path =
+      (stem && branchOf(arrow, items, inWay, boxes, busy, texts, stem)) ||
+      routeOf(arrow, items, inWay, boxes, runsOf(lines), texts);
+    const lies = (id: string) => isInWay(items.get(id) ?? this.items.get(id) ?? arrow);
+    const moved = [...(boxes ?? [])].flatMap(([id, box]) => (lies(id) ? [box] : []));
+    const things = (box: Box) => [...inWay(box, []), ...moved.filter((b) => meets(b, box))];
+    const said = placeWords(arrow, path, things, runsOf(lines), texts);
+    if (path && said) words.set(path, said);
     return path;
   }
 
@@ -172,30 +247,106 @@ export class Lines {
     return this.arrows;
   }
 
-  /**
-   * The arrows on one of the same items that are found before this one, which keeps off them: the answers
-   * of a decision, which each need a corner, and then those between things that are nearer to each other,
-   * since they have the least choice. That goes by the board alone, so
-   * a board looks the same however it came to be as it is. The engine does the same.
-   */
-  private before(arrow: Item, order = this.order, boxes?: Map<string, Box>): Item[] {
-    // One that is on both of the same items counts twice.
-    return boundTo(arrow).flatMap((on) => {
-      let all = order.get(on);
-      if (!all) {
-        const far = (this.linked().get(on) ?? []).map((id) => {
-          const item = this.items.get(id)!;
-          return { item, far: long(this.items, item, boxes) };
-        });
-        far.sort((a, b) => a.far - b.far || (a.item.id < b.item.id ? -1 : 1));
-        order.set(on, (all = far.map((a) => a.item)));
-      }
-      const at = all.findIndex((other) => other.id === arrow.id);
-      // One that is not on the board yet, such as a copy, comes last.
-      return at < 0 ? all : all.slice(0, at);
-    });
+  /** The side by which an arrow leaves the parent of several children, with the lines to those. */
+  private stem(arrow: Item, boxes?: Map<string, Box>): ItemSide | null {
+    const parent = arrow.from?.item;
+    const at = parent === undefined ? undefined : this.items.get(parent);
+    // The answers of a decision have corners of their own.
+    if (!at || (at.type === 'shape' && at.shape === 'diamond')) return null;
+    // One whose end is being dragged goes by where that is now.
+    const linked = (id: string): Item[] => {
+      const all = (this.linked().get(id) ?? []).map((one) => this.items.get(one)!);
+      if (this.items.get(arrow.id) === arrow) return all;
+      const others = all.filter((one) => one.id !== arrow.id);
+      return boundTo(arrow).includes(id) ? [...others, arrow] : others;
+    };
+    const child = (one: Item): Box | null => {
+      const [from, to] = [one.from, one.to];
+      if (from?.item !== parent || !to?.item || to.item === parent) return null;
+      if (!isElbow(one) || from?.side || to.side) return null;
+      const into = linked(to.item).filter((other) => other.to?.item === to.item);
+      return into.length === 1 ? (placed(this.items, to, boxes)?.box ?? null) : null;
+    };
+    const own = child(arrow);
+    if (!own) return null;
+    const children = linked(parent!).flatMap((one) => child(one) ?? []);
+    return children.length < 2 ? null : stemOf(boxes?.get(parent!) ?? boxOf(at), own, children);
   }
-  private order: Order = new Map();
+
+  private ranks = new Map<string, Ranked>();
+  private rank(item: Item, boxes?: Map<string, Box>, items = this.items): Ranked {
+    const ranks = boxes ? this.dragged!.ranks : this.ranks;
+    let rank = ranks.get(item.id);
+    if (rank?.item !== item) {
+      const reach = reachOf(items, item, boxes);
+      ranks.set(item.id, (rank = { item, far: long(items, item, boxes), reach }));
+    }
+    return rank;
+  }
+
+  /** The arrows that can be in each part of the board, and those that can be in very many. */
+  private reaches: { cells: Map<string, Item[]>; wide: Item[] } | null = null;
+  private near(reach: Box): Set<Item> {
+    if (!this.reaches) {
+      this.reaches = { cells: new Map(), wide: [] };
+      for (const item of this.items.values()) {
+        const box = item.type === 'arrow' && this.rank(item).reach;
+        if (!box) continue;
+        if ((box.w / CELL) * (box.h / CELL) > 40) this.reaches.wide.push(item);
+        else
+          for (const key of keysOf(box)) {
+            const cell = this.reaches.cells.get(key);
+            if (cell) cell.push(item);
+            else this.reaches.cells.set(key, [item]);
+          }
+      }
+    }
+    const { cells, wide } = this.reaches;
+    const all = new Set(wide);
+    if ((reach.w / CELL) * (reach.h / CELL) > cells.size)
+      for (const cell of cells.values()) for (const item of cell) all.add(item);
+    else for (const key of keysOf(reach)) for (const item of cells.get(key) ?? []) all.add(item);
+    return all;
+  }
+
+  /**
+   * The arrows near this one that are found before it, which it keeps off: the answers of a decision, which each
+   * need a corner, and then those between things that are nearer to each other, since they have the least
+   * choice. That goes by the board alone, so a board looks the same however it came to be as it is. The engine
+   * does the same.
+   */
+  private before(arrow: Item, boxes?: Map<string, Box>, ends?: Items): Item[] {
+    const known = boxes ? undefined : this.prior.get(arrow.id);
+    if (known) return known;
+    const isThere = this.items.has(arrow.id);
+    // One that is not on the board yet, such as a copy, comes last.
+    const own = this.rank(arrow, boxes, ends ?? this.items);
+    const bound = boundTo(arrow);
+    const linked = bound.flatMap((id) =>
+      (this.linked().get(id) ?? []).map((i) => this.items.get(i)!),
+    );
+    const moves = (item: Item) => !!boxes && boundTo(item).some((id) => boxes.has(id));
+    const all = new Set(linked);
+    if (own.reach) for (const item of this.near(own.reach)) all.add(item);
+    for (const item of boxes ? this.dragged!.moved : []) all.add(item);
+    all.delete(arrow);
+    const first: Ranked[] = [];
+    const others: Ranked[] = [];
+    for (const item of all) {
+      if (item.id === arrow.id) continue;
+      const rank = moves(item) ? this.rank(item, boxes) : this.rank(item);
+      if (isThere && !isBefore(rank, own)) continue;
+      if (boundTo(item).some((id) => bound.includes(id))) first.push(rank);
+      else if (own.reach && rank.reach && meets(own.reach, rank.reach)) others.push(rank);
+    }
+    others.sort((a, b) => (isBefore(a, b) ? -1 : 1));
+    const found = [...first, ...others.slice(-OTHERS)]
+      .sort((a, b) => (isBefore(a, b) ? -1 : 1))
+      .map((rank) => rank.item);
+    if (!boxes) this.prior.set(arrow.id, found);
+    return found;
+  }
+  private prior = new Map<string, Item[]>();
 
   /** What each arrow without a line yet was last seen to wait for. */
   private waits = new Map<string, Item>();
@@ -218,10 +369,10 @@ export class Lines {
       todo.pop();
       if (isNow(one)) continue;
       const off = before.map((other) => this.kept.get(other.id)!.path);
-      const said = before.map((other) => other.text ?? '').join('\n');
+      const stem = this.stem(one);
       const was = this.kept.get(one.id);
       if (
-        was?.said === said &&
+        was?.stem === stem &&
         was.off.length === off.length &&
         was.off.every((path, i) => path === off[i])
       ) {
@@ -232,12 +383,11 @@ export class Lines {
         this.waits.set(arrow.id, one);
         return false;
       }
-      const words = before.flatMap((other, i) => wordsOn(other, off[i]!));
-      const found = routeOf(one, this.items, this.inWay, undefined, runsOf(off), words);
+      const found = this.found(one, this.items, this.inWay, before, off, stem);
       // The same line stays the same, so that nothing is found again for it.
       const path = was && isSame(was.path, found) ? was.path : found;
-      const area = path ? areaOf(path) : { x: 0, y: 0, w: 0, h: 0 };
-      this.kept.set(one.id, { arrow: one, path, area, off, said, at: this.at });
+      const area = path ? around(areaOf(path), words.get(path)?.area) : { x: 0, y: 0, w: 0, h: 0 };
+      this.kept.set(one.id, { arrow: one, path, area, off, stem, at: this.at });
     }
     return true;
   }

@@ -92,7 +92,7 @@ import {
   type Shape,
 } from './items';
 import { equal } from '../json';
-import { Lines } from './lines';
+import { Lines, spotOn } from './lines';
 import { besideEdge, emptyAfter, hasNext, nextTo, roomFor } from './next';
 import { Media, assetUrl, take, type Taken } from './media';
 import {
@@ -109,7 +109,6 @@ import {
   type ItemSuggestion,
   type Mark,
 } from './review';
-import { halfway } from './route';
 import { distanceTo, isOn, middle, outline } from './shapes';
 import { steppedSize } from './letters';
 import {
@@ -780,8 +779,8 @@ export class BoardEditor implements Ground {
     const item = this.state.shown.get(id);
     const path = item?.type === 'arrow' && this.lines.of(item, until).path;
     if (!path) return null;
-    const { x, y } = halfway(path);
-    return item.text ? labelBox(item, { x, y }) : { x, y, w: 0, h: 0 };
+    const spot = spotOn(path);
+    return item.text ? labelBox(item, spot) : { x: spot.x, y: spot.y, w: 0, h: 0 };
   }
   kindOf = (s: ItemSuggestion): string => nameOf((s.after ?? s.before)!).toLowerCase();
   whatIs = (s: ItemSuggestion): string => named((s.before ?? s.after)!);
@@ -1045,7 +1044,10 @@ export class BoardEditor implements Ground {
       if (!what(item) || (live && this.away(item))) continue;
       if (item.type === 'arrow') {
         const path = this.lines.known(item.id)?.path;
-        if (path && distanceTo(path, p) <= near) return item;
+        if (!path) continue;
+        if (distanceTo(path, p) <= near) return item;
+        // Its words may stand beside it.
+        if (item.text && holds(labelBox(item, spotOn(path)), { ...p, w: 0, h: 0 })) return item;
         continue;
       }
       const b = boxOf(item);
@@ -1326,7 +1328,7 @@ export class BoardEditor implements Ground {
     if (item.type !== 'arrow') return box;
     const { path } = this.lines.of(item, performance.now() + 4);
     if (!path?.length) return box;
-    const { x, y } = halfway(path);
+    const { x, y } = spotOn(path);
     return { x: x - 80, y: y - 20, w: 160, h: 40 };
   }
 

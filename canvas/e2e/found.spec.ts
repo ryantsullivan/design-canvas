@@ -17,6 +17,23 @@ test('commands are found by what people type, best first', async ({ canvas, page
   await expect(page.getByText('Nothing matches.')).toBeVisible();
 });
 
+test('the shortcuts open from a field too, where a question mark is typed', async ({
+  canvas,
+  page,
+}) => {
+  await canvas.label('Inbox').click();
+  const width = canvas.properties.getByRole('textbox', { name: 'Width' }).first();
+  await width.focus();
+  await page.keyboard.press('Control+/');
+  const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(width).toBeFocused();
+  await page.keyboard.press('Shift+?');
+  await expect(sheet).toHaveCount(0);
+});
+
 test('the shared keys open the shortcuts, a comment and a question', async ({ canvas, page }) => {
   await canvas.label('Inbox').click();
   await page.keyboard.press('Control+/');

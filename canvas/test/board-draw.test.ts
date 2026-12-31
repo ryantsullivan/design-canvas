@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { DARK, LIGHT } from '../src/board/colors';
 import { inOrder, type End, type Item, type ItemSide, type Shape } from '../src/board/items';
 import { BOLD, FILLS, SHARE, TEXT_SIZES, WIDTHS } from '../src/board/letters';
-import { Lines } from '../src/board/lines';
+import { Lines, spotOn } from '../src/board/lines';
 import { sizeOf } from '../src/board/words';
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -58,10 +58,10 @@ const SHAPES: Shape[] = [
 const SIDES: ItemSide[] = ['top', 'right', 'bottom', 'left'];
 
 /** A board of shapes and notes, more or less on a grid, with arrows between them. */
-function made(seed: number): Item[] {
+function made(seed: number, off?: number): Item[] {
   const n = numbers(seed);
   const [across, down] = [n.whole(2, 5), n.whole(2, 4)];
-  const loose = n.now(0.5) ? 60 : 0;
+  const loose = off ?? (n.now(0.5) ? 60 : 0);
   const items: Item[] = [];
   const name = (type: string) => `${type}-${String(items.length).padStart(2, '0')}`;
   for (let i = 0; i < across * down; i++) {
@@ -102,8 +102,63 @@ const BACK: Item[] = [
   { id: 'z-back', type: 'arrow', from: { item: 'change' }, to: { item: 'safe' } },
 ];
 
+const SAID = [
+  'Yes',
+  'When the tide is low',
+  'If the box is damp, dry it first and tell whoever dug it up',
+  '出荷する前に確認',
+  'Unmistakably\nout of order',
+  '',
+];
+
+/** A tree with words on its lines, which goes down or to the right, with a few more arrows across it. */
+function tree(seed: number): Item[] {
+  const n = numbers(seed);
+  const isDown = n.now(0.5);
+  const [row, gap] = [n.one([60, 100, 170, 260]), n.one([30, 70, 130])];
+  const items: Item[] = [];
+  let [levels, next] = [['a-0'], 1];
+  const put = (id: string, i: number, level: number) => {
+    const [across, along] = [i * (160 + gap), level * (100 + row)];
+    const at = isDown ? { x: across, y: along } : { x: along * 1.5, y: across };
+    items.push({ id, type: 'shape', shape: 'rounded', ...at, width: 160, height: 100 });
+  };
+  put('a-0', 1, 0);
+  const arrows: Item[] = [];
+  const link = (from: string, to: string) => {
+    const text = n.one(SAID);
+    const id = `b-${String(arrows.length).padStart(2, '0')}`;
+    const ends = { from: { item: from }, to: { item: to } };
+    arrows.push({ id, type: 'arrow', ...ends, ...(text && { text }) });
+  };
+  for (let level = 1; level <= 2; level++) {
+    const made: string[] = [];
+    for (const parent of levels)
+      for (let i = n.whole(1, 3); i > 0; i--) {
+        const id = `a-${next++}`;
+        put(id, made.length, level);
+        made.push(id);
+        link(parent, id);
+      }
+    levels = made;
+  }
+  const all = items.map((item) => item.id);
+  for (let i = n.whole(0, 3); i > 0; i--) {
+    const [from, to] = [n.one(all), n.one(all)];
+    if (from !== to) link(from, to);
+  }
+  return [...items, ...arrows];
+}
+
 it('finds the lines that the engine is tested with', async () => {
-  const boards = [...Array.from({ length: 24 }, (_, seed) => made(seed + 1)), BACK].map((all) => {
+  const all = [
+    ...Array.from({ length: 24 }, (_, seed) => made(seed + 1)),
+    // Nearly in line, where a line would step aside a little.
+    ...Array.from({ length: 12 }, (_, seed) => made(seed + 101, 5)),
+    ...Array.from({ length: 24 }, (_, seed) => tree(seed + 1)),
+    BACK,
+  ];
+  const boards = all.map((all) => {
     const items = new Map(all.map((item) => [item.id, item]));
     const lines = new Lines();
     lines.update(items);
@@ -113,7 +168,13 @@ it('finds the lines that the engine is tested with', async () => {
         const path = lines.of(arrow).path?.map((p) => [p.x, p.y].map((v) => Math.round(v * 100)));
         return [arrow.id, path?.flat() ?? null];
       });
-    return { items: all, lines: Object.fromEntries(found) };
+    const words = inOrder(items).flatMap((arrow) => {
+      const path = arrow.type === 'arrow' && arrow.text ? lines.of(arrow).path : null;
+      if (!path) return [];
+      const { x, y, room } = spotOn(path);
+      return [[arrow.id, [x, y, room].map((v) => Math.round(v * 100))]];
+    });
+    return { items: all, lines: Object.fromEntries(found), words: Object.fromEntries(words) };
   });
   const text = `[\n${boards.map((board) => JSON.stringify(board)).join(',\n')}\n]\n`;
   await expect(text).toMatchFileSnapshot(at('crates/board-draw/tests/lines.json'));

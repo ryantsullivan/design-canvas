@@ -31,7 +31,7 @@ import { useHandBack } from '../handBack';
 import { rove } from '../roving';
 import { besidePanel, Lying } from '../Side';
 import { useTellsPlace } from '../barPlace';
-import { contains, meets, type Box } from '../geometry';
+import { around, contains, meets, type Box } from '../geometry';
 import { useDark } from '../TopBar';
 import { pinsOf, useTalk } from '../Comments';
 import { reviewBarIn } from '../Suggestions';
@@ -215,7 +215,11 @@ export function SelectionBar({
     },
     [lies],
   );
-  const box = selection.length > 0 ? editor.selectedBox() : null;
+  // The words of an arrow may stand beside it.
+  const written = editor.picked.flatMap((i) => (i.type === 'arrow' && i.text ? [i.id] : []));
+  const texts = written.slice(0, 20).flatMap((id) => editor.middleOf(id, 0) ?? []);
+  const picked = selection.length > 0 ? editor.selectedBox() : null;
+  const box = picked && around([picked, ...texts]);
   // An open comment is what the person is at, and it lies there.
   if (!box || !editor.editable || talk.open || talk.draft) return null;
   const at = toScreen(view, box);

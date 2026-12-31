@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use design_model::{Board, End, Item, ItemKind, Rect, Route, Shape};
+use design_model::{Board, End, Item, ItemKind, ItemSide, Rect, Route, Shape};
 
+use crate::label::{Spot, place_words};
 use crate::shapes::{SIDES, away, leaves, outline, touch};
 
 /// Across and down, in CSS pixels.
@@ -20,10 +21,10 @@ const MOST: usize = 14;
 /// How many straight pieces a curve is drawn with.
 const STEPS: usize = 24;
 /// A line with more points than this is a curve, which nothing can run along.
-const FEW: usize = 12;
+pub(crate) const FEW: usize = 12;
 
 /// A straight piece of another line, which this one had better not run along.
-type Run = (Point, Point);
+pub(crate) type Run = (Point, Point);
 
 /// The axes, to read one of the two numbers of a point.
 fn on(axis: usize, p: Point) -> f64 {
@@ -58,27 +59,25 @@ fn shares(a: Point, b: Point, busy: &[Run], against: f64) -> f64 {
     out
 }
 
-/// The widest a line of an arrow's words gets.
-const LABEL: f64 = 180.0;
+/// How much it costs to go over another line.
+const CROSSING: f64 = TURN;
+
+/// How many other lines are crossed on the way from `a` to `b`, where the last place counts and the first does not.
+fn crossings(a: Point, b: Point, busy: &[Run]) -> f64 {
+    let (across, along) = if (a.0 - b.0).abs() < 0.05 { (0, 1) } else { (1, 0) };
+    let (from, to, own) = (on(along, a), on(along, b), on(across, a));
+    let crossed = |&&(c, d): &&Run| {
+        let at = on(along, c);
+        (at - on(along, d)).abs() <= 0.05
+            && own > on(across, c).min(on(across, d))
+            && own < on(across, c).max(on(across, d))
+            && if to > from { from < at && at <= to } else { to <= at && at < from }
+    };
+    busy.iter().filter(crossed).count() as f64
+}
 
 /// How much it costs to go through the words on another line, which would then seem to be on both.
 const OVER: f64 = 10.0 * TURN;
-
-/// About where the words on an arrow with this line are. The page makes the same of them.
-fn words_on(arrow: &Item, path: &[Point]) -> Option<Rect> {
-    let said = arrow.text.trim();
-    if said.is_empty() {
-        return None;
-    }
-    // Letters from here on are mostly as wide as they are high.
-    let wide = |letter: char| if letter >= '\u{2e80}' { 14.0 } else { 8.0 };
-    let lines: Vec<f64> = said.split('\n').map(|line| line.chars().map(wide).sum()).collect();
-    let (x, y) = halfway(path);
-    let w = lines.iter().copied().fold(0.0, f64::max).min(LABEL) + 12.0;
-    // A little is left over at the end of a line that breaks.
-    let h = 24.0 * lines.iter().map(|long| (long / (LABEL - 20.0)).ceil().max(1.0)).sum::<f64>();
-    Some(Rect::new(x - w / 2.0, y - h / 2.0, w, h))
-}
 
 /// What it costs an end that its piece from `a` to `b` is on other lines, `usual` when they run the
 /// same way.
@@ -116,14 +115,15 @@ impl Placed<'_> {
         self.end.side.as_ref().and_then(away)
     }
 
-    fn ports(&self) -> Vec<Port> {
+    /// The same, or only `stem`, the side by which the lines to several children leave.
+    fn ports(&self, stem: Option<&ItemSide>) -> Vec<Port> {
         let Some(item) = self.item else {
             return vec![Port { at: (self.area.x, self.area.y), way: None, shared: TURN }];
         };
         // The answers of a decision leave by corners of their own, where there are any left.
         let decision = is_decision(item);
         let shared = if decision { 5.0 * TURN } else { TURN };
-        let ways = match self.way() {
+        let ways = match stem.and_then(away).or_else(|| self.way()) {
             Some(way) => vec![way],
             None => SIDES.iter().filter_map(away).collect(),
         };
@@ -237,6 +237,7 @@ fn find(
     blocks: &[Rect],
     busy: &[Run],
     words: &[Rect],
+    stem: Option<&ItemSide>,
 ) -> Option<Vec<Point>> {
     let out = |p: &Port| match p.way {
         Some(way) => (p.at.0 + way.0 * STUB, p.at.1 + way.1 * STUB),
@@ -248,7 +249,12 @@ fn find(
     // Beside the words on another line there is a way too.
     let beside = words.iter().map(|b| b.grown(6.0));
     let edges: Vec<Rect> = blocks.iter().map(|b| b.grown(CLEAR)).chain(beside).collect();
-    let halves = [half(0, &starts, &ends), half(1, &starts, &ends)];
+    // The lines to several children turn off their stem right after they leave.
+    let halves = match stem {
+        Some(ItemSide::Left | ItemSide::Right) => [Some(cents(starts[0].0) as f64 / 100.0), None],
+        Some(_) => [None, Some(cents(starts[0].1) as f64 / 100.0)],
+        None => [half(0, &starts, &ends), half(1, &starts, &ends)],
+    };
     let some = || starts.iter().chain(&ends);
     let xs = edges.iter().flat_map(|e| [e.x, e.right()]).chain(halves[0]);
     let xs = uniq(some().map(|p| p.0).chain(xs));
@@ -333,7 +339,8 @@ fn find(
             let shared = shares(p, q, busy, AGAINST);
             let full = if shared > 0.0 { step + shared + TURN / 2.0 } else { step };
             let run = piece(p, q);
-            let full = full + if words.iter().any(|w| w.meets(&run)) { OVER } else { 0.0 };
+            let over = if words.iter().any(|w| w.meets(&run)) { OVER } else { 0.0 };
+            let full = full + (CROSSING * crossings(p, q, busy) + over);
             if full >= cost[next] || walls.iter().any(|w| w.meets(&run)) {
                 continue;
             }
@@ -444,6 +451,16 @@ fn in_way(item: &Item) -> bool {
 /// The largest step to one side that looks like a mistake, between two that are nearly in line.
 const JOG: f64 = 8.0;
 
+/// Whether a line can end this far from the middle of a side, clear of the corners.
+fn is_wide(at: &Placed, level: bool, step: f64) -> bool {
+    let long = if level { at.area.height } else { at.area.width };
+    long >= 2.0 * step.abs() + 32.0
+        && at.item.is_some_and(|item| {
+            item.kind != ItemKind::Shape
+                || matches!(item.shape, None | Some(Shape::Rectangle | Shape::Rounded))
+        })
+}
+
 /// A line that would step aside a little on its way goes straight, from the middle of the side that comes to a point.
 fn unbent(path: &[Point], from: &Placed, to: &Placed) -> Vec<Point> {
     let &[a, b, c, d] = path else { return path.to_vec() };
@@ -455,16 +472,7 @@ fn unbent(path: &[Point], from: &Placed, to: &Placed) -> Vec<Point> {
     if (d_aside - a_aside).abs() > JOG || (c_on > a_on) != (d_on > c_on) {
         return path.to_vec();
     }
-    // Clear of the corners.
-    let least = 2.0 * (d_aside - a_aside).abs() + 32.0;
-    let flat = |p: &Placed| {
-        let long = if level { p.area.height } else { p.area.width };
-        long >= least
-            && p.item.is_some_and(|item| {
-                item.kind != ItemKind::Shape
-                    || matches!(item.shape, None | Some(Shape::Rectangle | Shape::Rounded))
-            })
-    };
+    let flat = |p: &Placed| is_wide(p, level, d_aside - a_aside);
     if flat(to) {
         vec![a, split((d_on, a_aside))]
     } else if flat(from) {
@@ -474,13 +482,135 @@ fn unbent(path: &[Point], from: &Placed, to: &Placed) -> Vec<Point> {
     }
 }
 
-/// The line of one arrow. None when what it links is not there, or when it goes nowhere.
+/// The least of a line that is left before its first turn and after its last one when a step is taken out.
+const LEFT: f64 = 16.0;
+
+/// Take out the little steps between two pieces that run the same way, where `is_free` finds nothing there.
+fn evened(
+    mut path: Vec<Point>,
+    ends: [&Placed; 2],
+    is_free: impl Fn(Point, Point) -> bool,
+) -> Vec<Point> {
+    let mut i = 1;
+    // One with a single step is for `unbent`.
+    while path.len() > 4 && i + 2 < path.len() {
+        let (a, b, c, d) = (path[i - 1], path[i], path[i + 1], path[i + 2]);
+        let level = (a.1 - b.1).abs() < 0.05;
+        let (along, aside) = if level { (0, 1) } else { (1, 0) };
+        let step = on(aside, c) - on(aside, b);
+        let same = (on(along, b) > on(along, a)) == (on(along, d) > on(along, c));
+        i += 1;
+        if step.abs() > JOG || !same {
+            continue;
+        }
+        // The piece before it goes as far as the one after it, or the other way round.
+        let stays = |end: Option<&Point>, to: f64, was: f64, at: &Placed| {
+            end.map_or(is_wide(at, level, step), |end| {
+                let end = on(aside, *end);
+                (to - end).abs() >= LEFT && (to > end) == (was > end)
+            })
+        };
+        let first = i.checked_sub(3).and_then(|at| path.get(at));
+        let ways = [
+            (stays(first, on(aside, c), on(aside, a), ends[0]), on(aside, c)),
+            (stays(path.get(i + 2), on(aside, b), on(aside, d), ends[1]), on(aside, b)),
+        ];
+        let put = |p: Point, to: f64| if level { (p.0, to) } else { (to, p.1) };
+        let found = ways
+            .into_iter()
+            .filter(|(stays, _)| *stays)
+            .map(|(_, to)| (put(a, to), put(d, to)))
+            .find(|(from, to)| is_free(*from, *to));
+        if let Some((from, to)) = found {
+            path.splice(i - 2..i + 2, [from, to]);
+            i = 1;
+        }
+    }
+    path
+}
+
+/// The other side of an item.
+fn opposite(side: &ItemSide) -> ItemSide {
+    match side {
+        ItemSide::Right => ItemSide::Left,
+        ItemSide::Left => ItemSide::Right,
+        ItemSide::Top => ItemSide::Bottom,
+        _ => ItemSide::Top,
+    }
+}
+
+/// The least room between a parent and its children in which their lines have a common stem.
+const STEM: f64 = 2.0 * STUB;
+
+/// How far `b` is beyond this side of `a`.
+fn beyond(a: &Rect, b: &Rect, side: &ItemSide) -> f64 {
+    match side {
+        ItemSide::Right => b.x - a.right(),
+        ItemSide::Left => a.x - b.right(),
+        ItemSide::Bottom => b.y - a.bottom(),
+        _ => a.y - b.bottom(),
+    }
+}
+
+/// The side by which an arrow leaves a parent, when `own` is one of several children: the one that most of
+/// them lie beyond, and then the one that they are nearest to. All of those leave there and arrive on the side
+/// across from it, so that equal children look equal.
+fn stem_of(parent: &Rect, own: &Rect, children: &[Rect]) -> Option<ItemSide> {
+    let mut best: Option<(ItemSide, usize, f64)> = None;
+    for side in SIDES {
+        if beyond(parent, own, &side) < STEM {
+            continue;
+        }
+        let gaps = children.iter().map(|b| beyond(parent, b, &side)).filter(|gap| *gap >= STEM);
+        let (many, near) = gaps.fold((0, f64::INFINITY), |(n, near), gap| (n + 1, near.min(gap)));
+        let is_better =
+            best.as_ref().is_none_or(|(_, n, far)| many > *n || (many == *n && near < *far));
+        if many > 1 && is_better {
+            best = Some((side, many, near));
+        }
+    }
+    best.map(|(side, ..)| side)
+}
+
+/// The side by which an arrow leaves the parent of several children, with the lines to those.
+fn stem<'a>(
+    board: &'a Board,
+    arrow: &'a Item,
+    linked: &HashMap<&str, Vec<&'a Item>>,
+) -> Option<ItemSide> {
+    let parent = arrow.from.as_ref()?.item.as_deref()?;
+    let at = board.items.get(parent)?;
+    // The answers of a decision have corners of their own.
+    if is_decision(at) {
+        return None;
+    }
+    let child = |one: &Item| {
+        let (from, to) = (one.from.as_ref()?, one.to.as_ref()?);
+        let on = to.item.as_deref()?;
+        let is_plain = from.side.is_none() && to.side.is_none();
+        let is_elbow = !matches!(one.route, Route::Curved | Route::Straight);
+        if from.item.as_deref() != Some(parent) || on == parent || !is_plain || !is_elbow {
+            return None;
+        }
+        let into =
+            |other: &&&Item| other.to.as_ref().is_some_and(|end| end.item.as_deref() == Some(on));
+        let into = linked.get(on).into_iter().flatten().filter(into).count();
+        (into == 1).then(|| area(board.items.get(on)?)).flatten()
+    };
+    let own = child(arrow)?;
+    let children: Vec<Rect> =
+        linked.get(parent).into_iter().flatten().filter_map(|one| child(one)).collect();
+    if children.len() < 2 { None } else { stem_of(&area(at)?, &own, &children) }
+}
+
+/// The line of one arrow. `stem` is what `stem_of` gives. None when what it links is not there, or when it goes nowhere.
 fn route(
     board: &Board,
     arrow: &Item,
     things: &[(&str, Rect)],
     busy: &[Run],
     words: &[Rect],
+    stem: Option<&ItemSide>,
 ) -> Option<Vec<Point>> {
     let (from, to) = (placed(board, arrow.from.as_ref())?, placed(board, arrow.to.as_ref())?);
     if arrow.route == Route::Curved {
@@ -515,9 +645,9 @@ fn route(
     let mut blocks: Vec<Rect> =
         [&from, &to].iter().filter(|p| p.item.is_some()).map(|p| p.area).collect();
     let mut known: Vec<&str> = Vec::new();
-    let (starts, ends) = (from.ports(), to.ports());
+    let (starts, ends) = (from.ports(stem), to.ports(stem.map(opposite).as_ref()));
     // Too close together for a line with turns.
-    let Some(mut path) = find(&starts, &ends, &blocks, busy, words) else { return direct() };
+    let Some(mut path) = find(&starts, &ends, &blocks, busy, words, stem) else { return direct() };
     // Led around what the last try ran into, until it runs into nothing new.
     for _ in 0..6 {
         let mut more: Vec<(&str, Rect)> = Vec::new();
@@ -540,18 +670,22 @@ fn route(
             blocks.push(area);
         }
         // Boxed in: the line that goes over something is better than none.
-        let Some(next) = find(&starts, &ends, &blocks, busy, words) else { break };
+        let Some(next) = find(&starts, &ends, &blocks, busy, words, stem) else { break };
         path = next;
     }
     // From a place to that same place there is nothing to draw.
     if path.len() < 2 {
         return None;
     }
+    let is_free = |a: Point, b: Point| {
+        let run = piece(a, b);
+        !words.iter().any(|w| w.meets(&run))
+            && !things.iter().any(|(id, area)| !ids.contains(id) && area.meets(&run))
+    };
+    let path =
+        evened(path, [&from, &to], |a, b| is_free(a, b) && shares(a, b, busy, AGAINST) == 0.0);
     let straight = unbent(&path, &from, &to);
-    let run = piece(straight[0], straight[1]);
-    let hits = straight.len() < path.len()
-        && (words.iter().any(|w| w.meets(&run))
-            || things.iter().any(|(id, area)| !ids.contains(id) && area.meets(&run)));
+    let hits = straight.len() < path.len() && !is_free(straight[0], straight[1]);
     Some(if hits { path } else { straight })
 }
 
@@ -597,60 +731,94 @@ fn long(board: &Board, arrow: &Item) -> f64 {
     across.max(0.0) + down.max(0.0) + if answers { 0.0 } else { LATER }
 }
 
+/// The most lines between other items that one keeps off.
+const OTHERS: usize = 24;
+/// An item this near a line may change the way it takes.
+const NEAR: f64 = 48.0;
+
+/// Around both ends of an arrow, with room for the ways between them.
+fn reach(board: &Board, arrow: &Item) -> Option<Rect> {
+    let (from, to) = (placed(board, arrow.from.as_ref())?, placed(board, arrow.to.as_ref())?);
+    Rect::around([from.area, to.area]).map(|all| all.grown(NEAR))
+}
+
+/// The line of an arrow, and where its words go when it has any.
+#[derive(Clone, Debug)]
+pub struct Line {
+    pub path: Vec<Point>,
+    pub words: Option<Spot>,
+}
+
+/// An arrow with where its line can be, and that line once it is found.
+struct Found<'a> {
+    arrow: &'a Item,
+    reach: Option<Rect>,
+    line: Option<Line>,
+}
+
+fn runs(line: &Line) -> impl Iterator<Item = Run> + '_ {
+    // A curve is many short pieces that nothing can run along.
+    let path = if line.path.len() < FEW { &line.path[..] } else { &[] };
+    path.windows(2).map(|two| (two[0], two[1]))
+}
+
 /// The lines of all arrows that lead somewhere, by id.
-pub fn lines(board: &Board) -> BTreeMap<&str, Vec<Point>> {
+pub fn lines(board: &Board) -> BTreeMap<&str, Line> {
     let things: Vec<(&str, Rect)> = board
         .items
         .values()
         .filter(|item| in_way(item))
         .filter_map(|item| Some((item.id.as_str(), area(item)?)))
         .collect();
-    let mut found: BTreeMap<&str, Vec<Point>> = BTreeMap::new();
-    // The pieces of the lines found so far, by the items they are on.
-    let mut busy: HashMap<&str, Vec<Run>> = HashMap::new();
-    // And the words on them.
-    let mut said: HashMap<&str, Vec<Rect>> = HashMap::new();
+    let boxes: Vec<Rect> = things.iter().map(|(_, area)| *area).collect();
+    let mut linked: HashMap<&str, Vec<&Item>> = HashMap::new();
     // The answers of a decision come first, which each need a corner, and then those between things that are
     // nearer to each other, since they have the least choice. The page does the same, and so a board has the same lines everywhere.
     let mut arrows: Vec<(f64, &Item)> =
         board.items.values().filter(|item| item.is_arrow()).map(|a| (long(board, a), a)).collect();
-    arrows.sort_by(|(a, one), (b, other)| a.total_cmp(b).then_with(|| one.id.cmp(&other.id)));
-    for (_, arrow) in arrows {
-        let mut runs: Vec<Run> = Vec::new();
-        let mut words: Vec<Rect> = Vec::new();
+    for (_, arrow) in &arrows {
         for id in arrow.bound() {
-            runs.extend(busy.get(id.as_str()).into_iter().flatten());
-            words.extend(said.get(id.as_str()).into_iter().flatten());
+            linked.entry(id).or_default().push(arrow);
         }
-        let Some(path) = route(board, arrow, &things, &runs, &words) else { continue };
-        if path.len() < FEW {
-            for id in arrow.bound() {
-                let own = path.windows(2).map(|two| (two[0], two[1]));
-                busy.entry(id).or_default().extend(own);
-            }
-        }
-        if let Some(on) = words_on(arrow, &path) {
-            for id in arrow.bound() {
-                said.entry(id).or_default().push(on);
-            }
-        }
-        found.insert(&arrow.id, path);
     }
-    found
-}
-
-/// The middle of a line, by the way along it: where its label goes.
-pub(crate) fn halfway(path: &[Point]) -> Point {
-    let long = |two: &[Point]| (two[1].0 - two[0].0).hypot(two[1].1 - two[0].1);
-    let mut left = path.windows(2).map(long).sum::<f64>() / 2.0;
-    for two in path.windows(2) {
-        let length = long(two);
-        if left <= length {
-            let t = if length > 0.0 { left / length } else { 0.0 };
-            let (a, b) = (two[0], two[1]);
-            return (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-        }
-        left -= length;
+    arrows.sort_by(|(a, one), (b, other)| a.total_cmp(b).then_with(|| one.id.cmp(&other.id)));
+    let mut found: Vec<Found> = Vec::new();
+    for (_, arrow) in arrows {
+        let reach = reach(board, arrow);
+        // It keeps off all lines on the same items, and those of the last ones found that can be near it.
+        let mut others = 0;
+        let near = |other: &&Found| {
+            if other.arrow.bound().any(|id| arrow.bound().any(|own| own == id)) {
+                return true;
+            }
+            let meets = matches!((&reach, &other.reach), (Some(a), Some(b)) if a.meets(b));
+            others += usize::from(meets);
+            meets && others <= OTHERS
+        };
+        let before: Vec<&Found> = found.iter().rev().filter(near).collect();
+        let stem = stem(board, arrow, &linked);
+        let parent = |one: &Item| one.from.as_ref().and_then(|end| end.item.clone());
+        let all: Vec<Run> =
+            before.iter().filter_map(|one| one.line.as_ref()).flat_map(runs).collect();
+        let words: Vec<Rect> =
+            before.iter().filter_map(|one| Some(one.line.as_ref()?.words?.area)).collect();
+        let branch = stem.and_then(|stem| {
+            // Those to other children begin on the same stem.
+            let others = before.iter().filter(|one| parent(one.arrow) != parent(arrow));
+            let busy: Vec<Run> =
+                others.filter_map(|one| one.line.as_ref()).flat_map(runs).collect();
+            let path = route(board, arrow, &things, &busy, &words, Some(&stem))?;
+            // Nothing where another line is in its way.
+            let mut pieces = path.windows(2);
+            let is_free = pieces.all(|two| shares(two[0], two[1], &busy, AGAINST) == 0.0);
+            is_free.then_some(path)
+        });
+        let path = branch.or_else(|| route(board, arrow, &things, &all, &words, None));
+        let line = path.map(|path| {
+            let words = place_words(&arrow.text, &path, &boxes, &all, &words);
+            Line { path, words }
+        });
+        found.push(Found { arrow, reach, line });
     }
-    path[0]
+    found.into_iter().filter_map(|one| Some((one.arrow.id.as_str(), one.line?))).collect()
 }

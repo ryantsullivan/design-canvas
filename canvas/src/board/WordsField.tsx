@@ -9,7 +9,7 @@ import { besideTitle, boxOf, holdsWords, isBold, titleLine, type Item } from './
 import { pressed, sendsWords, UNDO } from '../commands';
 import { boldIn, piecesOf } from './bolds';
 import { hasNext } from './next';
-import { halfway } from './route';
+import { spotOn } from './lines';
 import { room } from './shapes';
 import { boldWidth, isRtl, lineOf } from './letters';
 import { linesOf, sizeOf, widthAt } from './words';
@@ -26,6 +26,11 @@ export function WordsField({
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const typed = useRef(false);
+  // The words of an arrow stay where they were opened, however long they get. Then they go where there is room.
+  const [opened] = useState(() => {
+    const path = item.type === 'arrow' && editor.lines.of(item).path;
+    return path ? spotOn(path) : { x: 0, y: 0 };
+  });
   /** How many steps of the typing are taken back just now. */
   const undone = useRef(0);
   useLayoutEffect(() => {
@@ -65,9 +70,7 @@ export function WordsField({
     const x = isRtl(item.text) ? box.x + box.w - 40 - w : box.x + 40;
     at = { x, y: title.y + title.h / 14, w, h: line };
   } else if (item.type === 'arrow') {
-    const { path } = editor.lines.of(item);
-    const p = path ? halfway(path) : { x: 0, y: 0 };
-    at = { x: p.x - 100, y: p.y - 12, w: 200, h: 24 };
+    at = { x: opened.x - 100, y: opened.y - 12, w: 200, h: 24 };
     size = 14;
   } else if (item.type === 'shape') {
     // In the middle, as it is drawn, and down from there as it grows.

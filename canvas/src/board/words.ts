@@ -2,6 +2,7 @@
 import { MOST, boxOf, holdsWords, isBold, type End, type Item } from './items';
 import { boldIn, piecesOf } from './bolds';
 import type { Box, Point, Sides } from '../geometry';
+import { LABEL, type Spot } from './label';
 import { endsAfter, LEAST_SIZE, LINE, MOST_SIZE, SIZE, lineOf, sizeFor } from './letters';
 import { room } from './shapes';
 
@@ -112,17 +113,16 @@ export function linesOf(item: Item, width: number, most = Infinity): string[] {
 }
 
 /** The widest a line of an arrow's label gets, at its smaller size. The engine leaves this much room. */
-const LABEL = 180;
 const LABEL_SIZE = 14;
-export function labelOf(item: Item): { lines: string[]; width: number } {
+export function labelOf(item: Item, room = LABEL): { lines: string[]; width: number } {
   const share = LABEL_SIZE / SIZE;
-  const lines = linesOf(item, LABEL / share);
+  const lines = linesOf(item, room / share);
   return { lines, width: Math.max(...lines.map((line) => measured(line))) * share };
 }
 
-/** The ground that the label of an arrow stands on, around the middle of its line. */
-export function labelBox(item: Item, { x, y }: Point): Box {
-  const { lines, width } = labelOf(item);
+/** The ground that the label of an arrow stands on. */
+export function labelBox(item: Item, { x, y, room }: Spot): Box {
+  const { lines, width } = labelOf(item, room);
   const h = lines.length * LINE;
   return { x: x - width / 2 - 6, y: y - h / 2, w: width + 12, h };
 }

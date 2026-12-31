@@ -19,28 +19,8 @@ export type Run = readonly [Point, Point];
  * begins, the two would look like one. */
 const AGAINST = 4;
 
-/** The widest a line of an arrow's words gets. */
-const LABEL = 180;
-
 /** How much it costs to go through the words on another line, which would then seem to be on both. */
 const OVER = 10 * TURN;
-
-/** About where the words on an arrow with this line are. The engine makes the same of them. */
-export function wordsOn({ text }: Item, path: Point[] | null): Box[] {
-  const said = (text ?? '').trim();
-  if (!said || !path) return [];
-  // Letters from here on are mostly as wide as they are high.
-  const lines = said
-    .split('\n')
-    .map((line) =>
-      [...line].reduce((sum, letter) => sum + (letter.codePointAt(0)! >= 0x2e80 ? 14 : 8), 0),
-    );
-  const { x, y } = halfway(path);
-  const w = Math.min(LABEL, Math.max(...lines)) + 12;
-  // A little is left over at the end of a line that breaks.
-  const h = 24 * lines.reduce((sum, long) => sum + Math.max(1, Math.ceil(long / (LABEL - 20))), 0);
-  return [{ x: x - w / 2, y: y - h / 2, w, h }];
-}
 
 /** How much of the way from `a` to `b` lies along other lines. What runs against one counts `against`
  * times. */
@@ -58,6 +38,57 @@ function shares(a: Point, b: Point, busy: Run[], against = AGAINST): number {
     out += (to - from) * (same ? 1 : against);
   }
   return out;
+}
+
+/** How much it costs to go over another line. */
+const CROSSING = TURN;
+
+/** How many other lines are crossed on the way from `a` to `b`, where the last place counts and the first does not. */
+function crossings(a: Point, b: Point, busy: Run[]): number {
+  let out = 0;
+  const [on, along] = Math.abs(a.x - b.x) < 0.05 ? (['x', 'y'] as const) : (['y', 'x'] as const);
+  for (const [c, d] of busy) {
+    const at = c[along];
+    if (Math.abs(at - d[along]) > 0.05) continue;
+    if (a[on] <= Math.min(c[on], d[on]) || a[on] >= Math.max(c[on], d[on])) continue;
+    if (b[along] > a[along] ? a[along] < at && at <= b[along] : b[along] <= at && at < a[along])
+      out++;
+  }
+  return out;
+}
+
+/** The other side of an item. */
+const OPPOSITE = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' } as const;
+
+/** The least room between a parent and its children in which their lines have a common stem. */
+const STEM = 2 * STUB;
+
+/** How far `b` is beyond this side of `a`. */
+const beyond = (a: Box, b: Box, side: ItemSide): number =>
+  side === 'right'
+    ? b.x - (a.x + a.w)
+    : side === 'left'
+      ? a.x - (b.x + b.w)
+      : side === 'bottom'
+        ? b.y - (a.y + a.h)
+        : a.y - (b.y + b.h);
+
+/**
+ * The side by which an arrow leaves a parent, when `box` is one of several children: the one that most of them
+ * lie beyond, and then the one that they are nearest to. All of those leave there and arrive on the side across
+ * from it, so that equal children look equal.
+ */
+export function stemOf(parent: Box, box: Box, children: Box[]): ItemSide | null {
+  let best: { side: ItemSide; many: number; near: number } | null = null;
+  for (const side of SIDES) {
+    if (beyond(parent, box, side) < STEM) continue;
+    const gaps = children.map((b) => beyond(parent, b, side)).filter((gap) => gap >= STEM);
+    const [many, near] = [gaps.length, Math.min(...gaps)];
+    if (many < 2) continue;
+    if (!best || many > best.many || (many === best.many && near < best.near))
+      best = { side, many, near };
+  }
+  return best?.side ?? null;
 }
 
 const SIDES: ItemSide[] = ['right', 'left', 'bottom', 'top'];
@@ -104,11 +135,11 @@ const grown = (b: Box, by: number): Box => ({
   h: b.h + 2 * by,
 });
 
-const portsOf = ({ item, box, end }: Placed): Port[] => {
+const portsOf = ({ item, box, end }: Placed, stem?: ItemSide): Port[] => {
   if (!item) return [{ at: { x: box.x, y: box.y }, way: null, shared: TURN }];
   // The answers of a decision leave by corners of their own, where there are any left.
   const shared = item.type === 'shape' && item.shape === 'diamond' ? 5 * TURN : TURN;
-  const named = sideOf(end);
+  const named = stem ?? sideOf(end);
   return (named ? [named] : SIDES).map((side) => ({
     at: touch(item, side, box),
     way: AWAY[side],
@@ -137,7 +168,14 @@ function atEnd(a: Point, b: Point, busy: Run[], usual: number, { shared: apart }
 }
 
 /** The shortest line along the axes with the fewest turns, on a grid through all that matters. */
-function find(from: Port[], to: Port[], blocks: Box[], busy: Run[], words: Box[]): Point[] | null {
+function find(
+  from: Port[],
+  to: Port[],
+  blocks: Box[],
+  busy: Run[],
+  words: Box[],
+  stem?: ItemSide | null,
+): Point[] | null {
   const out = (p: Port): Point =>
     p.way ? { x: p.at.x + p.way.x * STUB, y: p.at.y + p.way.y * STUB } : p.at;
   const starts = from.map(out);
@@ -153,7 +191,13 @@ function find(from: Port[], to: Port[], blocks: Box[], busy: Run[], words: Box[]
     const [from, to] = [Math.max(...low), Math.min(...high)];
     return from < to ? [Math.round((from + to) * 50) / 100] : [];
   };
-  const [halfX, halfY] = [half('x'), half('y')];
+  // The lines to several children turn off their stem right after they leave.
+  const across = stem === 'left' || stem === 'right';
+  const [halfX, halfY] = stem
+    ? across
+      ? [uniq([starts[0]!.x]), []]
+      : [[], uniq([starts[0]!.y])]
+    : [half('x'), half('y')];
   const xs = uniq([...some.map((p) => p.x), ...edges.flatMap((e) => [e.x, e.x + e.w]), ...halfX]);
   const ys = uniq([...some.map((p) => p.y), ...edges.flatMap((e) => [e.y, e.y + e.h]), ...halfY]);
   const [cols, rows] = [xs.length, ys.length];
@@ -245,7 +289,7 @@ function find(from: Port[], to: Port[], blocks: Box[], busy: Run[], words: Box[]
       if (step >= cost[next]!) continue;
       const shared = shares(p, q, busy);
       const run = piece(p, q);
-      const over = words.some((w) => meets(w, run)) ? OVER : 0;
+      const over = CROSSING * crossings(p, q, busy) + (words.some((w) => meets(w, run)) ? OVER : 0);
       const full = (shared > 0 ? step + shared + TURN / 2 : step) + over;
       if (full >= cost[next]!) continue;
       if (walls.some((w) => meets(w, run))) continue;
@@ -283,6 +327,12 @@ function straightened(path: Point[]): Point[] {
 /** The largest step to one side that looks like a mistake, between two that are nearly in line. */
 const JOG = 8;
 
+/** Whether a line can end this far from the middle of a side, clear of the corners. */
+const isWide = ({ item, box }: Placed, aside: 'x' | 'y', step: number): boolean =>
+  !!item &&
+  box[aside === 'y' ? 'h' : 'w'] >= 2 * Math.abs(step) + 32 &&
+  (item.type !== 'shape' || ['rectangle', 'rounded'].includes(item.shape ?? 'rectangle'));
+
 /** A line that would step aside a little on its way goes straight, from the middle of the side that comes to a point. */
 function unbent(path: Point[], from: Placed, to: Placed): Point[] {
   const [a, b, c, d] = path;
@@ -291,15 +341,48 @@ function unbent(path: Point[], from: Placed, to: Placed): Point[] {
   const step = Math.abs(d[aside] - a[aside]);
   // One that turns back is something else.
   if (step > JOG || c[on] - a[on] > 0 !== d[on] - c[on] > 0) return path;
-  // Clear of the corners.
-  const long = aside === 'y' ? 'h' : 'w';
-  const isFlat = ({ item, box }: Placed) =>
-    !!item &&
-    box[long] >= 2 * step + 32 &&
-    (item.type !== 'shape' || ['rectangle', 'rounded'].includes(item.shape ?? 'rectangle'));
-  if (isFlat(to)) return [a, { ...d, [aside]: a[aside] }];
-  if (isFlat(from)) return [{ ...a, [aside]: d[aside] }, d];
+  if (isWide(to, aside, step)) return [a, { ...d, [aside]: a[aside] }];
+  if (isWide(from, aside, step)) return [{ ...a, [aside]: d[aside] }, d];
   return [a, d];
+}
+
+/** The least of a line that is left before its first turn and after its last one when a step is taken out. */
+const LEFT = 16;
+
+/** Take out the little steps between two pieces that run the same way, where `isFree` finds nothing there. */
+function evened(
+  path: Point[],
+  ends: [Placed, Placed],
+  isFree: (a: Point, b: Point) => boolean,
+): Point[] {
+  // One with a single step is for `unbent`.
+  if (path.length < 5) return path;
+  for (let i = 1; i + 2 < path.length; i++) {
+    const [a, b, c, d] = path.slice(i - 1, i + 3) as [Point, Point, Point, Point];
+    const [on, aside] = Math.abs(a.y - b.y) < 0.05 ? (['x', 'y'] as const) : (['y', 'x'] as const);
+    const step = c[aside] - b[aside];
+    if (Math.abs(step) > JOG || b[on] - a[on] > 0 !== d[on] - c[on] > 0) continue;
+    const before = path[i - 2];
+    const after = path[i + 3];
+    // The piece before it goes as far as the one after it, or the other way round.
+    const stays = (end: Point | undefined, to: number, was: number, at: Placed) =>
+      end
+        ? Math.abs(to - end[aside]) >= LEFT && to - end[aside] > 0 === was - end[aside] > 0
+        : isWide(at, aside, step);
+    for (const at of [
+      stays(before, c[aside], a[aside], ends[0]) && c,
+      stays(after, b[aside], d[aside], ends[1]) && b,
+    ]) {
+      if (!at) continue;
+      const [from, to] = [
+        { ...a, [aside]: at[aside] },
+        { ...d, [aside]: at[aside] },
+      ];
+      if (!isFree(from, to)) continue;
+      return evened([...path.slice(0, i - 1), from, to, ...path.slice(i + 3)], ends, isFree);
+    }
+  }
+  return path;
 }
 
 /** The side of `a` that faces `b` most. */
@@ -338,11 +421,25 @@ function curve(from: Placed, to: Placed): Point[] {
   });
 }
 
+/** The same as `routeOf` for a line that has a stem with others; nothing where another line is in its way. */
+export function branchOf(
+  arrow: Item,
+  items: Items,
+  inWay: (run: Box, but: (string | undefined)[]) => Box[],
+  boxes: Map<string, Box> | undefined,
+  busy: Run[],
+  words: Box[],
+  stem: ItemSide,
+): Point[] | null {
+  const path = routeOf(arrow, items, inWay, boxes, busy, words, stem);
+  return path?.slice(1).every((p, i) => shares(path[i]!, p, busy) === 0) ? path : null;
+}
+
 /**
  * The line of an arrow, from its start to its end; nothing when what it links is not there, or when
  * it goes nowhere. `inWay`
  * gives the boxes that meet a piece of a line, but for those of the two items. `busy` is where other
- * lines run and `words` where theirs stand, which this one keeps off where it can.
+ * lines run and `words` where theirs stand, which this one keeps off where it can. `stem` is what `stemOf` gives.
  */
 export function routeOf(
   arrow: Item,
@@ -351,6 +448,7 @@ export function routeOf(
   boxes?: Map<string, Box>,
   busy: Run[] = [],
   words: Box[] = [],
+  stem?: ItemSide | null,
 ): Point[] | null {
   const [from, to] = [placed(items, arrow.from, boxes), placed(items, arrow.to, boxes)];
   if (!from || !to) return null;
@@ -391,10 +489,13 @@ export function routeOf(
   if (over && !sideOf(from.end) && !sideOf(to.end)) return between(from.item!, to.item!);
   if (arrow.route === 'straight' || over) return direct();
   const own = [from, to].flatMap((p) => (p.item ? [p.box] : []));
-  const [starts, ends] = [portsOf(from), portsOf(to)];
+  const [starts, ends] = [
+    portsOf(from, stem ?? undefined),
+    portsOf(to, stem ? OPPOSITE[stem] : undefined),
+  ];
   const but = [from.item?.id, to.item?.id];
   let blocks = own;
-  const first = find(starts, ends, blocks, busy, words);
+  const first = find(starts, ends, blocks, busy, words, stem);
   // Too close together for a line with turns.
   if (!first) return direct();
   let path = first;
@@ -404,30 +505,16 @@ export function routeOf(
     const more = hit.filter((b, i) => hit.indexOf(b) === i && !blocks.includes(b));
     if (more.length === 0 || blocks.length >= MOST) break;
     blocks = [...blocks, ...more].slice(0, MOST);
-    const next = find(starts, ends, blocks, busy, words);
+    const next = find(starts, ends, blocks, busy, words, stem);
     // Boxed in: the line that goes over something is better than none.
     if (!next) break;
     path = next;
   }
   // From a place to that same place there is nothing to draw.
   if (path.length < 2) return null;
+  const isFree = (a: Point, b: Point) =>
+    inWay(piece(a, b), but).length === 0 && !words.some((w) => meets(w, piece(a, b)));
+  path = evened(path, [from, to], (a, b) => isFree(a, b) && shares(a, b, busy) === 0);
   const straight = unbent(path, from, to);
-  if (straight === path) return path;
-  const run = piece(straight[0]!, straight[1]!);
-  return inWay(run, but).length > 0 || words.some((w) => meets(w, run)) ? path : straight;
-}
-
-/** The middle of a line, by the way along it: where its label goes. */
-export function halfway(path: Point[]): Point {
-  const lengths = path.slice(1).map((p, i) => Math.hypot(p.x - path[i]!.x, p.y - path[i]!.y));
-  let left = lengths.reduce((a, b) => a + b, 0) / 2;
-  for (const [i, length] of lengths.entries()) {
-    if (left <= length) {
-      const [a, b] = [path[i]!, path[i + 1]!];
-      const t = length ? left / length : 0;
-      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-    }
-    left -= length;
-  }
-  return path[0]!;
+  return straight === path || isFree(straight[0]!, straight[1]!) ? straight : path;
 }

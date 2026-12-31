@@ -9,8 +9,9 @@ use design_model::{Board, Heads, Item, ItemKind, Rect, Route, Shape};
 
 use board_layout::{cut_at, line_of, words_height};
 
+use crate::label::Spot;
 use crate::letters::{LINE, SIZE, size_of};
-use crate::route::{Point, area, halfway, in_order, lines};
+use crate::route::{Line, Point, area, in_order, lines};
 use crate::shades::Look;
 use crate::shapes::{Lies, lies, outline, room};
 use crate::stickers::sticker;
@@ -18,8 +19,6 @@ use crate::stickers::sticker;
 /// The height of the line with the owner and the dates, and of an arrow's head.
 const FOOT: f64 = 24.0;
 const HEAD: f64 = 11.0;
-/// The widest a line of an arrow's label gets.
-const LABEL: f64 = 180.0;
 /// The room around what is on the board.
 const MARGIN: f64 = 40.0;
 /// About how wide a letter of a section's title is, for each pixel of its size.
@@ -420,7 +419,7 @@ impl<'a> Pen<'a> {
         out
     }
 
-    fn label(&mut self, item: &Item, at: Point) {
+    fn label(&mut self, item: &Item, Spot { at, room, .. }: &Spot) {
         let behind = self
             .washes
             .iter()
@@ -430,9 +429,10 @@ impl<'a> Pen<'a> {
         let (behind, ink) = behind
             .map_or((self.look.paper.as_str(), &self.look.ink), |(_, wash)| (*wash, &light.ink));
         let high = 20.0 * LINE;
-        let around = Rect::new(at.0 - LABEL, at.1 - high / 2.0, 2.0 * LABEL, high);
+        let around = Rect::new(at.0 - room, at.1 - high / 2.0, 2.0 * room, high);
         let words = format!(
-            "<div style=\"color:{}{}\"><span style=\"background:{behind};padding:4px 6px\">{}</span></div>",
+            "<div style=\"max-width:{}px;color:{}{}\"><span style=\"background:{behind};padding:4px 6px\">{}</span></div>",
+            px(*room),
             ink,
             reads(&item.text),
             safe(item.text.trim())
@@ -521,20 +521,13 @@ pub fn draw(board: &Board, section: Option<&str>, dark: bool) -> Option<Drawn> {
     let items: Vec<&Item> = in_order(board).into_iter().filter(shows).collect();
     // An arrow in a section still goes around what is on the rest of the board.
     let lines = lines(board);
-    let paths: Vec<(&Item, &Vec<Point>)> =
+    let paths: Vec<(&Item, &Line)> =
         items.iter().filter_map(|item| Some((*item, lines.get(item.id.as_str())?))).collect();
 
     let boxes = items.iter().filter_map(|item| Some(reach(item, &area(item)?)));
-    let turns = paths.iter().flat_map(|(_, path)| path.iter());
+    let turns = paths.iter().flat_map(|(_, line)| line.path.iter());
     let turns = turns.map(|p| Rect::new(p.0, p.1, 0.0, 0.0).grown(HEAD / 2.0));
-    let labels =
-        paths.iter().filter(|(arrow, _)| !arrow.text.trim().is_empty()).map(|(arrow, path)| {
-            let at = halfway(path);
-            let letters = arrow.text.chars().count() as f64 * 8.0;
-            let rows = (letters / LABEL).ceil() + arrow.text.matches('\n').count() as f64;
-            let (w, h) = (letters.min(LABEL) + 12.0, rows * LINE);
-            Rect::new(at.0 - w / 2.0, at.1 - h / 2.0, w, h)
-        });
+    let labels = paths.iter().filter_map(|(_, line)| Some(line.words?.area));
     let all = Rect::around(boxes.chain(turns).chain(labels))?.grown(MARGIN);
     let corner = (all.x.floor(), all.y.floor());
     let area_shown = Rect::new(
@@ -556,7 +549,7 @@ pub fn draw(board: &Board, section: Option<&str>, dark: bool) -> Option<Drawn> {
     let whole = pen.at(&area_shown);
     // All arrows lie between the sections and the rest, so one drawing has them all.
     let mut arrows =
-        Some(paths.iter().map(|(item, path)| pen.arrow(item, path)).collect::<String>());
+        Some(paths.iter().map(|(item, line)| pen.arrow(item, &line.path)).collect::<String>());
     for item in &items {
         if !item.is_section()
             && let Some(arrows) = arrows.take().filter(|arrows| !arrows.is_empty())
@@ -595,9 +588,9 @@ pub fn draw(board: &Board, section: Option<&str>, dark: bool) -> Option<Drawn> {
         }
     }
     // Words on lines come last, so that no other line runs through them.
-    for (item, path) in &paths {
-        if !item.text.trim().is_empty() {
-            pen.label(item, halfway(path));
+    for (item, line) in &paths {
+        if let Some(spot) = &line.words {
+            pen.label(item, spot);
         }
     }
     let (w, h) = (area_shown.width, area_shown.height);

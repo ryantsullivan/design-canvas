@@ -1039,3 +1039,11 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
   least room decides, so that the last in a row does not look like the only one with a fault.
 - 2026-12-31: the Insert menu of a board has the shapes and the stickers as pictures, not behind another menu. What is
   chosen in a menu or a panel is in the command menu too, once people type a word for it.
+- 2026-12-31: The words of an arrow never hide it. They stand on the line where 16 pixels of that show on both sides, and
+  otherwise beside it, off items and other lines. A flow and a tree that are laid out leave room for them on the line.
+- 2026-12-31: The lines from an item to several others that nothing else leads to leave it as one and turn off close to
+  it, so that a tree looks regular. Where another line is in the way, one takes a way of its own. The answers of a decision
+  still have a corner each.
+- 2026-12-31: A line keeps off all lines near it, not only those on the same items, and an extra turn is worth not to
+  cross one. Little steps on its way are taken out.
+- 2026-12-31: Steps in a flow stay in the order they were given in where an arrow leads back to an earlier one.

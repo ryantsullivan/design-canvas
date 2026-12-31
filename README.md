@@ -273,7 +273,7 @@ words larger. With a tool on, you see what a press will put down. `R`, `O` and `
 ellipse and a line, as in a design.
 
 Hold Alt while you drag to leave the original where it is and take a copy. To join two items with an arrow, drag
-from a dot beside one to the other, or press `Alt+L`, choose with Tab and press Enter. Let go near an item, and the arrow is attached to it. The arrow keys move what
+from a dot beside one to the other, or press `Alt+L`, choose with Tab and press Enter. Let go near an item, and the arrow is attached to it. What you write on an arrow stands on its line, or beside it where the line is short. The arrow keys move what
 is selected by one pixel, and by ten with Shift. With `Ctrl` they change its size.
 
 Select several things and drag a corner to make them larger or smaller together, words included. `Ctrl+G` groups

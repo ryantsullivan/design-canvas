@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use design_model::{Board, Rect};
 use graphlay::error::TreeReason;
+use graphlay::options::LabelReservation;
 use graphlay::{Edge, GraphBuilder, LayoutOptions, Node, NodeId, Size, TreeOptions};
 
 use crate::groups::{in_cells, in_rows};
@@ -13,6 +14,10 @@ use crate::{GAP, LayoutError, PAD, TITLE, WIDE_GAP, section_around};
 
 /// How much wider than high a screen is.
 const SCREEN: f64 = 1.6;
+
+/// How much longer an arrow is than its words. The one to one of several steps turns 24 after it leaves, and 16 of it
+/// show before its words and after them.
+const LINE_SHOWN: f64 = 56.0;
 
 /// Which way the arrows run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -45,7 +50,17 @@ pub fn flow(board: &mut Board, ids: &[String], direction: Direction) -> Result<(
             let inside: BTreeSet<&String> = plan.children(Some(&id)).collect();
             let mut seen = BTreeSet::new();
             let given = ids.iter().filter(|id| inside.contains(id) && seen.insert(*id));
-            let rest = inside.iter().copied().filter(|id| !ids.contains(id));
+            // The others in the order they are in now, so that steps that go round begin where they do.
+            let mut rest: Vec<&String> =
+                inside.iter().copied().filter(|id| !ids.contains(id)).collect();
+            let at = |id: &String| {
+                let at = board.items[id].rect().unwrap_or_default();
+                if direction == Direction::Right { (at.x, at.y) } else { (at.y, at.x) }
+            };
+            rest.sort_by(|a, b| {
+                let (a, b) = (at(a), at(b));
+                a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))
+            });
             let inside: Vec<String> = given.chain(rest).cloned().collect();
             left.extend(inside.into_iter().rev());
         }
@@ -100,9 +115,12 @@ pub fn flow(board: &mut Board, ids: &[String], direction: Direction) -> Result<(
     }
     let mut out = Places::new();
     if !nodes.is_empty() {
-        for (from, to, text) in arrows {
+        let back = leading_back(&all, &arrows);
+        for (i, (from, to, text)) in arrows.into_iter().enumerate() {
             let label_size = label_size(text).map(|(w, h)| Size::new(w, h));
-            graph.add_edge(Edge { label_size, ..Edge::new(nodes[from], nodes[to]) });
+            let reverse_for_ranking = back.contains(&i);
+            let edge = Edge::new(nodes[from], nodes[to]);
+            graph.add_edge(Edge { label_size, reverse_for_ranking, ..edge });
         }
         let mut options = LayoutOptions::layered_default();
         options.direction = direction.into();
@@ -110,6 +128,9 @@ pub fn flow(board: &mut Board, ids: &[String], direction: Direction) -> Result<(
         options.spacing.narrow_layer_gap = WIDE_GAP;
         options.spacing.node_gap = GAP;
         options.spacing.isolated_gap = GAP;
+        // Words lie on their arrow, and so much of that shows beside them.
+        options.labels.reservation = LabelReservation::Always;
+        options.spacing.edge_label_margin = LINE_SHOWN;
         // The room for a title is on every side. As a header of its own it would come out of the gap
         // to the section above.
         options.spacing.compound_padding = PAD + TITLE / 2.0;
@@ -175,6 +196,49 @@ pub fn flow(board: &mut Board, ids: &[String], direction: Direction) -> Result<(
     Ok(())
 }
 
+/// The arrows that lead back to a step on the way to them, such as from the last one to the start. The way begins
+/// at what no arrow leads to, and otherwise at what was given first, so that the steps stay in their order.
+fn leading_back(all: &[String], arrows: &[(&str, &str, &str)]) -> BTreeSet<usize> {
+    let place: BTreeMap<&str, usize> =
+        all.iter().enumerate().map(|(i, id)| (id.as_str(), i)).collect();
+    let mut out: Vec<Vec<(usize, usize)>> = vec![Vec::new(); all.len()];
+    let mut is_led_to = vec![false; all.len()];
+    for (i, (from, to, _)) in arrows.iter().enumerate() {
+        out[place[from]].push((place[to], i));
+        is_led_to[place[to]] = true;
+    }
+    for ways in &mut out {
+        ways.sort_unstable();
+    }
+    let (rest, starts): (Vec<usize>, Vec<usize>) = (0..all.len()).partition(|i| is_led_to[*i]);
+    let mut back = BTreeSet::new();
+    let (mut seen, mut on_the_way) = (vec![false; all.len()], vec![false; all.len()]);
+    for start in starts.into_iter().chain(rest) {
+        if std::mem::replace(&mut seen[start], true) {
+            continue;
+        }
+        on_the_way[start] = true;
+        // Each step of the way with how many of its arrows were followed.
+        let mut way = vec![(start, 0)];
+        while let Some((at, next)) = way.last_mut() {
+            let at = *at;
+            let Some(&(to, arrow)) = out[at].get(*next) else {
+                on_the_way[at] = false;
+                way.pop();
+                continue;
+            };
+            *next += 1;
+            if on_the_way[to] {
+                back.insert(arrow);
+            } else if !std::mem::replace(&mut seen[to], true) {
+                on_the_way[to] = true;
+                way.push((to, 0));
+            }
+        }
+    }
+    back
+}
+
 /// Something laid out by itself: how large it is, and where what is in it goes from its corner on.
 struct Block {
     size: (f64, f64),
@@ -224,7 +288,9 @@ pub fn tree(board: &mut Board, ids: &[String], direction: Direction) -> Result<(
         nodes.insert(id, graph.add_box(Size::new(rect.width.max(1.0), rect.height.max(1.0))));
     }
     let mut seen = BTreeSet::new();
-    for (from, to, _) in links(board) {
+    // Between a parent and its children the longest words on an arrow fit, with some of the line on both sides.
+    let mut said: f64 = 0.0;
+    for (from, to, text) in links(board) {
         // An arrow to something in a section leads to the section.
         let node = |id: &str| {
             nodes.get(id).or_else(|| plan.around(id).find_map(|up| nodes.get(up))).copied()
@@ -237,12 +303,15 @@ pub fn tree(board: &mut Board, ids: &[String], direction: Direction) -> Result<(
         {
             graph.connect(a, b);
         }
+        if let (Some(_), Some(_), Some((width, height))) = (a, b, label_size(text)) {
+            said = said.max(if direction == Direction::Right { width } else { height });
+        }
     }
     let options = TreeOptions {
         direction: direction.into(),
         sibling_gap: GAP,
         subtree_gap: GAP,
-        row_gap: WIDE_GAP,
+        row_gap: WIDE_GAP.max(said + LINE_SHOWN),
         ..TreeOptions::default()
     };
     let layout = graphlay::tree::layout(&graph.build(), &options).map_err(|e| match e {
@@ -275,6 +344,10 @@ fn place(layout: &graphlay::Layout, node: NodeId) -> Rect {
     // Each edge by itself, so two that are apart stay apart.
     let ends = |center: f64, size: f64| {
         let start = (center - size / 2.0).round();
+        // One of whole pixels stays as large as it is.
+        if size.fract() == 0.0 {
+            return (start, size.max(1.0));
+        }
         (start, ((center + size / 2.0).round() - start).max(1.0))
     };
     let (x, width) = ends(at.center.x, at.size.width);

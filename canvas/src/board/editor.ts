@@ -32,7 +32,8 @@ import { picturesOf, read, type Pictured } from '../copied';
 import { simplified } from '../ink';
 import { hasWords } from '../matching';
 import { goesOnFrom, holdsAll, mergeWords } from '../mergeWords';
-import { boldIn, turnedBold } from './bolds';
+import { boldIn, turnedBold, withBolds, type Range } from './bolds';
+import { pastedOf, piecesPasted } from './pasted';
 import { awayNote, connect, type AtWork, type Link } from '../link';
 import type { Shows } from '../review';
 import { askedIn, whoAmI } from '../studio';
@@ -57,6 +58,7 @@ import {
   type Size,
   type View,
   clearOfReview,
+  seeing,
   toCanvas,
 } from '../view';
 import {
@@ -128,6 +130,7 @@ import {
   linkIn,
   notesOf,
   labelBox,
+  MOST_NOTES,
 } from './words';
 
 export interface Finding {
@@ -858,10 +861,18 @@ export class BoardEditor implements Ground {
     this.set({ spoken: `${done} ${this.state.spoken}` });
   }
 
+  /** Nothing changes unseen: with none of these in view, it goes there. */
+  private seeing(places: Box[]) {
+    const { view, window } = this.state;
+    const to = seeing(view, places, window);
+    if (to !== view) this.look(to);
+  }
+
   /** Accept suggestions, all in one step to undo. */
   accept = (list: ItemSuggestion[]) => {
     if (!this.guard()) return;
     const next = this.onward(list);
+    const places = list.flatMap((s) => this.placeOf(s) ?? []);
     const { items, suggestions } = this.state;
     const { put, gone, done, refused } = accepting(list, items, suggestions);
     const { doc } = this.link;
@@ -876,7 +887,7 @@ export class BoardEditor implements Ground {
     const spoken = done.length === 1 ? 'Accepted.' : `${done.length} suggestions accepted.`;
     if (refused.length === 0) {
       this.set({ note: null, spoken });
-      return this.goOn(next, spoken);
+      return next ? this.goOn(next, spoken) : this.seeing(places);
     }
     const [first] = refused;
     const some = done.length > 0 ? `${spoken} ` : '';
@@ -889,12 +900,14 @@ export class BoardEditor implements Ground {
     if (!this.guard()) return;
     const gone = rejecting(list, this.state.suggestions);
     const next = this.onward(list, gone);
+    const places = list.flatMap((s) => this.placeOf(s) ?? []);
     this.person(() => {
       for (const id of gone) this.link.doc.getMap('suggestions').delete(id);
     });
     const spoken = gone.length === 1 ? 'Rejected.' : `${gone.length} suggestions rejected.`;
     this.set({ spoken });
-    this.goOn(next, spoken);
+    if (next) this.goOn(next, spoken);
+    else this.seeing(places);
   };
 
   // Comments.
@@ -2066,6 +2079,20 @@ export class BoardEditor implements Ground {
     const on = next.bold || boldIn(next).some(([a, b]) => a < to && b > from);
     this.set({ spoken: on ? 'Bold.' : 'Not bold.' });
   };
+  /** Bold for words that were bold where they were copied, once they are in the open words. */
+  boldPasted(id: string, ranges: Range[]) {
+    const item = this.item(id);
+    if (!item || item.bold || ranges.length === 0 || !holdsWords(item)) return;
+    const next = widened(item, withBolds(item, [...boldIn(item), ...ranges]));
+    const late = this.late.get(id);
+    if (this.editable) this.change([next], [], this.lastTag?.tag, Infinity);
+    else if (late) {
+      // It waits with the words, which are not written yet either.
+      this.late.set(id, { ...late, item: next, bold: true });
+      const items = new Map(this.state.items).set(id, next);
+      this.withSuggestions({ items, order: inOrder(items) });
+    }
+  }
   private setWords(to: (item: Item) => { fontSize?: number | undefined; bold?: boolean }) {
     if (!this.freed()) return;
     this.change(this.free.filter(holdsWords).map((item) => reset(item, to(item))));
@@ -2329,7 +2356,8 @@ export class BoardEditor implements Ground {
    * come as a note. */
   paste(data: DataTransfer, at?: Point): boolean {
     const own = readHeld(data.getData('text/html'));
-    const text = data.getData('text/plain').trim();
+    const html = data.getData('text/html');
+    const text = data.getData('text/plain').replace(/\r\n?/g, '\n').trim();
     let files = [...data.files];
     // Some systems give the names of copied files as words, and some programs a picture of the words.
     const names = files.map((f) => f.name);
@@ -2359,16 +2387,17 @@ export class BoardEditor implements Ground {
     const { w, h } = SIZES.note;
     const color = this.colors.get('note') ?? 'yellow';
     const rows = notesOf(text);
-    if (rows) {
+    if (rows && rows !== 'many') {
       const taken = new Set(items.keys());
       let y = 0;
-      const notes = rows.flatMap((row) => {
-        const made = row.flatMap((words, i): Item[] => {
-          if (!words) return [];
+      const notes = piecesPasted(html, text, rows).flatMap((row) => {
+        const made = row.flatMap(({ text, bolds }, i): Item[] => {
+          if (!text) return [];
           const id = newId(taken, 'note');
           taken.add(id);
           const x = i * (w + GAP);
-          return [fitted({ id, type: 'note', x, y, width: w, height: h, text: words, color })];
+          const size = { x, y, width: w, height: h };
+          return [fitted(withBolds({ id, type: 'note', ...size, text, color }, bolds))];
         });
         y += Math.max(h, ...made.map((i) => boxOf(i).h)) + GAP;
         return made;
@@ -2377,11 +2406,17 @@ export class BoardEditor implements Ground {
       return true;
     }
     const id = newId(items, 'note');
-    const note = roomy({ id, type: 'note', width: w, height: h, text, color });
+    const said = pastedOf(html, text);
+    const plain: Item = { id, type: 'note', width: w, height: h, text: said.text, color };
+    const note = roomy(withBolds(plain, said.bolds));
     const by = this.clear(boxOf(note), at);
     const placed = shifted(note, by);
     this.add([{ ...placed, ...this.above(boxOf(placed)) }], 'Pasted as a note.');
     this.reveal();
+    if (rows === 'many')
+      this.set({
+        note: `This is one note, since a paste makes at most ${MOST_NOTES.toLocaleString('en-US')} notes. Paste it in parts to get a note for each line.`,
+      });
     return true;
   }
   /** Where the pointer is on the board. The stage says so. */
@@ -2653,12 +2688,13 @@ export class BoardEditor implements Ground {
   /** Words typed while the canvas is away, with those that were there before. */
   private late = new Map<
     string,
-    { was: string; text: string; item: Item; on: Map<string, Item> }
+    /** `bold` is for words that became bold as well. */
+    { was: string; text: string; item: Item; on: Map<string, Item>; bold?: boolean }
   >();
   private typeLate() {
     let over = false;
     let lost = false;
-    for (const [id, { was, text, item: before, on }] of this.late) {
+    for (const [id, { was, text, item: before, on, bold }] of this.late) {
       // Someone else may have written there meanwhile, in the file, or taken it away.
       const item = this.item(id);
       if (item && (!canWrite(item) || item.locked)) {
@@ -2679,6 +2715,7 @@ export class BoardEditor implements Ground {
       else {
         const old = item ?? loosened(before, (one) => !!this.item(one), on);
         this.change(this.written(old, text), [], `write ${id}`, Infinity);
+        if (bold) this.boldPasted(id, boldIn(before));
       }
     }
     this.late.clear();
@@ -2704,9 +2741,9 @@ export class BoardEditor implements Ground {
     if (!this.editable) {
       // The canvas is away. The words stay in sight, and are written once it is back.
       const next = besideEdge(this.state.items, item, hugged(fitted(reworded(item, text))));
-      const was = this.late.get(id)?.was ?? item.text ?? '';
+      const { was = item.text ?? '', bold } = this.late.get(id) ?? {};
       const on = new Map(boundTo(item).flatMap((one) => [[one, this.item(one)!]]));
-      this.late.set(id, { was, text, item: next, on });
+      this.late.set(id, { was, text, item: next, on, bold });
       const items = new Map(this.state.items).set(id, next);
       this.withSuggestions({ items, order: inOrder(items) });
       return;

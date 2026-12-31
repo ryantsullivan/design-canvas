@@ -16,7 +16,7 @@ import {
   Switch as RSwitch,
 } from 'radix-ui';
 import { Icon } from './icon';
-import { cx, part } from './lib';
+import { cx, part, useDirection } from './lib';
 
 interface FieldState {
   id: string;
@@ -217,13 +217,19 @@ export function Checkbox({ className, ...rest }: ComponentProps<typeof RCheckbox
 /** A list where one choice is picked. */
 export function RadioGroup({ className, ...rest }: ComponentProps<typeof RRadioGroup.Root>) {
   const labelledBy = useFieldLabel();
+  const field = useField(rest);
+  const [dir, mark] = useDirection(rest.dir);
   return (
-    <RRadioGroup.Root
-      className={cx('k-radio-group', className)}
-      aria-labelledby={labelledBy}
-      {...useField(rest)}
-      {...rest}
-    />
+    <>
+      {mark}
+      <RRadioGroup.Root
+        className={cx('k-radio-group', className)}
+        aria-labelledby={labelledBy}
+        {...field}
+        {...rest}
+        dir={dir}
+      />
+    </>
   );
 }
 
@@ -274,25 +280,35 @@ export function Slider({ className, label, ...rest }: SliderProps) {
   const labelledBy = useFieldLabel();
   const thumbs = (rest.value ?? rest.defaultValue ?? [0]).length;
   const { id, disabled, ...described } = useField(rest);
+  const [dir, mark] = useDirection(rest.dir);
   return (
-    <RSlider.Root id={id} disabled={disabled} className={cx('k-slider', className)} {...rest}>
-      <RSlider.Track className="k-slider-track">
-        <RSlider.Range className="k-slider-range" />
-      </RSlider.Track>
-      {Array.from({ length: thumbs }, (_, i) => (
-        <RSlider.Thumb
-          key={i}
-          className="k-slider-thumb"
-          {...described}
-          aria-labelledby={label ? undefined : labelledBy}
-          aria-label={
-            label && thumbs > 1
-              ? `${label}, ${i === 0 ? 'from' : 'to'}`
-              : (label ?? (labelledBy ? undefined : 'Value'))
-          }
-        />
-      ))}
-    </RSlider.Root>
+    <>
+      {mark}
+      <RSlider.Root
+        id={id}
+        disabled={disabled}
+        className={cx('k-slider', className)}
+        {...rest}
+        dir={dir}
+      >
+        <RSlider.Track className="k-slider-track">
+          <RSlider.Range className="k-slider-range" />
+        </RSlider.Track>
+        {Array.from({ length: thumbs }, (_, i) => (
+          <RSlider.Thumb
+            key={i}
+            className="k-slider-thumb"
+            {...described}
+            aria-labelledby={label ? undefined : labelledBy}
+            aria-label={
+              label && thumbs > 1
+                ? `${label}, ${i === 0 ? 'from' : 'to'}`
+                : (label ?? (labelledBy ? undefined : 'Value'))
+            }
+          />
+        ))}
+      </RSlider.Root>
+    </>
   );
 }
 

@@ -9,7 +9,7 @@ import { awayNote } from './link';
 import { idOf, type FromFrame, type Has, type LaidOut, type ToFrame } from './protocol';
 import type { Compiled, MergeResult, OneChange, SourceElement } from './studio';
 import { propsOf } from './tweaks';
-import { fitted, isShort, LABEL, LEGIBLE, type View } from './view';
+import { fitted, isShort, LABEL, LEGIBLE, seeing, type View } from './view';
 
 export type Shows = 'before' | 'after';
 
@@ -543,10 +543,25 @@ export class Review {
     this.editor.set({ spoken: `${done} ${this.state.spoken}` });
   }
 
+  /** Where what a suggestion changes is on the canvas. */
+  private placesOf = (s: Suggestion): Box[] => {
+    const on = this.boxOf(s);
+    if (!on) return [];
+    const boxes = this.marks(s, true).flatMap(({ box }) => box ?? []);
+    return boxes.length > 0 ? boxes.map((b) => ({ ...b, x: b.x + on.x, y: b.y + on.y })) : [on];
+  };
+  /** Nothing changes unseen: with none of these in view, it goes there. */
+  private seeing(places: Box[]) {
+    const { view, window } = this.state;
+    const to = seeing(view, places, window);
+    if (to !== view) this.editor.look(to);
+  }
+
   /** Accept suggestions, all in one step to undo. */
   accept = async (list: Suggestion[]) => {
     if (!this.editor.guard()) return;
     const next = this.onward(list);
+    const places = list.flatMap(this.placesOf);
     const tag = `accept ${++this.accepts}`;
     // One that belongs to an artboard that is suggested too comes after it.
     const adding = new Set(list.filter(this.adds).map((s) => s.artboard));
@@ -566,6 +581,7 @@ export class Review {
     if (why.length === 0) {
       this.editor.set({ note: null, spoken });
       this.goOn(next, spoken);
+      if (!next) this.seeing(places);
     } else {
       const some = done > 0 ? `${spoken} ` : '';
       this.editor.set({
@@ -740,9 +756,11 @@ export class Review {
     if (list.length === 0 || !this.editor.guard()) return;
     const { doc } = this.editor;
     const next = this.onward(list);
+    const places = list.flatMap(this.placesOf);
     this.editor.person(() => list.forEach((s) => doc.getMap('suggestions').delete(s.id)));
     const spoken = list.length === 1 ? 'Rejected.' : `${list.length} suggestions rejected.`;
     this.editor.set({ note: null, spoken });
     this.goOn(next, spoken);
+    if (!next) this.seeing(places);
   };
 }

@@ -8,6 +8,8 @@ import {
   validateKit,
   validateTokens,
 } from '@canvas/design/kit';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 const kit = path.resolve(import.meta.dirname, '../kit');
@@ -194,6 +196,19 @@ describe('the components', () => {
     );
     expect(new Set(from)).toEqual(new Set(['react', 'react-dom', 'react/jsx-runtime']));
     expect(read('dist/kit.css')).not.toMatch(/https?:|@import/);
+  });
+});
+
+describe('drawn on a server', () => {
+  it('has what is in the parts that go by the direction of the words', async () => {
+    const { ScrollArea, Tabs, Tooltip } = await import('../kit/components');
+    const button = createElement('button', null, 'Go on');
+    for (const drawn of [
+      createElement(ScrollArea, null, button),
+      createElement(Tabs, null, button),
+      createElement(Tooltip, { content: 'Next', children: button }),
+    ])
+      expect(renderToString(drawn)).toContain('Go on');
   });
 });
 

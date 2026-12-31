@@ -301,6 +301,21 @@ test('sizes and directions change what is drawn', async ({ page }) => {
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
 });
 
+test('parts go the way of the words around them, also when that changes', async ({ page }) => {
+  await openCase(page, 'Languages');
+  await expect(page.locator('output')).toHaveText('there');
+  const parts = ['.k-scroll', '.k-tabs', '.k-calendar', '.k-dialog', '.k-slider'];
+  const back = page.getByRole('button', { name: 'Previous page', includeHidden: true });
+  const on = page.getByRole('button', { name: 'Next page', includeHidden: true });
+  const swapped = async () => (await back.boundingBox())!.x > (await on.boundingBox())!.x;
+  for (const dir of ['rtl', 'ltr', 'rtl']) {
+    for (const part of parts) await expect(page.locator(part)).toHaveAttribute('dir', dir);
+    await expect.poll(swapped).toBe(dir === 'rtl');
+    await expect(page.locator('span[hidden]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Switch', includeHidden: true }).dispatchEvent('click');
+  }
+});
+
 test('a busy button ignores presses, also around a link', async ({ page }) => {
   await openCase(page, 'Busy');
   // Playwright waits for a disabled look to end, which is the point here.

@@ -310,3 +310,27 @@ test('with forced colors the mark of a suggestion can be read in the row that is
   const color = (el: Element) => getComputedStyle(el).color;
   await expect.poll(() => mark.evaluate(color)).toBe(await row.evaluate(color));
 });
+
+test('with forced colors what a suggestion changes is marked in black on white', async ({
+  canvas,
+  page,
+}) => {
+  canvas.suggest('poster', 'Lower.', (s) => s.replace('left: 48, top: 112', 'left: 48, top: 176'));
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+  await canvas.label('Launch poster').click();
+  const mark = page.locator('.dz-change').first();
+  await expect(mark).toHaveCSS('outline-color', 'rgb(0, 0, 0)');
+  await expect(mark).toHaveCSS('box-shadow', /^rgb\(255, 255, 255\)/);
+});
+
+test('a name that is changed has a whole ring around it', async ({ canvas, page }) => {
+  await canvas.layers.getByRole('treeitem', { name: 'Launch poster', exact: true }).click();
+  await page.keyboard.press('F2');
+  const field = page.locator('.dz-layer-said .dz-rename');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveCSS('outline-offset', '-2px');
+  await page.keyboard.press('Escape');
+  await page.locator('.dz-title-name').click();
+  await expect(page.locator('.dz-title-field input')).toBeFocused();
+  await expect(page.locator('.dz-title-field')).toHaveCSS('outline', /2px$|solid 2px|2px solid/);
+});

@@ -370,6 +370,20 @@ function measure(): LaidOut[] {
     const above = el.parentElement?.closest('[data-dc-id]');
     return (above && keys.get(above)) ?? null;
   };
+  /** What a component has open elsewhere on the page, when `el` is no more than what opens it. */
+  const openOf = (el: Element, wrap?: Wrap): Element | undefined => {
+    const [first, ...more] = el.children;
+    const all = wrap ? [wrap] : more.length === 0 ? wraps.filter((w) => w.tops[0] === first) : [];
+    for (const { tops } of all) {
+      const [opens, ...away] = tops;
+      const holds = !host.contains(opens!) || opens!.matches(TRIGGER);
+      if (!holds || away.length === 0 || away.some((top) => host.contains(top))) continue;
+      const [a, b] = [el, opens!].map((e) => e.getBoundingClientRect()) as [DOMRect, DOMRect];
+      const same = Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
+      // The shade behind a dialog comes before it.
+      if (wrap || same) return away.at(-1);
+    }
+  };
   const loose = new Map<LaidOut, Loose>();
   for (const [, key] of whole) if (key.includes('~')) looped.add(idOf(key));
   const nodes = whole.map(([el, key, wrap]) => {
@@ -388,6 +402,8 @@ function measure(): LaidOut[] {
       free,
     };
     if (wrap) node.part = true;
+    const open = openOf(el, wrap);
+    if (open) node.opens = boxOf(open.getBoundingClientRect());
     const icon = leadIcon(el);
     if (icon !== null) node.icon = icon;
     if (fixed.has(wrap ? key : el)) node.fixed = true;
@@ -502,7 +518,10 @@ function measure(): LaidOut[] {
     if (free && above && !wrap && !node.edged && !node.filled && onlyHolds(el, style))
       loose.set(node, { clip, hidden: style.visibility === 'hidden' });
     if (wrap && wrap.tops.length > 1) {
-      node.box = aroundAll(wrap.tops.map((top) => boxOf(top.getBoundingClientRect())));
+      // A dialog that is open in it lies elsewhere.
+      const own = wrap.tops.filter((top) => host.contains(top));
+      const tops = own.length > 0 ? own : wrap.tops;
+      node.box = aroundAll(tops.map((top) => boxOf(top.getBoundingClientRect())));
       const seen = clip ? meet(node.box, clip) : node.box;
       if (seen.w !== node.box.w || seen.h !== node.box.h) node.seen = seen;
       else delete node.seen;
@@ -511,6 +530,9 @@ function measure(): LaidOut[] {
   });
   return fitted(nodes, loose);
 }
+
+/** What opens something. A part that folds has a `data-state` too, but holds things of its own. */
+const TRIGGER = 'button, a, span[data-state], [aria-haspopup]';
 
 /** Whether an element shows nothing itself and only holds free ones together, as a group does. */
 function onlyHolds(el: Element, style: CSSStyleDeclaration): boolean {

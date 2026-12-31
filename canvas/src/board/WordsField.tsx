@@ -1,6 +1,6 @@
 import { TextArea, Toolbar, ToolbarButton } from '@canvas/design';
 import { Bold } from '../icons';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { toScreen } from '../view';
 import { stepsBack, undoneNow } from '../wordSteps';
 import { inkOf } from './colors';
@@ -8,6 +8,7 @@ import { nameOf, type BoardEditor, type State } from './editor';
 import { besideTitle, boxOf, holdsWords, isBold, titleLine, type Item } from './items';
 import { pressed, sendsWords, UNDO } from '../commands';
 import { boldIn, piecesOf } from './bolds';
+import { htmlOf, pastedOf } from './pasted';
 import { hasNext } from './next';
 import { spotOn } from './lines';
 import { room } from './shapes';
@@ -91,6 +92,33 @@ export function WordsField({
     ...(isBold(item) ? { fontWeight: 600 } : {}),
   };
   const bold = boldIn(item);
+  /** Copied, the bold words are still bold where they are pasted. */
+  const copy = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const { value, selectionStart: from, selectionEnd: to } = e.currentTarget;
+    const all = isBold(item) ? [[0, value.length] as [number, number]] : bold;
+    if (from === to || !all.some(([a, b]) => a < to && b > from)) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', value.slice(from, to));
+    e.clipboardData.setData('text/html', htmlOf(value, all, from, to));
+    if (e.type === 'cut') document.execCommand('delete');
+  };
+  const paste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!holdsWords(item)) return;
+    const { clipboardData: data, currentTarget: el } = e;
+    const text = data.getData('text/plain').replace(/\r\n?/g, '\n');
+    const said = pastedOf(data.getData('text/html'), text);
+    if (said.text === text && said.bolds.length === 0) return;
+    e.preventDefault();
+    const at = el.selectionStart;
+    // The address of a link is on a line of its own, and not run into what comes after it.
+    const ends = said.text !== text && /^[^\n]/.test(el.value.slice(el.selectionEnd)) ? '\n' : '';
+    // As if it was typed, so that the browser can take it back.
+    document.execCommand('insertText', false, said.text + ends);
+    editor.boldPasted(
+      item.id,
+      said.bolds.map(([a, b]) => [at + a, at + b]),
+    );
+  };
   return (
     <>
       <TextArea
@@ -113,6 +141,9 @@ export function WordsField({
           undone.current = undoneNow(undone.current, e.nativeEvent);
           editor.type(item.id, oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value);
         }}
+        onCopy={copy}
+        onCut={copy}
+        onPaste={paste}
         onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
         onBlur={() => editor.stopWriting(item.id)}

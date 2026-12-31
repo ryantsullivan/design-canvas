@@ -427,3 +427,40 @@ test('a screen that comes by itself leaves the keyboard in a field', async ({ ca
   await expect(named(page)).toHaveText('Inbox, phone');
   await expect(field).toBeFocused();
 });
+
+test('what the panels change while a design plays in its place can be undone there', async ({
+  canvas,
+  page,
+}) => {
+  await canvas.label('Inbox').click();
+  const name = page.getByRole('button', { name: 'Undo', exact: true });
+  await expect(name).toBeDisabled();
+  await canvas.layers.getByRole('treeitem', { name: 'Inbox', exact: true }).press('F2');
+  await page.keyboard.type('Post');
+  await page.keyboard.press('Enter');
+  await expect(name).toBeEnabled();
+  await page.keyboard.press('Alt+Enter');
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
+  await expect(name).toBeEnabled();
+  await name.click();
+  await expect(canvas.layers.getByRole('treeitem', { name: 'Inbox', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start again' })).toBeVisible();
+});
+
+test('Escape leaves a presentation whose first screen is not there yet', async ({
+  canvas,
+  page,
+}) => {
+  await canvas.label('Inbox').click();
+  await page.route('**/api/design/frame*', async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.keyboard.press('Control+Shift+Enter');
+  const shown = page.getByRole('dialog', { name: /presented$/ });
+  await expect(shown).toBeVisible();
+  // The browser takes the Escape that leaves the full screen for itself.
+  await page.evaluate(() => (document.exitFullscreen = () => Promise.resolve()));
+  await page.keyboard.press('Escape');
+  await expect(shown).toHaveCount(0, { timeout: 1000 });
+});

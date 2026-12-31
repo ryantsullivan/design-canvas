@@ -39,11 +39,17 @@ pub fn grid(board: &mut Board, ids: &[String], columns: Option<usize>) -> Result
 /// Places in rows for items, from the origin on.
 pub(crate) fn cells(plan: &Plan, ids: &[String], columns: Option<usize>) -> Places {
     let rects: Vec<Rect> = ids.iter().map(|id| plan.rect(id)).collect();
-    ids.iter().cloned().zip(in_cells(&rects, columns)).collect()
+    let headed = plan.headed(ids, &rects);
+    ids.iter().cloned().zip(in_cells(&rects, columns, headed)).collect()
 }
 
-/// The same for what is as large as `rects`.
-pub(crate) fn in_cells(rects: &[Rect], columns: Option<usize>) -> Vec<Rect> {
+/// The same for what is as large as `rects`. The first one stands above the others when it is their heading.
+pub(crate) fn in_cells(rects: &[Rect], columns: Option<usize>, headed: bool) -> Vec<Rect> {
+    if let ([head, rest @ ..], true) = (rects, headed) {
+        let down = head.height + GAP;
+        let below = in_cells(rest, columns, false).into_iter().map(|r| Rect { y: r.y + down, ..r });
+        return std::iter::once(Rect { x: 0.0, y: 0.0, ..*head }).chain(below).collect();
+    }
     let widest = rects.iter().map(|r| r.width).fold(0.0, f64::max) + GAP;
     let height = rects.iter().map(|r| r.height + GAP).sum::<f64>() / rects.len().max(1) as f64;
     let count = columns.unwrap_or_else(|| {

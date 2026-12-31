@@ -1,7 +1,7 @@
 import type { ComponentProps, MouseEvent } from 'react';
 import { Slot, Toggle as RToggle, ToggleGroup as RToggleGroup } from 'radix-ui';
 import { Icon, type IconName } from './icon';
-import { cx } from './lib';
+import { cx, useDirection } from './lib';
 
 export interface ButtonProps extends ComponentProps<'button'> {
   /** One primary button per view; the rest are secondary or ghost. @default "primary" */
@@ -128,7 +128,13 @@ export function Toggle({ size = 'md', className, ...rest }: ToggleProps) {
 
 /** A row of choices where one (type "single") or several (type "multiple") stay pressed. */
 export function ToggleGroup({ className, ...rest }: ComponentProps<typeof RToggleGroup.Root>) {
-  return <RToggleGroup.Root className={cx('k-toggle-group', className)} {...rest} />;
+  const [dir, mark] = useDirection(rest.dir);
+  return (
+    <>
+      {mark}
+      <RToggleGroup.Root className={cx('k-toggle-group', className)} {...rest} dir={dir} />
+    </>
+  );
 }
 
 /** One choice in a ToggleGroup. */

@@ -19,6 +19,7 @@ use takumi_core::{
     geometry::Size,
     layout::tree::{LayoutResults, RenderNode},
     scene::Scene,
+    style::Direction,
 };
 
 use crate::{
@@ -321,6 +322,10 @@ impl Painter {
             "color" => Some(boxes::colour(node.context.current_color)),
             "background-color" => Some(boxes::colour(boxes::background(node))),
             "font-size" => Some(format!("{}px", node.context.sizing.font_size / self.scale)),
+            "direction" => {
+                let rtl = style.inherited_data.direction == Direction::Rtl;
+                Some(if rtl { "rtl" } else { "ltr" }.into())
+            }
             _ => style.custom_properties.get(name).map(|value| value.trim().to_owned()),
         }
     }

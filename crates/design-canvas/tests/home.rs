@@ -56,7 +56,7 @@ async fn everything_is_listed_by_when_it_changed_and_what_is_broken_says_why() {
     assert_eq!(of(0), (&json!("board"), &json!("Second"), &json!(0)));
     assert_eq!(of(1), (&json!("design"), &json!("First"), &json!(1)));
     let why = |n: usize| list[n]["problem"].as_str().unwrap();
-    assert_eq!(why(2), "Its file board.jsonl is damaged.");
+    assert_eq!(why(2), "The file board.jsonl is damaged.");
     assert!(why(3).contains("both sides of a git merge"));
     assert!(why(4).contains("newer version"));
     let repair = |n: usize| (&list[n]["repair"], &list[n]["asked"]);
@@ -395,7 +395,7 @@ async fn claude_is_asked_to_repair_what_cannot_be_opened_until_it_can() {
     // A link to a board that is a design now leads to no board.
     assert_eq!(standing("designs/torn&board=true").await, json!({ "state": "missing" }));
     let torn = standing("designs/torn").await;
-    assert_eq!(torn["why"], "Its file canvas.json is damaged.");
+    assert_eq!(torn["why"], "The file canvas.json is damaged.");
     assert_eq!((&torn["state"], &torn["asked"]), (&json!("broken"), &json!(false)));
     let board = standing("boards/torn&board=true").await;
     assert!(board["why"].as_str().unwrap().contains("git merge"), "{board}");

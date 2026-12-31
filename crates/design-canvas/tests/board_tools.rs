@@ -79,6 +79,24 @@ fn check_tidy(board: &Board) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_heading_with_a_place_is_as_wide_as_there_is_room() {
+    let (dir, engine) = empty().await;
+    let head = |id: &str, y: f64| json!({ "type": "text", "id": id, "text": "Spring concert, May 21", "fontSize": 48, "x": 0, "y": y });
+    let items = json!([
+        head("free", 0.0),
+        { "id": "under", "text": "Book the hall", "x": 0, "y": 100 },
+        head("beside", 600.0),
+        { "id": "next", "text": "Tune the piano", "x": 340, "y": 600 }
+    ]);
+    ok(&engine, "add_items", json!({ "path": "b", "items": items })).await;
+    let board = board(dir.path());
+    assert!(rect(&board, "free").width > 400.0);
+    assert_eq!(rect(&board, "beside").width, 320.0);
+    assert!(board.items.values().all(|item| item.width.is_some() && item.height.is_some()));
+    check_tidy(&board);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn one_call_maps_out_a_plan() {
     let (dir, engine) = empty().await;
     let started = Instant::now();

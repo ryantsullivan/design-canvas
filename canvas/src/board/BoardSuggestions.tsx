@@ -3,12 +3,13 @@
 import { useCallback, useContext, type MouseEvent } from 'react';
 import { menuAt, theirs } from '../ContextMenu';
 import { again, By, by, isTight, ReviewAll, SuggestionBar } from '../Suggestions';
-import { clearOf, type Box } from '../geometry';
+import { clearOf, meets, type Box } from '../geometry';
 import { findBarIn } from '../Find';
 import { besidePanel, Lying } from '../Side';
 import { askedBy } from '../threads';
 import { isShort, toCanvas, toScreen } from '../view';
 import type { BoardEditor, State } from './editor';
+import { boxOf, holdsWords, type Item } from './items';
 import { adds, blocked, says, type ItemSuggestion } from './review';
 
 const WIDTH = 340;
@@ -39,11 +40,12 @@ export function marksOf(editor: BoardEditor, { suggestions, view, window: room }
  * it when its end is out of view. */
 export function cardOf(
   editor: BoardEditor,
-  { window: room, cardHeight: h, finding }: State,
+  state: State,
   lying: 'left' | 'right' | null,
   on: Box | undefined,
 ): Box | undefined {
   if (!on) return undefined;
+  const { window: room, cardHeight: h, finding, view, shown, suggestions } = state;
   // The bars make way for it in so low a window.
   const foot = isShort(room) ? 8 : FOOT;
   // A panel over the board lies on its right.
@@ -55,7 +57,22 @@ export function cardOf(
     h,
   };
   const bar = finding ? findBarIn(room, lying) : undefined;
-  return { ...clearOf(usual, [on], on, { w: wide, h: room.h - foot }, bar), h };
+  // It covers no words where it can, and those of other suggestions least of all.
+  const seen = { x: 0, y: 0, ...room };
+  const wordsOf = (all: Iterable<Item>) =>
+    [...all].flatMap((item) => {
+      if (!holdsWords(item) || !item.text) return [];
+      const at = toScreen(view, boxOf(item));
+      // The one that it is about, and what that is on.
+      return meets(at, seen) &&
+        !meets(at, { ...on, x: on.x + 1, y: on.y + 1, w: on.w - 2, h: on.h - 2 })
+        ? [at]
+        : [];
+    });
+  const clear = (also: Box[]) => clearOf(usual, [on], on, { w: wide, h: room.h - foot }, bar, also);
+  const best = clear(wordsOf(shown.values()));
+  const others = wordsOf(suggestions.flatMap((s) => shown.get(s.item) ?? s.after ?? []));
+  return { ...(others.some((at) => meets(at, best)) ? clear(others) : best), h };
 }
 
 /** The card and the bar to find words with, on the screen, which toolbars and Claude's name keep off. */

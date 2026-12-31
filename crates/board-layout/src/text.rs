@@ -1,18 +1,20 @@
 //! How large an item has to be for its words. The page measures them in its own type, so this goes by how wide
 //! each of its letters is, and is a little generous.
 
-use design_model::{Item, ItemKind, Shape};
+use design_model::{Item, ItemKind, Rect, Shape};
 
 use crate::letters::{LETTERS, letter_width};
 
 /// The height of a line, at the size boards are set in.
 const LINE: f64 = 24.0;
 /// The size boards are set in.
-const SIZE: f64 = 16.0;
+pub(crate) const SIZE: f64 = 16.0;
 /// The widest word for which a shape gets wider.
 const WHOLE: f64 = 240.0;
 /// So much wider a line would have to be for its words to be on the next one for certain.
 const SURE: f64 = 1.15;
+/// The longest line that is easy to read, in heights of its letters.
+const EASY: f64 = 30.0;
 /// The space between the words and the edge of a note or a shape, on each side.
 const INSET: f64 = 16.0;
 
@@ -81,6 +83,18 @@ pub fn fit_text(item: &mut Item) {
     }
     if to != rect {
         item.set_rect(to);
+    }
+}
+
+/// Make words that have no edge as wide as their longest line, so that a heading stays on one. A line that would
+/// be long to read wraps.
+pub fn widen_text(item: &mut Item) {
+    let Some(rect) = item.rect().filter(|_| item.kind == ItemKind::Text) else { return };
+    let size = item.words_size().unwrap_or(SIZE);
+    let longest = item.text.lines().map(width).fold(0.0, f64::max) * heavy(item);
+    if longest <= EASY * SIZE {
+        let need = (longest * size / SIZE).ceil() + 1.0;
+        item.set_rect(Rect { width: rect.width.max(need), ..rect });
     }
 }
 

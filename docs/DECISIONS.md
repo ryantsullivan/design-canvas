@@ -1050,3 +1050,10 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-31: Of two arrows between the same two items, the one that was there keeps its line and the later one goes around. The later one gets a higher `z`, since ids say nothing about time. Where neither is higher, the one that leads down or to the right keeps its line.
 - 2026-12-31: A free end of an arrow points the way that the line mostly goes, and a line that is up to 24 pixels off level or upright is straight, since a hand cannot do better.
 - 2026-12-31: Variants and states of a visual are visuals too, when they are presented or pasted without it.
+- 2026-12-31: One paste makes at most 1,000 notes on a board. More comes as one note, and the page says why. Bold words stay bold. A board shows links only as addresses, so the address behind a pasted link goes on a line of its own, when there is only one.
+- 2026-12-31: The card of a suggestion on a board covers no words when there is room beside, above or below. With none, it keeps off the other suggestions first.
+- 2026-12-31: Accepting or rejecting what is out of view, with no suggestion to go on to, brings it into view, so that nothing changes unseen.
+- 2026-12-31: A part of the kit whose behavior has to know the direction reads it from the page around it when it appears and when that changes, so an artboard needs no other setting than `dir`. A sheet keeps the side that its code names.
+- 2026-12-31: An element that only holds a dialog, a menu or a panel that is open has its frame round what is open, without handles or a size, and is called what that is.
+- 2026-12-31: Words the AI puts on a board without a width are as wide as their longest line, up to 30 times their size, so that a heading stays on one line. With a place of their own, they are only when nothing is in the way. When they are the first of what is added, wider than the rest and a line or two high, the rest stands below them.
+- 2026-12-31: On an artboard, Insert leaves a margin beside a component that says how wide it is. Only one that says `full`, such as a top bar, goes up to the edges.

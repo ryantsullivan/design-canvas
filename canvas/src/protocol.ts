@@ -28,6 +28,8 @@ export interface LaidOut {
   box: Box;
   /** The part that shows, when something around it clips it; an empty box when none of it does. */
   seen?: Box;
+  /** Where the dialog, menu or panel is that it has open, which lies outside of it and is what is seen. */
+  opens?: Box;
   /** Placed freely (absolute or fixed), or in the flow of what it sits in. */
   free: boolean;
   /** Its left and top as a style would set them, for a free element. */

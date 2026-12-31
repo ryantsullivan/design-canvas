@@ -254,7 +254,7 @@ retro, a brainstorm, a journey map, a roadmap or a priorities grid, or ask the A
 what it knows, adds ideas, and asks on a note what only you can say. The AI can also map out a process,
 sort notes into themes, turn them into a timeline and suggest what is missing. Arrows stay attached when
 you move things. Paste cells or a list, and each one
-becomes a note. An artboard, or a part of one, that you copy in a design is pasted as a picture. A web address is underlined, and `Ctrl` with a press opens it. Right-click an item or the empty board to copy, paste, color, align or add something right
+becomes a note, up to 1,000 at a time, with its bold words still bold. An artboard, or a part of one, that you copy in a design is pasted as a picture. A web address is underlined, and `Ctrl` with a press opens it. Right-click an item or the empty board to copy, paste, color, align or add something right
 there.
 
 The titles of sections stay large enough to read when you zoom out, and are cut short where there is no room. The board stays where you are while the AI works,

@@ -262,7 +262,7 @@ fn block(plan: &Plan, held: &BTreeMap<&str, Vec<String>>, id: &str) -> Block {
 fn rows(plan: &Plan, held: &BTreeMap<&str, Vec<String>>, ids: &[String]) -> Option<Block> {
     let blocks: Vec<Block> = ids.iter().map(|id| block(plan, held, id)).collect();
     let rects: Vec<Rect> = blocks.iter().map(|b| Rect::new(0.0, 0.0, b.size.0, b.size.1)).collect();
-    let cells = in_cells(&rects, None);
+    let cells = in_cells(&rects, None, plan.headed(ids, &rects));
     let all = Rect::around(cells.iter().copied())?;
     let mut inside = Places::new();
     for ((id, block), cell) in ids.iter().zip(blocks).zip(cells) {

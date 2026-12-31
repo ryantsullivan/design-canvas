@@ -2385,8 +2385,11 @@ test('the titles of sections can be read however small the board is', async ({ b
   const zoom = page.getByRole('button', { name: /^Zoom, / });
   const zoomed = async () => parseInt((await zoom.textContent())!);
   await page.mouse.move(400, 400);
-  for (let i = 0; i < 30 && (await zoomed()) > 20; i++) await page.keyboard.press('Control+-');
-  expect(await zoomed()).toBeLessThanOrEqual(20);
+  // One step at a time, since a section has no room for its title at the least zoom.
+  for (let was = await zoomed(); was > 20; was = await zoomed()) {
+    await page.keyboard.press('Control+-');
+    await expect.poll(zoomed).toBeLessThan(was);
+  }
   await expect
     .poll(async () => (await drawn()).find(([text]) => text === 'Quick wins')?.[1])
     .toBeCloseTo(12);
@@ -4067,4 +4070,155 @@ test('a note that is put in a full section stays in it', async ({ board, page })
   const own = () => board.items().find((i) => i.text === 'Mugs');
   await expect.poll(own).toBeTruthy();
   expect(holds(boxed(board.item('s')!), boxed(own()!))).toBe(true);
+});
+
+/** Paste `text` where the keyboard is, as copied from a page that has it as `html`. */
+const pasteRich = (page: Page, text: string, html = '') =>
+  page.evaluate(
+    ([text, html]) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', text!);
+      if (html) data.setData('text/html', html);
+      const to = document.activeElement ?? document;
+      to.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    },
+    [text, html],
+  );
+
+test('bold words are still bold when they are pasted on a board, and in a note', async ({
+  board,
+  page,
+}) => {
+  await board.stage.focus();
+  await pasteRich(page, 'Meet at ten sharp', '<p>Meet at <b>ten</b> sharp</p>');
+  await expect.poll(() => board.items()[0]).toMatchObject({ boldWords: [{ words: 'ten' }] });
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => board.items().length).toBe(0);
+
+  // Each line of a list has its own.
+  await pasteRich(
+    page,
+    'Buy felt\nCall Dana',
+    '<ul><li>Buy <b>felt</b></li><li>Call Dana</li></ul>',
+  );
+  await expect.poll(() => board.items().length).toBe(2);
+  const at = (text: string) => board.items().find((i) => i.text === text)!;
+  expect(at('Buy felt').boldWords).toEqual([{ words: 'felt' }]);
+  expect(at('Call Dana').boldWords).toBeUndefined();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => board.items().length).toBe(0);
+
+  await board.call('add_items', { items: [{ id: 'a', text: 'Now:', x: 0, y: 0 }] });
+  await page.keyboard.press('Control+0');
+  await board.middle('a');
+  await page.keyboard.press('Enter');
+  const field = page.locator('textarea.dz-words');
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' ');
+  await pasteRich(page, 'ten sharp', '<b>ten</b> sharp');
+  await expect.poll(() => at('Now: ten sharp')?.boldWords).toEqual([{ words: 'ten' }]);
+
+  // Copied from there, they are bold where they go next.
+  const copied = await field.evaluate((el: HTMLTextAreaElement) => {
+    el.select();
+    const data = new DataTransfer();
+    el.dispatchEvent(
+      new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+    return [data.getData('text/plain'), data.getData('text/html')];
+  });
+  expect(copied[0]).toBe('Now: ten sharp');
+  expect(copied[1]).toContain('Now: <b>ten</b> sharp');
+});
+
+test('a link that is pasted on a board keeps its address in words', async ({ board, page }) => {
+  // The file has them by their ids, which are made up.
+  const texts = () => board.items().map((i) => i.text);
+  await board.stage.focus();
+  await pasteRich(
+    page,
+    'Read the guide',
+    '<a href="https://guide.example/felt">Read the guide</a>',
+  );
+  const words = 'Read the guide\nhttps://guide.example/felt';
+  await expect.poll(() => board.items()[0]?.text).toBe(words);
+  await pasteRich(
+    page,
+    'guide.example/felt',
+    '<a href="https://guide.example/felt">guide.example/felt</a>',
+  );
+  await expect.poll(texts).toContain('guide.example/felt');
+
+  // In the middle of open words it is not run into what comes after it.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('textarea.dz-words')).toBeFocused();
+  await page.keyboard.press('Control+Home');
+  await pasteRich(page, 'See this', '<a href="https://guide.example/brim">See this</a>');
+  await expect.poll(texts).toContain('See this\nhttps://guide.example/brim\nguide.example/felt');
+});
+
+test('a long list becomes notes, and one that is too long says why it is not', async ({
+  board,
+  page,
+}) => {
+  const lines = (n: number) => Array.from({ length: n }, (_, i) => `Order ${i + 1}`).join('\n');
+  await board.stage.focus();
+  await pasteRich(page, lines(300));
+  await expect.poll(() => board.items().length).toBe(300);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => board.items().length).toBe(0);
+  await pasteRich(page, lines(1001));
+  await expect(page.getByText('a paste makes at most 1,000 notes')).toBeVisible();
+  await expect.poll(() => board.items().length).toBe(1);
+});
+
+test('the card of a suggestion leaves the next one free where there is room beside', async ({
+  board,
+  page,
+}) => {
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'Still open.',
+    items: [
+      { id: 'one', text: 'Who cuts the brims?', x: 0, y: 0 },
+      { id: 'two', text: 'Who sews the bands?', x: 0, y: 260 },
+    ],
+  });
+  await expect(page.getByText('2 suggestions', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  await page
+    .getByRole('button', { name: 'Go to the suggestion for Sticky note “Who cuts' })
+    .click();
+  const card = page.getByRole('article', { name: /Who cuts/ });
+  await expect(card).toBeVisible();
+  const below = page.getByRole('button', {
+    name: 'Go to the suggestion for Sticky note “Who sews',
+  });
+  await expect
+    .poll(async () => {
+      const [a, b] = [(await card.boundingBox())!, (await below.boundingBox())!];
+      return (
+        a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+      );
+    })
+    .toBe(false);
+});
+
+test('a suggestion that is accepted out of view comes into view', async ({ board, page }) => {
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'Still open.',
+    items: [{ id: 'far', text: 'Far away', x: 9000, y: 9000 }],
+  });
+  await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
+  const mark = page.getByRole('button', { name: 'Go to the suggestion for Sticky note “Far' });
+  await expect(mark).toHaveCount(0);
+  await page.getByRole('button', { name: 'Accept', exact: true }).last().click();
+  await expect.poll(() => board.items().length).toBe(1);
+  // Taking it back shows its mark again, where the view is now.
+  await page.keyboard.press('Control+z');
+  await expect(mark).toBeInViewport();
 });

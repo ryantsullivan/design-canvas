@@ -19,7 +19,7 @@ pub use letters::{LETTERS, lines_in};
 pub use room::{
     grow_quietly, move_into, move_to, pack, place_at, place_new, place_quietly, refit, slip_into,
 };
-pub use text::{cut_at, fit_text, line_of, lines, stays_small, words_height};
+pub use text::{cut_at, fit_text, line_of, lines, stays_small, widen_text, words_height};
 pub use timeline::{MADE, Scale, Timeline, timeline};
 
 /// The space between items that belong together.

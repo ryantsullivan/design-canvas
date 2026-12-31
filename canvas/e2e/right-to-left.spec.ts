@@ -262,3 +262,42 @@ export default function Buttons() {
   await back.click();
   await expect.poll(order).toBe('Alpha,Beta,Gamma');
 });
+
+test('the parts of the kit go from right to left with the screen they are on', async ({
+  engine,
+  canvas,
+}) => {
+  const source = `import { Calendar, Pagination, Screen, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, Tabs, TabsList, TabsTrigger } from '@kit';
+export default () => (
+  <Screen dir="rtl">
+    <Switch defaultChecked aria-label="الأسماء" />
+    <Tabs defaultValue="a"><TabsList><TabsTrigger value="a">اليوم</TabsTrigger><TabsTrigger value="b">غداً</TabsTrigger></TabsList></Tabs>
+    <Select defaultValue="a"><SelectTrigger aria-label="القاعة"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="a">الأولى</SelectItem></SelectContent></Select>
+    <Pagination page={2} pages={8} />
+    <Calendar />
+  </Screen>
+);
+`;
+  await engine.call('add_artboard', {
+    artboards: [{ name: 'Parts', kind: 'screen', x: 4000, y: 0, width: 600, height: 800, source }],
+  });
+  const on = canvas.frame('Parts');
+  const left = (what: string) =>
+    on.locator(what).evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  await expect(on.getByRole('tab', { name: 'غداً' })).toBeAttached();
+  expect(await left('[role=tab]:nth-child(1)')).toBeGreaterThan(
+    await left('[role=tab]:nth-child(2)'),
+  );
+  // On, the thumb is at the far end inside the switch, which is the left.
+  const thumb = (await left('.k-switch-thumb')) - (await left('.k-switch'));
+  expect(thumb).toBeGreaterThanOrEqual(1);
+  expect(thumb).toBeLessThan(6);
+  expect(await left('[role=combobox] svg')).toBeLessThan(100);
+  const back = (name: string) => on.getByRole('button', { name }).first();
+  const x = async (name: string) => (await back(name).boundingBox())!.x;
+  expect(await x('Previous page')).toBeGreaterThan(await x('Next page'));
+  const title = on.locator('.k-calendar-title');
+  expect((await title.boundingBox())!.x).toBeGreaterThan(
+    (await on.locator('.k-calendar-nav').boundingBox())!.x + 20,
+  );
+});

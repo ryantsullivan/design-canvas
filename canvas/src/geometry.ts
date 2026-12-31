@@ -53,7 +53,7 @@ export const contains = (b: Box, p: Point): boolean =>
 /**
  * Where a card about something goes: at `usual`, or beside or over what it is about when it would hide it
  * there. `marks` is what it is about, and `around` what that is on. With no room anywhere it is at `usual`, or
- * under `bar`, which lies at the top and is never covered.
+ * under `bar`, which lies at the top and is never covered. It lies on none of `also` where it can.
  */
 export function clearOf(
   usual: Box,
@@ -61,10 +61,12 @@ export function clearOf(
   around: Box,
   room: { w: number; h: number },
   bar?: Box,
-) {
+  also: Box[] = [],
+): Box {
   const lies = (b: Box) => !!bar && meets(b, bar);
   const hides = (b: Box) => lies(b) || marks.some((m) => meets(b, m));
-  if (!hides(usual)) return usual;
+  const isClear = (b: Box) => !also.some((a) => meets(a, b));
+  if (!hides(usual) && isClear(usual)) return usual;
   const top = Math.min(...marks.map((m) => m.y));
   const y = Math.max(8, Math.min(top, room.h - usual.h));
   const ways = [
@@ -73,6 +75,9 @@ export function clearOf(
     { ...usual, y: top - usual.h - 8 },
   ];
   const fits = (b: Box) => b.x >= 8 && b.y >= 8 && b.x + b.w <= room.w - 8 && !hides(b);
+  const best = ways.find((b) => fits(b) && isClear(b));
+  if (best) return best;
+  if (!hides(usual)) return usual;
   const under = (b: Box) => (bar && lies(b) ? { ...b, y: bar.y + bar.h + 8 } : b);
   const lower = [usual, ...ways].map(under).filter((b) => b.y + b.h <= room.h);
   return ways.find(fits) ?? (bar && lower.find(fits)) ?? under(usual);

@@ -444,3 +444,60 @@ export default function S() { return <Row><ButtonGroup><Button>One</Button></But
     .poll(() => engine.source('acts').replace(/\s+/g, ' '))
     .toMatch(/<Button>Two<\/Button> ?<\/ButtonGroup>/);
 });
+
+test('a dialog that is inserted is framed where it is seen, and called what it is', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await make(engine, canvas, page);
+  await page.keyboard.press('i');
+  await page.keyboard.type('Dialog');
+  await page
+    .getByRole('dialog', { name: 'Insert' })
+    .getByRole('button', { name: 'Dialog', exact: true })
+    .click();
+  const dialog = canvas.frame('Rules').getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const panel = page.getByRole('complementary', { name: 'Properties' });
+  await expect(panel.getByRole('heading', { name: 'Dialog', exact: true })).toBeVisible();
+  const far = async () => {
+    const [a, b] = [(await dialog.boundingBox())!, (await canvas.picked.boundingBox())!];
+    return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width));
+  };
+  await expect.poll(far).toBeLessThan(4);
+  const bar = (await page.getByRole('toolbar', { name: 'Selection' }).boundingBox())!;
+  const at = (await dialog.boundingBox())!;
+  expect(bar.y >= at.y + at.height || bar.y + bar.height <= at.y).toBe(true);
+});
+
+test('a card with an open dialog in it is still framed as a card', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  const source = `import { Card, Dialog, DialogContent, DialogTitle, Stack } from '@kit';
+const Settings = () => (
+  <Card style={{ width: 300, height: 90 }}>
+    <Dialog defaultOpen><DialogContent><DialogTitle>Leave?</DialogTitle></DialogContent></Dialog>
+  </Card>
+);
+export default () => (
+  <Stack><Settings data-dc-id="settings" /></Stack>
+);
+`;
+  await make(engine, canvas, page, source);
+  await expect(canvas.frame('Rules').getByRole('dialog')).toBeVisible();
+  await canvas.layers.getByRole('treeitem', { name: 'Rules', exact: true }).press('ArrowRight');
+  await canvas.layers.getByRole('treeitem', { name: /Settings/ }).click();
+  const card = canvas.frame('Rules').locator('.k-card');
+  const far = async () => {
+    const [a, b] = [(await card.boundingBox())!, (await canvas.picked.boundingBox())!];
+    return Math.max(
+      Math.abs(a.x - b.x),
+      Math.abs(a.width - b.width),
+      Math.abs(a.height - b.height),
+    );
+  };
+  await expect.poll(far).toBeLessThan(4);
+});

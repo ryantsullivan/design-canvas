@@ -146,6 +146,9 @@ export class Claudes {
   // The person's own undo and redo. What Claude did last is among what can be done again once it is taken
   // back.
 
+  /** Once all that was asked for so far is taken back or done again. */
+  settled = (): Promise<unknown> => this.turn;
+
   byHand = (way: Way) => this.inTurn(() => this.hand(way));
 
   /** Take back something done beside the document, or do it again, also when more was done since. */

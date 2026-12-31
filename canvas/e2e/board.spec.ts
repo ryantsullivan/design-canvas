@@ -2461,8 +2461,10 @@ test('Ctrl+Z goes on past the words that are being written', async ({ board, pag
   await expect.poll(texts).toEqual(['', 'One']);
   await page.keyboard.press('Control+z');
   await expect.poll(texts).toEqual(['One']);
-  await page.keyboard.press('Control+z');
-  await expect.poll(() => texts().join()).toBe('');
+  // One time too many loses nothing.
+  await page.keyboard.press('Control+Shift+z');
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(texts).toEqual(['One', 'Two']);
 });
 
 test('a board has its versions, and one comes back in a step that can be undone', async ({

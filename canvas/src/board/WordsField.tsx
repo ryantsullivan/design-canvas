@@ -13,6 +13,9 @@ import { room } from './shapes';
 import { boldWidth, isRtl, lineOf } from './letters';
 import { linesOf, sizeOf, widthAt } from './words';
 
+/** How many steps of typing are brought back at most. */
+const MOST_STEPS = 500;
+
 /** The words of an item as a field, just where the board shows them. */
 export function WordsField({
   editor,
@@ -24,6 +27,7 @@ export function WordsField({
   item: Item;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
+  const typed = useRef(false);
   useLayoutEffect(() => {
     field.current!.focus({ preventScroll: true });
     // Words that a key began go after those that are there. Otherwise all of them are picked.
@@ -101,9 +105,10 @@ export function WordsField({
         style={style}
         value={item.text ?? ''}
         placeholder={item.type === 'text' ? 'Write something' : ''}
-        onChange={(e) =>
-          editor.type(item.id, oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value)
-        }
+        onChange={(e) => {
+          typed.current = true;
+          editor.type(item.id, oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value);
+        }}
         onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
         onBlur={() => editor.stopWriting(item.id)}
@@ -123,11 +128,19 @@ export function WordsField({
           if (pressed(e.nativeEvent, UNDO)) {
             e.preventDefault();
             e.stopPropagation();
-            const { value } = e.currentTarget;
-            document.execCommand('undo');
-            // With nothing left to take back in the words, it goes on with what was done before them.
-            if (e.currentTarget.value !== value) return;
-            editor.undo('undo');
+            const el = e.currentTarget;
+            const step = (way: 'undo' | 'redo') => {
+              const was = el.value;
+              document.execCommand(way);
+              return el.value !== was;
+            };
+            // The browser's undo is for the whole page, so it is asked only for what was typed in this field.
+            if ((typed.current && step('undo')) || e.repeat) return;
+            // With nothing left to take back in the words, it goes on with what was done before them. What was
+            // typed comes back first, as a step of the board that is taken back too, for redo to bring it again.
+            let again = 0;
+            while (typed.current && again < MOST_STEPS && step('redo')) again++;
+            editor.undoWords(item.id, again > 0);
             editor.focusCanvas();
             return;
           }

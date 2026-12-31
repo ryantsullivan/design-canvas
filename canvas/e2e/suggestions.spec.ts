@@ -601,7 +601,7 @@ test('a card with no room beside what is picked folds to its mark', async ({ can
   await expect(card).toBeVisible();
   await canvas.click('Launch poster', 100, 80);
   await expect(canvas.picked).toHaveCount(1);
-  await resized(page, 720, 450);
+  await resized(page, 720, 360);
   await page.keyboard.press('Shift+2');
   await expect(card).toHaveCount(0);
   // The mark leads back to it, and then nothing but the artboard is picked.

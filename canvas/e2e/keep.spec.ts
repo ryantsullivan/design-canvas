@@ -400,6 +400,11 @@ test('Ctrl+Z goes on past the words that are being typed', async ({ engine, page
   await page.keyboard.press('Control+z');
   await expect(words(page)).toHaveCount(0);
   await expect.poll(() => code(engine)).not.toContain('> One </p>');
+  // One time too many loses nothing.
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(() => code(engine)).toContain('> One </p>');
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(() => code(engine)).toContain('sorted now');
 });
 
 test("keys that an artboard's own code presses stay in it", async ({ engine, page }) => {

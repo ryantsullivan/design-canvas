@@ -294,6 +294,18 @@ function inspect(key: string): Inspected[] {
   ];
 }
 
+/** The icon that a component begins with, by its name, or no name when it does not say. Null when it begins with
+ * something else, or with one that the code puts there. */
+function leadIcon(el: Element): string | null {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  while (walker.nextNode()) {
+    const at = walker.currentNode;
+    if (at instanceof HTMLElement && at.dataset.dcId) return null;
+    if (at instanceof SVGElement) return at.dataset.dcId ? null : (at.dataset.icon ?? '');
+    if (at instanceof Text && at.data.trim()) return null;
+  }
+  return null;
+}
 /** The words that show in an element, from one text to the next, as far as they tell it from others. */
 function saidIn(el: Element): string {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -375,9 +387,8 @@ function measure(): LaidOut[] {
       free,
     };
     if (wrap) node.part = true;
-    const icon = el.querySelector<SVGElement>('svg');
-    if (icon && icon.parentElement?.closest('[data-dc-id]') === el && !icon.dataset.dcId)
-      node.icon = icon.dataset.icon ?? '';
+    const icon = leadIcon(el);
+    if (icon !== null) node.icon = icon;
     if (fixed.has(wrap ? key : el)) node.fixed = true;
     if (looped.has(idOf(key)) || wraps.some((w) => w.tops.some((top) => top.contains(el)))) {
       const says = saidIn(el);
@@ -1507,9 +1518,8 @@ function reachable(can: boolean) {
   );
 }
 
-/** Whether a cell of a table is open and nothing was typed in it. */
-const untouched = () =>
-  !!retyping?.el.closest('td, th') && !retyping.relooked && typed(retyping.el) === retyping.text;
+/** How many steps of typing are brought back at most. */
+const MOST_STEPS = 500;
 
 /** Tab goes on in the next cell of a table. Anywhere else it only ends the words. */
 const onwards = (by: 1 | -1) => (retyping?.el.closest('td, th') ? by : undefined);
@@ -1859,13 +1869,23 @@ addEventListener(
         finish('keys', e.key === 'Tab' ? onwards(e.shiftKey ? -1 : 1) : undefined);
       } else if (pressed(e, UNDO) && e.isTrusted) {
         e.preventDefault();
-        const was = retyping.el.innerHTML;
-        // Nothing was typed in a cell yet, so it is the row or the column that is taken back.
-        if (!untouched()) document.execCommand('undo');
-        if (retyping.el.innerHTML === was) {
-          // With nothing left to take back in the words, the page goes on with what was done before them.
+        const { said: touched, text, el } = retyping;
+        const step = (way: 'undo' | 'redo') => {
+          const was = el.innerHTML;
+          document.execCommand(way);
+          return el.innerHTML !== was;
+        };
+        // The browser's undo is for all of the artboard, so it is asked only for what was typed in these words.
+        if (!(touched && step('undo')) && !e.repeat) {
+          // With nothing left to take back in them, the page goes on with what was done before. What was typed
+          // comes back first, as a step of the page that is taken back too, so that redo can bring it again.
+          let again = 0;
+          while (touched && again < MOST_STEPS && step('redo')) again++;
           finish('keys');
-          return hand(e);
+          hand(e);
+          // Words that are new are one step with what they are in.
+          if (again > 0 && text) hand(e);
+          return;
         }
       } else if (pressed(e, FIND) && e.isTrusted) {
         // The page finds words, in this artboard and the others. The browser would only look here.

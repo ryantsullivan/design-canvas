@@ -634,6 +634,16 @@ export class BoardEditor implements Ground {
     void this.claudes.byHand(way);
   };
 
+  /** Take back the step before the words that are being written, and those first when they were `typed` in. */
+  undoWords(id: string, typed: boolean) {
+    this.undo('undo');
+    // Words that began with their item went with it.
+    if (typed)
+      void this.claudes.settled().then(() => {
+        if (this.item(id)) this.undo('undo');
+      });
+  }
+
   /** Where the view was before a template was put down, and where it went to show it. */
   private went: { from: View; to: View; ids: string[] } | null = null;
   /** After a step back or forward, show what came back, and never an empty window. */

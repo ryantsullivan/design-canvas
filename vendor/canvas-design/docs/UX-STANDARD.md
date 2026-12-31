@@ -404,7 +404,7 @@ shows them as a grade.
   and targets are at least 24 pixels.
 - **W5 Must.** The bar folds in this order: the words on buttons, then the canvas's own views and redo into a
   More menu, then the title gets shorter and "Saved" becomes a dot with its words in a tooltip, and last Export
-  into the More menu. The title, Insert, undo, AI, Review and what the file is for never leave the bar.
+  into the More menu, and the ways through the review as one entry with a submenu. The title, Insert, undo, AI, Review and what the file is for never leave the bar.
   `CanvasBar` does this by what fits, not by the width of the window.
 
 ## Motion and speed (V)

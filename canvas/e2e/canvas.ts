@@ -89,7 +89,11 @@ export class Canvas {
     const view = bar.getByRole('button', { name: 'View', exact: true });
     await expect(folded.or(view)).toBeVisible();
     await folded.or(view).click();
-    await this.page.getByRole('menu').getByText(name, { exact: true }).click();
+    const item = this.page.getByRole('menu').getByText(name, { exact: true });
+    const inner = this.page.getByRole('menuitem', { name: 'On the artboards' });
+    await expect(inner).toBeVisible();
+    if (!(await item.isVisible())) await inner.press('ArrowRight');
+    await item.click();
   }
 
   /** Where a point of an artboard is on the screen. */

@@ -12,10 +12,16 @@ test('the top bar is short, and the View menu has the rest', async ({ canvas, pa
   await page.getByRole('button', { name: 'View', exact: true }).click();
   const item = (name: string) => page.getByRole('menuitemcheckbox', { name });
   await expect(item('Layers')).toBeChecked();
+  expect(await page.getByRole('menu').locator('.dc-menu-item').count()).toBeLessThanOrEqual(12);
+  // What shows on the artboards is one step further.
+  const inner = page.getByRole('menuitem', { name: 'On the artboards' });
+  await inner.press('ArrowRight');
   await expect(item('Layout guides')).not.toBeChecked();
   await item('Layout guides').click();
   await page.getByRole('button', { name: 'View', exact: true }).click();
+  await inner.press('ArrowRight');
   await expect(item('Layout guides')).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
   await item('Layers').click();
   await expect(canvas.layers).toHaveCount(0);
 });

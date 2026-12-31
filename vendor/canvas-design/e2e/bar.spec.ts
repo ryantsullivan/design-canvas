@@ -146,6 +146,14 @@ test('it folds as the window narrows, and what left is in a menu', async ({ page
   await expect(page.getByRole('menuitem', { name: 'Redo' })).toBeVisible();
   await page.getByRole('menuitemcheckbox', { name: 'Storyline' }).click();
   await now(page, /true/);
+  // In the narrowest window the ways through the review are in one entry of it, so that it stays short.
+  await page.setViewportSize({ width: 360, height: 700 });
+  await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Next suggestion' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Review' }).press('ArrowRight');
+  await page.getByRole('menuitem', { name: 'Next suggestion' }).click();
+  await now(page, /next$/);
 });
 
 for (const theme of THEMES)

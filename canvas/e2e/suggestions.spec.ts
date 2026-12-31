@@ -786,3 +786,66 @@ test('suggestions that are accepted out of view come into view', async ({ canvas
   await canvas.writes('poster', 'Decide faster');
   await expect(poster).toBeInViewport();
 });
+
+test('a press on the line of the comment tool reaches nothing under it', async ({
+  canvas,
+  page,
+}) => {
+  canvas.suggest('poster', 'Shorter.', shout);
+  canvas.suggest('inbox', 'Calmer.', (source) => source.replace('Inbox', 'Requests'));
+  const bar = page.locator('.dc-review-bar');
+  await expect(bar).toBeVisible();
+  const accept = (await bar.getByRole('button', { name: /^Accept/ }).boundingBox())!;
+  await page.keyboard.press('c');
+  const line = page.locator('.dz-aiming');
+  await expect(line).toBeVisible();
+  await expect(bar).toBeHidden();
+  const cards = await page.locator('.dz-suggestion-at').all();
+  const at = (await line.boundingBox())!;
+  for (const card of cards) {
+    const box = (await card.boundingBox())!;
+    const apart =
+      box.y + box.height <= at.y || box.x >= at.x + at.width || box.x + box.width <= at.x;
+    expect(apart).toBe(true);
+  }
+  await page.mouse.click(accept.x + 8, accept.y + accept.height / 2);
+  expect(canvas.suggestions).toHaveLength(2);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(line).toHaveCount(0);
+  await expect(bar).toBeVisible();
+});
+
+for (const [width, height] of [
+  [1280, 760],
+  // Between two panels, where the words can take two rows.
+  [860, 760],
+  // So low that the bars make way for the card.
+  [1100, 350],
+] as const)
+  test(`the card of the only suggestion keeps off the line of the comment tool at ${width} by ${height}`, async ({
+    canvas,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    canvas.suggest('poster', 'Shorter.', shout);
+    const card = canvas.card('Launch poster');
+    await page.keyboard.press('Control+Alt+Period');
+    await expect(card).toBeVisible();
+    await page.keyboard.press('c');
+    const line = page.locator('.dz-aiming');
+    await expect(line).toBeVisible();
+    // Wherever the artboard is. Out of view, it has no card.
+    const apart = () =>
+      page.evaluate(() => {
+        const [a, b] = ['.dz-suggestion-at', '.dz-aiming'].map((which) =>
+          document.querySelector(which)?.getBoundingClientRect(),
+        );
+        return !a || a.bottom <= b!.top || a.left >= b!.right || a.right <= b!.left;
+      });
+    for (let i = 0; i < 12; i++) {
+      await expect.poll(apart).toBe(true);
+      await page.mouse.move(width / 2, height / 3);
+      await page.mouse.wheel(0, i < 6 ? -60 : 120);
+    }
+  });

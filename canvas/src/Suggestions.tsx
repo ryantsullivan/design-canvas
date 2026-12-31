@@ -361,6 +361,9 @@ const [LEAST, MOST] = [288, 440];
 /** Kept clear at the bottom of the window for the dock, and for the review bar over it. */
 const FOOT = { alone: DOCK + 8, bar: 116 };
 
+/** How much the line takes up there that says what a press does, which has two rows where it does not fit in one. */
+export const lineIn = (room: number, wide = 380): number => (room < wide + 16 ? 64 : 44);
+
 /** How far apart the places on an artboard are that are looked at for a card. */
 const STEP = 24;
 
@@ -382,13 +385,12 @@ const covered = (a: Box, b: Box) =>
 export function cardAt(
   at: Box,
   room: Size,
-  alone: boolean,
+  /** Kept clear at the bottom. */
+  below: number,
   height = HEIGHT,
   keep: Kept[] = [],
-  /** Whether the bars at the bottom make way for it. */
-  low = false,
 ): (Box & { covers: number }) | null {
-  const foot = room.h - (low ? 8 : alone ? FOOT.alone : FOOT.bar);
+  const foot = room.h - below;
   const out = at.x > room.w || at.y > foot || at.x + at.w < 0 || at.y + at.h < 0;
   if (out) return null;
   const w = Math.min(room.w - 16, MOST, Math.max(LEAST, at.w));
@@ -541,6 +543,11 @@ function placedAs(editor: Editor, state: State, alone: boolean, low: boolean): P
   });
   const active = subjectOf(editor, state);
   const short = isShort(room);
+  // The line of the comment tool is where the review bar was, and the one about links is over the bar.
+  const { aiming } = editor.talk.getState();
+  const unlinked = !aiming && state.flowView && design.flows.length === 0;
+  const line = aiming ? lineIn(room.w) : unlinked ? lineIn(room.w, 620) : 0;
+  const foot = (low ? 8 : alone || aiming ? FOOT.alone : FOOT.bar) + line;
   // Its card says all of it then, and there is no review bar.
   if (alone && short && !active) return null;
   if (alone && !(design.suggestions.length === 1 && shown[0] && shown[0].at.w >= NARROW))
@@ -566,28 +573,21 @@ function placedAs(editor: Editor, state: State, alone: boolean, low: boolean): P
         : [];
     });
     const others = artboards.filter((a) => a.id !== s.artboard);
-    const card = cardAt(
-      at,
-      room,
-      alone,
-      heights[s.id],
-      [
-        ...cards,
-        { box: at, counts: COUNTS.own },
-        // The name of its own artboard, and all that it shows.
-        {
-          box: { x: at.x, y: at.y - LABEL, w: Math.min(at.w, 120), h: LABEL },
-          counts: COUNTS.seen,
-        },
-        ...shownOn(editor, state, s.artboard, box).map((b) => ({ box: b, counts: COUNTS.seen })),
-        ...others.map((a) => ({ box: a.box, counts: COUNTS.other })),
-        ...[...changed(editor, state, s, box), ...inIt].map((b) => ({
-          box: b,
-          counts: COUNTS.wanted,
-        })),
-      ],
-      low,
-    );
+    const card = cardAt(at, room, foot, heights[s.id], [
+      ...cards,
+      { box: at, counts: COUNTS.own },
+      // The name of its own artboard, and all that it shows.
+      {
+        box: { x: at.x, y: at.y - LABEL, w: Math.min(at.w, 120), h: LABEL },
+        counts: COUNTS.seen,
+      },
+      ...shownOn(editor, state, s.artboard, box).map((b) => ({ box: b, counts: COUNTS.seen })),
+      ...others.map((a) => ({ box: a.box, counts: COUNTS.other })),
+      ...[...changed(editor, state, s, box), ...inIt].map((b) => ({
+        box: b,
+        counts: COUNTS.wanted,
+      })),
+    ]);
     if (!card) continue;
     // Over another artboard it would seem to be about that one.
     const seen = inSight(at, room);
@@ -610,7 +610,7 @@ function placedAs(editor: Editor, state: State, alone: boolean, low: boolean): P
     // The dock and the review bar are in the middle at the bottom.
     const bar = reviewBarIn(room, null);
     const beside = x + MARK / 2 < bar.x || x - MARK / 2 > bar.x + bar.w;
-    const end = beside ? room.h - 8 : bar.y - 6;
+    const end = beside && !unlinked ? room.h - 8 : bar.y - 6 - (unlinked ? line : 0);
     const mark = { x, y: Math.max(8, Math.min(lies, end - MARK)) };
     if (shows) cards.push({ box: card, counts: COUNTS.wanted });
     out.set(s.id, { s, at, card: shows ? card : null, mark, seen });

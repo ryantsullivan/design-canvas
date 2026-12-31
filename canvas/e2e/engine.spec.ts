@@ -667,7 +667,7 @@ test('a saved exploration opens by itself, and Claude’s are in the strip', asy
     'Requests, sorted',
   );
   await other.getByRole('button', { name: 'View', exact: true }).click();
-  await expect(other.getByRole('menuitemcheckbox', { name: 'Links' })).toBeVisible();
+  await expect(other.getByRole('menuitemcheckbox', { name: 'Version history' })).toBeVisible();
   await expect(other.getByRole('menuitemcheckbox', { name: 'Saved directions' })).toHaveCount(0);
   await other.keyboard.press('Escape');
   await other.getByRole('link', { name: 'Back to the design' }).click();

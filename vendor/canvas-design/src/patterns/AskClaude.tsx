@@ -304,9 +304,7 @@ export function Stands({ ask, working }: { ask: Ask; working?: string }) {
         </QuestionStatus>
       );
     case 'away':
-      return (
-        <QuestionStatus state="away">Write in Claude Code, or paste this there.</QuestionStatus>
-      );
+      return <QuestionStatus state="away" />;
     case 'left':
       return (
         <p className="dc-question-status" role="status">

@@ -42,6 +42,7 @@ const THINGS = {
   doc: 'documents',
   deck: 'slides',
   sheet: 'spreadsheets',
+  dashboard: 'dashboards',
   design: 'designs',
   motion: 'clips',
 };

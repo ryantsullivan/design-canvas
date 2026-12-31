@@ -1050,3 +1050,6 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-31: Of two arrows between the same two items, the one that was there keeps its line and the later one goes around. The later one gets a higher `z`, since ids say nothing about time. Where neither is higher, the one that leads down or to the right keeps its line.
 - 2026-12-31: A free end of an arrow points the way that the line mostly goes, and a line that is up to 24 pixels off level or upright is straight, since a hand cannot do better.
 - 2026-12-31: Variants and states of a visual are visuals too, when they are presented or pasted without it.
+- 2026-12-31: One paste makes at most 1,000 notes on a board. More comes as one note, and the page says why. Bold words stay bold. A board shows links only as addresses, so the address behind a pasted link goes on a line of its own, when there is only one.
+- 2026-12-31: The card of a suggestion on a board covers no words when there is room beside, above or below. With none, it keeps off the other suggestions first.
+- 2026-12-31: Accepting or rejecting what is out of view, with no suggestion to go on to, brings it into view, so that nothing changes unseen.

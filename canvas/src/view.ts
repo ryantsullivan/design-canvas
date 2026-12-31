@@ -229,6 +229,13 @@ export function revealed(v: View, box: Box, window: Size, room = 40): View {
   return { ...v, x: v.x + shift(b.x, b.w, room, size.w), y: v.y + shift(b.y, b.h, room, size.h) };
 }
 
+/** Where to look so that one of `boxes` is in view: as it is when one is already. */
+export function seeing(v: View, boxes: Box[], window: Size): View {
+  const seen = { x: 0, y: 0, w: window.w, h: window.h - DOCK };
+  const all = around(boxes);
+  return !all || boxes.some((b) => meets(toScreen(v, b), seen)) ? v : revealed(v, all, window);
+}
+
 /** Moved or scaled by the wheel, in a window at `at`: Control or Command scales, and Shift goes across. */
 export function wheeled(v: View, e: WheelEvent, at: { left: number; top: number }): View {
   const line = e.deltaMode === 1 ? 16 : 1;

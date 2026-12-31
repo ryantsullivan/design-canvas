@@ -1053,7 +1053,9 @@ function Canvas({ editor }: { editor: Editor }) {
     for (const c of commands)
       if (
         ['Insert', 'Components', 'Edit', 'Arrange', 'Review'].includes(c.group) &&
-        c.id !== 'comment'
+        c.id !== 'comment' &&
+        // The panels beside it still change it.
+        !(state.playing.place === 'here' && ['undo', 'redo'].includes(c.id))
       )
         c.enabled = false;
   // The widths of a screen cover everything else.

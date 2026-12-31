@@ -14,6 +14,8 @@ it('makes a note of each cell and of each line of a list', () => {
 });
 
 it('leaves words that are read together as one', () => {
+  expect(notesOf(Array(1000).fill('One').join('\n'))).toHaveLength(32);
+  expect(notesOf(Array(1001).fill('One').join('\n'))).toBe('many');
   expect(notesOf('One line')).toBeNull();
   expect(notesOf('A letter\n\nwith two parts')).toBeNull();
   expect(notesOf(`${'long '.repeat(40)}\nand short`)).toBeNull();

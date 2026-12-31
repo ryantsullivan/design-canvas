@@ -383,12 +383,13 @@ export function linkedIn(
   });
 }
 
-const MOST_NOTES = 200;
+/** The most notes that one paste makes. */
+export const MOST_NOTES = 1000;
 const LONG = 160;
 
 /** Words from elsewhere as the notes they make, in rows: one for each cell of a table and for each line of
- * a list. Null for what is read as one, such as a paragraph. */
-export function notesOf(text: string): string[][] | null {
+ * a list. Null for what is read as one, such as a paragraph, and `many` for more than can be pasted. */
+export function notesOf(text: string): string[][] | 'many' | null {
   const lines = text.split(/\r?\n/);
   const table = lines.some((l) => l.includes('\t'));
   const bare = (line: string) => line.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/, '').trim();
@@ -396,10 +397,11 @@ export function notesOf(text: string): string[][] | null {
     ? lines.map((l) => l.split('\t').map((cell) => cell.trim()))
     : lines.filter((l) => l.trim()).map((l) => [bare(l)]);
   const all = rows.flat().filter(Boolean);
-  if (all.length < 2 || all.length > MOST_NOTES) return null;
-  if (table) return rows;
+  if (all.length < 2) return null;
+  if (table) return all.length > MOST_NOTES ? 'many' : rows;
   // Longer lines, or groups of them with room between, are written to be read together.
   if (all.some((l) => l.length > LONG) || /\n\s*\n/.test(text.trim())) return null;
+  if (all.length > MOST_NOTES) return 'many';
   // As near to a square as they go.
   const across = Math.ceil(Math.sqrt(all.length));
   return Array.from({ length: Math.ceil(all.length / across) }, (_, i) =>

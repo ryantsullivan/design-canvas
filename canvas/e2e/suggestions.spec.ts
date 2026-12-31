@@ -772,3 +772,17 @@ test('what a suggestion takes away is not picked under it', async ({ canvas, pag
   await page.waitForTimeout(300);
   await expect(page.locator('.dz-hovered')).toHaveCount(0);
 });
+
+test('suggestions that are accepted out of view come into view', async ({ canvas, page }) => {
+  canvas.suggest('poster', 'Shorter.', shout);
+  canvas.suggest('inbox', 'Plainer.', (s) => s.replace('Approvals', 'Requests'));
+  const accept = page.getByRole('button', { name: 'Accept all 2' });
+  await expect(accept).toBeVisible();
+  const poster = page.locator('iframe[title="Launch poster"]');
+  await page.mouse.move(700, 400);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 1200);
+  await expect(poster).not.toBeInViewport();
+  await accept.click();
+  await canvas.writes('poster', 'Decide faster');
+  await expect(poster).toBeInViewport();
+});

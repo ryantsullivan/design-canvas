@@ -39,20 +39,20 @@ pub(crate) fn read_main<T>(
     let broken =
         |why: String, exact: String, repair| Broken { file: name.clone(), why, exact, repair };
     if !inside(root, file) {
-        let why = format!("Its file {name} is a link that leads outside the project.");
+        let why = format!("The file {name} is a link that leads outside the project.");
         return Err(broken(why.clone(), why, false));
     }
     let bytes = std::fs::read(file)
-        .map_err(|e| broken(format!("Its file {name} cannot be read."), e.to_string(), true))?;
+        .map_err(|e| broken(format!("The file {name} cannot be read."), e.to_string(), true))?;
     read(&bytes).map_err(|e| {
         let newer = matches!(e, ReadError::Newer { .. });
         let why = if newer {
             "It was made with a newer version of design-canvas. Update the plugin to open it."
                 .into()
         } else if bytes.windows(8).any(|w| w == b"<<<<<<< ") {
-            format!("Its file {name} still has both sides of a git merge in it.")
+            format!("The file {name} still has both sides of a git merge in it.")
         } else {
-            format!("Its file {name} is damaged.")
+            format!("The file {name} is damaged.")
         };
         broken(why, format!("{name} {e}"), !newer)
     })
@@ -151,7 +151,7 @@ impl DesignModule {
             };
             if inside(&root, &main) && !main.exists() {
                 let name = if board { FILE } else { MANIFEST };
-                let why = format!("Its file {name} is gone. It may have been moved or deleted.");
+                let why = format!("The file {name} is gone. It may have been moved or deleted.");
                 let exact = why.clone();
                 return (Some(Broken { file: name.into(), why, exact, repair: false }), true);
             }
@@ -166,7 +166,7 @@ impl DesignModule {
             }
             // Such as a full disk, or a folder that nothing may be written to.
             None => json!({
-                "why": "Its files cannot be written.",
+                "why": "The files cannot be written.",
                 "repair": false, "asked": false, "over": false,
             }),
         })

@@ -150,6 +150,15 @@ describe('a card about something', () => {
     expect(clearOf(at, [box(420, 100, 50, 50)], around, room, bar)).toEqual(box(608, 100, 200, 80));
     expect(clearOf(at, [box(0, 0, 1000, 900)], around, room, bar)).toEqual(box(400, 60, 200, 80));
   });
+  it('keeps off other words where it can, and stays where it is when it cannot', () => {
+    const mark = box(420, 100, 50, 50);
+    const words = box(420, 720, 100, 40);
+    expect(clearOf(usual, [mark], around, room, undefined, [words])).toEqual(
+      box(608, 100, 200, 80),
+    );
+    const all = [box(0, 0, 1000, 800)];
+    expect(clearOf(usual, [mark], around, room, undefined, all)).toBe(usual);
+  });
   it('stays when there is no room anywhere', () => {
     expect(clearOf(usual, [box(0, 0, 1000, 900)], box(0, 0, 1000, 900), room)).toBe(usual);
   });

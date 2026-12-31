@@ -43,3 +43,12 @@ it('says what the check found in the words of the panels', () => {
     ),
   ).toContain('Set its size to large in the properties.');
 });
+
+it('says of a link without its start no name that only the code has', () => {
+  expect(
+    said(
+      'broken-flow',
+      'This flow starts on the element `button-a95d42`, which is not in `done` any more. Link it from another element.',
+    ),
+  ).toBe('A link starts on something that is not here any more.');
+});

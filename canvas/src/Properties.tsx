@@ -549,6 +549,7 @@ function ElementProperties({
           value={f.value}
           icons={icons}
           required={schema.required || f.elsewhere}
+          own={nodes.length === 1 ? nodes[0]!.icon : undefined}
           onChange={change}
         />
       );

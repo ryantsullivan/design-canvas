@@ -176,8 +176,144 @@ export default";
 
     // Another thing of that name there is not taken for it.
     let taken = "const Boat = 2;\nexport default () => <g data-dc-id=\"root\">{Boat}</g>;\n";
+    let boat = paste(&street("boat", taken).unwrap(), taken, "root");
+    assert!(boat.contains("const Boat = 2;") && boat.contains("function Boat2()"), "{boat}");
+    assert!(boat.contains("><Boat2 /></g>"), "{boat}");
+}
+
+#[test]
+fn what_is_declared_gets_another_name_where_its_own_is_taken() {
+    let from = "const unit = 'm';
+const rows = [{ name: 'Ada', size: `1 ${unit}` }];
+const count = (n: number) => (n > 0 ? count(n - 1) : { rows });
+const [first] = rows;
+export default () => (
+  <div data-dc-id=\"root\">
+    <g data-dc-id=\"chart\" rows={rows} {...{ rows }} />
+    <g data-dc-id=\"count\" rows={count(rows.length)} />
+    <g data-dc-id=\"first\" rows={first} />
+  </div>
+);
+";
+    let into = "const rows = [1];
+
+const unit = 2;
+
+const first = 0;
+
+export default () => <div data-dc-id=\"root\">{rows}{unit}</div>;
+";
+    let take = |id: &str, into: &str| copy_elements("a.tsx", from, &[id.into()], into);
+    let once = paste(&take("chart", into).unwrap(), into, "root");
+    assert!(once.contains("const unit2 = 'm';"), "{once}");
+    assert!(once.contains("const rows2 = [{ name: 'Ada', size: `1 ${unit2}` }];"), "{once}");
+    assert!(once.contains("rows={rows2} {...{ rows: rows2 }} />"), "{once}");
+    // Another copy goes by what came along with the first one.
+    let again = take("chart", &once).unwrap();
+    assert!(again.imports.is_empty(), "{again:?}");
+    assert!(again.elements[0].jsx.contains("rows={rows2}"), "{again:?}");
+    let both = paste(&take("count", &once).unwrap(), &once, "root");
+    assert!(both.contains("(n > 0 ? count(n - 1) : { rows: rows2 });"), "{both}");
+    assert!(both.contains("rows={count(rows2.length)}"), "{both}");
+    // One that looks the same but goes by something else there is not taken for it.
+    let other = "const unit = 3;
+const rows = [{ name: 'Ada', size: `1 ${unit}` }];
+export default () => <div data-dc-id=\"root\">{rows}</div>;
+";
+    let done = paste(&take("chart", other).unwrap(), other, "root");
+    assert!(done.contains("rows={rows2}") && done.contains("`1 ${unit2}`"), "{done}");
+    // Several names from one value keep theirs, so where one is taken it cannot come.
+    let refused = take("first", into);
+    assert!(matches!(refused, Err(EditError::Refused(r)) if r.reason == Reason::Scope));
+}
+
+#[test]
+fn a_prop_of_the_component_can_come_along_as_what_it_shows() {
+    let from = "const ada = { name: 'Ada' };
+export const samples = { week: [ada, { name: 'Alan' }], none: [] };
+export default ({ sample = samples.week, size = 2, title }) => (
+  <div data-dc-id=\"root\">
+    <ul data-dc-id=\"list\">{sample.map((s) => <li key={s.name}>{s.name}{size}</li>)}</ul>
+    <h1 data-dc-id=\"title\">{title}</h1>
+  </div>
+);
+";
+    let into = "const size = 1;
+
+export default () => <div data-dc-id=\"root\">{size}</div>;
+";
+    let take = |id: &str, sample| canvas_tsx::copy_shown("a.tsx", from, &[id.into()], into, sample);
+    assert!(copy_elements("a.tsx", from, &["list".into()], into).is_err());
+    let week = paste(&take("list", None).unwrap(), into, "root");
+    let top = "const size = 1;
+
+const ada = { name: 'Ada' };
+
+const sample = [ada, { name: 'Alan' }];
+
+const size2 = 2;
+
+export default";
+    assert!(week.contains(top) && week.contains("{s.name}{size2}</li>"), "{week}");
+    let none = paste(&take("list", Some("none")).unwrap(), into, "root");
+    assert!(none.contains("const sample = [];") && !none.contains("ada"), "{none}");
+    // One that nothing is said of cannot come.
+    assert!(take("title", None).is_err());
+}
+
+#[test]
+fn what_comes_along_as_shown_runs_in_the_other_file() {
+    let into = "export default () => <div data-dc-id=\"root\" />;\n";
+    let shown = |code: &str, sample| {
+        canvas_tsx::copy_shown("a.tsx", code, &["n".into()], into, sample)
+            .map(|copied| paste(&copied, into, "root"))
+    };
+    // A prop after the one that it goes by.
+    let count = "export default ({ rows = [1, 2], count = rows.length }) => (
+  <div data-dc-id=\"root\"><p data-dc-id=\"n\">{count}</p></div>
+);
+";
+    let out = shown(count, None).unwrap();
+    assert!(out.contains("const rows = [1, 2];\n\nconst count = rows.length;"), "{out}");
+
+    // The sample that shows, and never another one.
+    let sets = |samples: &str| {
+        format!(
+            "const week = [1];
+const none = [];
+export const samples = {samples};
+export default ({{ sample = samples.week }}) => (
+  <div data-dc-id=\"root\"><p data-dc-id=\"n\">{{sample.length}}</p></div>
+);
+"
+        )
+    };
+    let out = shown(&sets("{ week, none }"), Some("none")).unwrap();
+    assert!(out.contains("const sample = [];") && !out.contains("[1]"), "{out}");
+    let out = shown(&sets("{ week, ...{ none } }"), Some("none")).unwrap();
+    assert!(out.contains("const sample = samples[\"none\"];"), "{out}");
+    assert!(out.contains("const samples = {"), "{out}");
+
+    // A hook only runs in a component.
+    let hook = "import { useId } from 'react';
+export default ({ id = useId() }) => (
+  <div data-dc-id=\"root\"><p data-dc-id=\"n\" id={id} /></div>
+);
+";
+    assert!(matches!(shown(hook, None), Err(EditError::Refused(r)) if r.reason == Reason::Scope));
+}
+
+#[test]
+fn a_new_name_leaves_the_keys_of_types_alone() {
+    let from = "const label = 'm';
+function Card(p: { label: string }) { return <b>{p.label}{label}</b>; }
+export default () => <div data-dc-id=\"root\"><Card data-dc-id=\"n\" label=\"a\" /></div>;
+";
+    let into = "const label = 1;\nexport default () => <div data-dc-id=\"root\">{label}</div>;\n";
+    let out = paste(&copy_elements("a.tsx", from, &["n".into()], into).unwrap(), into, "root");
     assert!(
-        matches!(street("boat", taken), Err(EditError::Refused(r)) if r.reason == Reason::Scope)
+        out.contains("function Card(p: { label: string }) { return <b>{p.label}{label2}</b>; }"),
+        "{out}"
     );
 }
 
@@ -219,7 +355,8 @@ export default function A() {
     assert_eq!(twice.matches("function Panel").count(), 1);
     // One that reads other rows is another one, however alike the names of the files are.
     let other = once.replace("days.csv", "days-2.csv");
-    assert!(copy_elements("a.tsx", from, &["one".into()], &other).is_err());
+    let third = paste(&take(&other), &other, "root");
+    assert!(third.contains("function Panel2()") && third.contains("<Panel2 />"), "{third}");
     // What it draws belongs to no element of the scene.
     let all = canvas_tsx::outline("b.tsx", &twice).unwrap();
     let sail = all.iter().find(|e| e.id == "sail-2").unwrap();
@@ -322,7 +459,7 @@ fn an_element_goes_after_words_that_follow_code() {
 
 #[test]
 fn a_type_never_takes_the_place_of_a_value() {
-    let from = "const base = { a: 1 };
+    let from = "const [base] = [{ a: 1 }];
 const Tone = { calm: 1 } as const;
 type Tone = keyof typeof Tone;
 type Theme = typeof theme;

@@ -19,7 +19,7 @@ export interface Width {
 
 /** The widths of a kit that names none. */
 const USUAL: Width[] = [
-  { name: 'Mobile', width: 390 },
+  { name: 'Phone', width: 390 },
   { name: 'Tablet', width: 834 },
   { name: 'Desktop', width: 1280 },
 ];
@@ -40,7 +40,9 @@ export function widthsFor(kit: KitInfo | null, own: number): Width[] {
     if (key.startsWith('$') || !node || typeof node !== 'object') continue;
     const width = Math.round(pixels((node as { $value?: unknown }).$value) ?? 0);
     if (width < NARROWEST || width > WIDEST || named.some((w) => w.width === width)) continue;
-    named.push({ name: key.charAt(0).toUpperCase() + key.slice(1).replaceAll('-', ' '), width });
+    // As the sizes for a new artboard call it.
+    const name = key === 'mobile' ? 'phone' : key.replaceAll('-', ' ');
+    named.push({ name: name.charAt(0).toUpperCase() + name.slice(1), width });
   }
   const all = (named.length > 0 ? named : USUAL).slice(0, MOST);
   if (!all.some((w) => w.width === own)) all.push({ name: 'As drawn', width: own });

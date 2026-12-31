@@ -44,7 +44,7 @@ import {
   type Side,
   stretched,
 } from './geometry';
-import { GAP as APART, middleAt, roomFor } from './insert';
+import { flipOf, GAP as APART, middleAt, roomFor } from './insert';
 import { Incoming } from './incoming';
 import { Checks } from './checks';
 import { Claudes, type Steps } from './claudes';
@@ -112,6 +112,7 @@ import {
 import { decide, reword, stateName, stays, type ReviewState } from './decisions';
 import type { Suggestion } from './design';
 import { placeOf, type Ground as Searched, type Hit } from './finding';
+import { startOf } from './findings';
 import { evened } from './wordPieces';
 import { followed } from './follow';
 import { keepSamples, keptSamples, markOf } from './kept';
@@ -158,7 +159,7 @@ import type { Anchor, OneOf } from './threads';
 import { moves, restack, type Way } from './order';
 import { Carrying } from './carrying';
 import { componentName, insideOf, outermostOf, kindOf, NAME, wordsOf, type Kind } from './names';
-import { withParts } from './pieces';
+import { withParts, withRoom } from './pieces';
 import { resend, type Unsent } from './unsent';
 import {
   ABOVE,
@@ -1673,6 +1674,15 @@ export class Editor implements Ground {
     this.set({ found });
   }
 
+  /** The link that a finding is about, when what it starts on is not there any more. */
+  deadLink = (artboard: string, finding: Finding): { id: string; to: string } | null => {
+    const flow =
+      startOf(finding) !== undefined &&
+      this.state.design.flows.find((f) => f.id === finding.flow && f.from.artboard === artboard);
+    const to = flow && this.artboard(flow.to);
+    return to ? { id: flow.id, to: to.name } : null;
+  };
+
   /** Pick what a finding is about, and bring it into view. */
   goTo = (artboard: string, finding: Finding, rev: number) => {
     const key = finding.element ? this.now(artboard, finding.element, rev) : null;
@@ -1771,7 +1781,8 @@ export class Editor implements Ground {
       const typing = m.rev < rev && this.state.retyping?.artboard === id;
       if ((m.rev !== rev && !typing) || (!typing && m.rev < (layouts[id]?.rev ?? 0))) return;
       const { nodes: all, inspected: seen, has } = typing ? this.carriedOver(id, m) : m;
-      const nodes = withParts(all, this.elementsOf(id));
+      const isText = (n: LaidOut) => this.editsOf(id, n.key) === 'words';
+      const nodes = withRoom(withParts(all, this.elementsOf(id)), isText);
       // Only words that are typed over have the pointer, and what it does to them is not their look.
       const over = this.state.retyping?.artboard === id && layouts[id]?.rev === rev;
       const inspected = over
@@ -2384,6 +2395,14 @@ export class Editor implements Ground {
         result.source === source ? null : await this.studio.compile(artboard, result.source);
       if (this.link.doc !== doc || text.toString() !== source) continue;
       if (!this.editable) break;
+      // What is taken away takes its links along.
+      const lost = this.state.design.flows.filter(
+        ({ from }) =>
+          from.artboard === artboard &&
+          from.element !== undefined &&
+          this.element(artboard, from.element) &&
+          !result.ids[from.element],
+      );
       if (result.source === source) this.post(artboard, { type: 'settle' });
       const was = select?.();
       const made = was && this.isPicked(was) ? result.created.filter((id) => id !== null) : [];
@@ -2397,6 +2416,7 @@ export class Editor implements Ground {
           () => {
             rewrite(text, result.source);
             addLinks(doc, flows);
+            for (const { id } of lost) doc.getMap('flows').delete(id);
           },
           as,
           typed ? Infinity : undefined,
@@ -3178,8 +3198,8 @@ export class Editor implements Ground {
         }
         const all = this.siblings(now.artboard, e.id);
         const parent = now.nodes[0] ? now.nodes[0].parent : e.parent;
-        const back = parent ? this.node(now.artboard, parent)?.reversed : false;
-        const way = d.x + d.y > 0 !== !!back ? 1 : -1;
+        const flip = flipOf(parent ? this.node(now.artboard, parent) : undefined);
+        const way = d.x + d.y > 0 !== (flip === (d.x ? 'x' : 'y')) ? 1 : -1;
         const container = idOf(parent ?? '');
         // Its place is among what the same container shows in the flow.
         const inFlow = (x: SourceElement) => {
@@ -3269,11 +3289,11 @@ export class Editor implements Ground {
   private alongStyle(side: Side, selection = this.state.selection): StyleValues | null {
     const picked = this.picked(selection);
     const parent = picked?.nodes[0]?.parent;
-    const lays = picked && parent ? this.node(picked.artboard, parent)?.lays : undefined;
+    const around = picked && parent ? this.node(picked.artboard, parent) : undefined;
+    const lays = around?.lays;
     const upright = side === 'top' || side === 'middle' || side === 'bottom';
-    const value = { left: 'start', top: 'start', center: 'center', middle: 'center' }[
-      side as 'left'
-    ];
+    const first = side === 'top' || side === (around?.rtl ? 'right' : 'left');
+    const value = side === 'center' || side === 'middle' ? 'center' : first ? 'start' : null;
     if (lays === 'grid') return { [upright ? 'alignSelf' : 'justifySelf']: value ?? 'end' };
     if ((lays === 'row' && upright) || (lays === 'column' && !upright))
       return { alignSelf: value === 'center' ? 'center' : value ? 'flex-start' : 'flex-end' };
@@ -3847,6 +3867,7 @@ export class Editor implements Ground {
       ...(among && piece !== undefined && piece !== key ? { piece: idOf(piece) } : {}),
       ...(at ? { at } : {}),
       ...(typed && { typed }),
+      ...(made ? { joined: true } : {}),
     });
     return true;
   };
@@ -4210,6 +4231,23 @@ export class Editor implements Ground {
       words.part = { at: part!, copy, was, of: datum.values.length, sample: datum.sample };
   }
 
+  /** The key of an element that a loop may draw several times: the one that is nearest to what is picked. */
+  nearestCopy(artboard: string, id: string): string {
+    const { selection, layouts } = this.state;
+    const nodes = layouts[artboard]?.nodes ?? [];
+    const copies = nodes.filter((n) => idOf(n.key) === id);
+    if (copies.length < 2 || selection.artboards[0] !== artboard) return id;
+    const by = new Map(nodes.map((n) => [n.key, n]));
+    const around = (key: string | null | undefined): string[] =>
+      key ? [key, ...around(by.get(key)?.parent)] : [];
+    const own = copies.map((n) => ({ key: n.key, in: around(n.key) }));
+    for (const near of around(selection.keys.at(-1))) {
+      const inside = own.filter((c) => c.in.includes(near));
+      if (inside.length > 0) return inside[0]!.key;
+    }
+    return id;
+  }
+
   /** Which copy of its element a key is, and how many a loop draws. */
   copyOf(artboard: string, key: string): { copy: number; copies: number } {
     const [id, n] = key.split('~');
@@ -4477,7 +4515,11 @@ export class Editor implements Ground {
   /** The elements of an artboard where they show, which a suggestion that covers it may change. */
   nodesShown(artboard: string): LaidOut[] {
     const nodes = this.state.layouts[artboard]?.nodes ?? [];
-    if (!this.review.covering(artboard)) return nodes;
+    const over = this.review.covering(artboard);
+    if (!over) return nodes;
+    // Until what is suggested is drawn, the artboard shows as it is.
+    const preview = this.state.previews[over.id];
+    if (!preview?.loaded || preview.nodes.length === 0) return nodes;
     const copy = (key: string) => key.slice(idOf(key).length);
     const shown = new Map(this.laidOf(artboard).map(({ id, node }) => [id + copy(node.key), node]));
     return nodes.flatMap((n) => {

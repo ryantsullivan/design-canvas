@@ -31,6 +31,7 @@ import type {
   ToFrame,
 } from '../src/protocol';
 import type { Said } from '../src/line';
+import { stepsBack, undoneNow } from '../src/wordSteps';
 import { richWords, type RichWords } from '../src/richWords';
 
 const host = document.getElementById('artboard')!;
@@ -294,6 +295,18 @@ function inspect(key: string): Inspected[] {
   ];
 }
 
+/** The icon that a component begins with, by its name, or no name when it does not say. Null when it begins with
+ * something else, or with one that the code puts there. */
+function leadIcon(el: Element): string | null {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  while (walker.nextNode()) {
+    const at = walker.currentNode;
+    if (at instanceof HTMLElement && at.dataset.dcId) return null;
+    if (at instanceof SVGElement) return at.dataset.dcId ? null : (at.dataset.icon ?? '');
+    if (at instanceof Text && at.data.trim()) return null;
+  }
+  return null;
+}
 /** The words that show in an element, from one text to the next, as far as they tell it from others. */
 function saidIn(el: Element): string {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -375,6 +388,8 @@ function measure(): LaidOut[] {
       free,
     };
     if (wrap) node.part = true;
+    const icon = leadIcon(el);
+    if (icon !== null) node.icon = icon;
     if (fixed.has(wrap ? key : el)) node.fixed = true;
     if (looped.has(idOf(key)) || wraps.some((w) => w.tops.some((top) => top.contains(el)))) {
       const says = saidIn(el);
@@ -405,6 +420,13 @@ function measure(): LaidOut[] {
     const pads = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     if (pads > 0 && el instanceof HTMLElement && el.clientWidth > pads)
       node.inner = round(el.clientWidth - pads);
+    if ((box.w === 0 || box.h === 0) && el instanceof HTMLElement && !el.childElementCount)
+      if (
+        !node.words &&
+        !node.typing &&
+        !/^(br|hr|img|input|canvas|video|iframe)$/.test(el.localName)
+      )
+        node.blank = round(parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2);
     const borders = [style.borderTopWidth, style.borderLeftWidth].every((w) => parseFloat(w) > 0);
     if (borders || parseFloat(style.borderTopLeftRadius) > 0 || style.boxShadow !== 'none')
       node.edged = true;
@@ -476,6 +498,7 @@ function measure(): LaidOut[] {
       if (style.flexWrap !== 'nowrap') node.wraps = true;
       if (style.flexDirection.endsWith('reverse')) node.reversed = true;
     }
+    if (node.lays && style.direction === 'rtl') node.rtl = true;
     if (free && above && !wrap && !node.edged && !node.filled && onlyHolds(el, style))
       loose.set(node, { clip, hidden: style.visibility === 'hidden' });
     if (wrap && wrap.tops.length > 1) {
@@ -739,11 +762,15 @@ interface Retyping {
   typed: boolean;
   /** Whether the page heard of new words, and may have written them. */
   said: boolean;
+  /** How many steps of the typing are taken back just now, for the browser to bring back. */
+  undone: number;
   done: boolean;
   /** Whether the page has yet to say that the words are in the code, once they are done. */
   unwritten: boolean;
 }
 let retyping: Retyping | null = null;
+/** The element whose words are one step to undo with putting it in. */
+let joined: string | null = null;
 
 /** The innermost element that holds all the words of `el`: a button's label, say. */
 function wordsIn(el: HTMLElement): HTMLElement {
@@ -1210,6 +1237,7 @@ function retype(
     at,
     typed: false,
     said: false,
+    undone: 0,
     done: false,
     unwritten: false,
   };
@@ -1504,10 +1532,6 @@ function reachable(can: boolean) {
   );
 }
 
-/** Whether a cell of a table is open and nothing was typed in it. */
-const untouched = () =>
-  !!retyping?.el.closest('td, th') && !retyping.relooked && typed(retyping.el) === retyping.text;
-
 /** Tab goes on in the next cell of a table. Anywhere else it only ends the words. */
 const onwards = (by: 1 | -1) => (retyping?.el.closest('td, th') ? by : undefined);
 
@@ -1793,9 +1817,10 @@ addEventListener(
   true,
 );
 
-addEventListener('input', () => {
+addEventListener('input', (e) => {
   if (!retyping || retyping.done) return;
   retyping.said = true;
+  retyping.undone = undoneNow(retyping.undone, e);
   const { key, el, which } = retyping;
   tell({ type: 'typing', key, text: typed(el), lettered: letteredNow(), ...which, dir: turned() });
 });
@@ -1854,11 +1879,25 @@ addEventListener(
       if (done && e.isTrusted) {
         e.preventDefault();
         finish('keys', e.key === 'Tab' ? onwards(e.shiftKey ? -1 : 1) : undefined);
-      } else if (pressed(e, UNDO) && e.isTrusted && untouched()) {
-        // Nothing was typed in the cell yet, so it is the row or the column that is taken back.
+      } else if (pressed(e, UNDO) && e.isTrusted) {
         e.preventDefault();
-        finish('keys');
-        return hand(e);
+        const { said: touched, key, el } = retyping;
+        const step = (way: 'undo' | 'redo') => {
+          const was = el.innerHTML;
+          document.execCommand(way);
+          return el.innerHTML !== was;
+        };
+        // The browser's undo is for all of the artboard, so it is asked only for what was typed in these words.
+        if (!(touched && step('undo')) && !e.repeat) {
+          // With nothing left to take back in them, the page goes on with what was done before. What was typed
+          // comes back first, as a step of the page that is taken back too, so that redo can bring it again.
+          const again = touched ? stepsBack(retyping.undone, () => step('redo')) : 0;
+          finish('keys');
+          hand(e);
+          // Words that are new can be one step with what they are in.
+          if (again > 0 && key !== joined) hand(e);
+          return;
+        }
       } else if (pressed(e, FIND) && e.isTrusted) {
         // The page finds words, in this artboard and the others. The browser would only look here.
         finish('keys');
@@ -2307,6 +2346,7 @@ function hear(m: ToFrame) {
     const keys = [...page, ...here];
     const at = keys.findIndex(isMove);
     first = at < 0 ? { page, here } : { page: keys.slice(0, at), here: [] };
+    joined = m.joined ? m.key : null;
     retype(m.key, m.all, m.among, m.at, m.piece, !!m.typed, m.says);
     if (at >= 0) {
       press(keys[at]!, 'here');

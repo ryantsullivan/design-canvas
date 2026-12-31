@@ -159,6 +159,7 @@ export function homeCommands(on: HomeActs): Command[] {
       title: 'Keyboard shortcuts',
       group: 'Panels',
       keys: 'Mod-/',
+      anywhere: ['Mod-/'],
       also: ['?'],
       keywords: ['help', 'keys', 'hotkeys'],
       enabled: true,

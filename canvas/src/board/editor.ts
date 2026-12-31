@@ -92,7 +92,7 @@ import {
   type Shape,
 } from './items';
 import { equal } from '../json';
-import { Lines } from './lines';
+import { Lines, spotOn } from './lines';
 import { besideEdge, emptyAfter, hasNext, nextTo, roomFor } from './next';
 import { Media, assetUrl, take, type Taken } from './media';
 import {
@@ -109,7 +109,6 @@ import {
   type ItemSuggestion,
   type Mark,
 } from './review';
-import { halfway } from './route';
 import { distanceTo, isOn, middle, outline } from './shapes';
 import { steppedSize } from './letters';
 import {
@@ -634,6 +633,16 @@ export class BoardEditor implements Ground {
     void this.claudes.byHand(way);
   };
 
+  /** Take back the step before the words that are being written, and those first when they were `typed` in. */
+  undoWords(id: string, typed: boolean) {
+    this.undo('undo');
+    // Words that began with their item went with it.
+    if (typed)
+      void this.claudes.settled().then(() => {
+        if (this.item(id)) this.undo('undo');
+      });
+  }
+
   /** Where the view was before a template was put down, and where it went to show it. */
   private went: { from: View; to: View; ids: string[] } | null = null;
   /** After a step back or forward, show what came back, and never an empty window. */
@@ -770,8 +779,8 @@ export class BoardEditor implements Ground {
     const item = this.state.shown.get(id);
     const path = item?.type === 'arrow' && this.lines.of(item, until).path;
     if (!path) return null;
-    const { x, y } = halfway(path);
-    return item.text ? labelBox(item, { x, y }) : { x, y, w: 0, h: 0 };
+    const spot = spotOn(path);
+    return item.text ? labelBox(item, spot) : { x: spot.x, y: spot.y, w: 0, h: 0 };
   }
   kindOf = (s: ItemSuggestion): string => nameOf((s.after ?? s.before)!).toLowerCase();
   whatIs = (s: ItemSuggestion): string => named((s.before ?? s.after)!);
@@ -825,9 +834,25 @@ export class BoardEditor implements Ground {
     const at = now ? all.indexOf(now) : by > 0 ? -1 : 0;
     this.goTo(all[(at + by + all.length) % all.length]!);
   };
+  /** The one that follows the one the person is at, when that is all they are done with. */
+  private onward(list: ItemSuggestion[], gone: string[] = []): string | undefined {
+    const now = this.reviewed;
+    if (list.length !== 1 || !now || list[0]!.id !== now.id) return undefined;
+    const all = this.inPlace();
+    const at = all.indexOf(now);
+    return [...all.slice(at + 1), ...all.slice(0, at)].find((s) => !gone.includes(s.id))?.id;
+  }
+  private goOn(next: string | undefined, done: string) {
+    const to = this.state.suggestions.find((s) => s.id === next);
+    if (!to) return;
+    this.goTo(to);
+    this.set({ spoken: `${done} ${this.state.spoken}` });
+  }
+
   /** Accept suggestions, all in one step to undo. */
   accept = (list: ItemSuggestion[]) => {
     if (!this.guard()) return;
+    const next = this.onward(list);
     const { items, suggestions } = this.state;
     const { put, gone, done, refused } = accepting(list, items, suggestions);
     const { doc } = this.link;
@@ -840,7 +865,10 @@ export class BoardEditor implements Ground {
       this.person(change, undefined, undefined, accepted);
     }
     const spoken = done.length === 1 ? 'Accepted.' : `${done.length} suggestions accepted.`;
-    if (refused.length === 0) return this.set({ note: null, spoken });
+    if (refused.length === 0) {
+      this.set({ note: null, spoken });
+      return this.goOn(next, spoken);
+    }
     const [first] = refused;
     const some = done.length > 0 ? `${spoken} ` : '';
     const were = refused.length === 1 ? 'One was' : `${refused.length} were`;
@@ -851,10 +879,13 @@ export class BoardEditor implements Ground {
   reject = (list: ItemSuggestion[]) => {
     if (!this.guard()) return;
     const gone = rejecting(list, this.state.suggestions);
+    const next = this.onward(list, gone);
     this.person(() => {
       for (const id of gone) this.link.doc.getMap('suggestions').delete(id);
     });
-    this.set({ spoken: gone.length === 1 ? 'Rejected.' : `${gone.length} suggestions rejected.` });
+    const spoken = gone.length === 1 ? 'Rejected.' : `${gone.length} suggestions rejected.`;
+    this.set({ spoken });
+    this.goOn(next, spoken);
   };
 
   // Comments.
@@ -1013,7 +1044,10 @@ export class BoardEditor implements Ground {
       if (!what(item) || (live && this.away(item))) continue;
       if (item.type === 'arrow') {
         const path = this.lines.known(item.id)?.path;
-        if (path && distanceTo(path, p) <= near) return item;
+        if (!path) continue;
+        if (distanceTo(path, p) <= near) return item;
+        // Its words may stand beside it.
+        if (item.text && holds(labelBox(item, spotOn(path)), { ...p, w: 0, h: 0 })) return item;
         continue;
       }
       const b = boxOf(item);
@@ -1294,7 +1328,7 @@ export class BoardEditor implements Ground {
     if (item.type !== 'arrow') return box;
     const { path } = this.lines.of(item, performance.now() + 4);
     if (!path?.length) return box;
-    const { x, y } = halfway(path);
+    const { x, y } = spotOn(path);
     return { x: x - 80, y: y - 20, w: 160, h: 40 };
   }
 
@@ -1495,9 +1529,9 @@ export class BoardEditor implements Ground {
     if (this.state.tool === 'arrow') this.set({ plain: true });
   };
 
-  /** Over everything it lies on. */
+  /** Over everything it lies on, also what is only suggested. */
   private above(box: Box): { z?: number } {
-    const under = this.state.order.filter(
+    const under = [...this.filled.values()].filter(
       (i) => i.type !== 'arrow' && i.type !== 'section' && meets(boxOf(i), box),
     );
     return under.length > 0 ? { z: Math.max(...under.map((i) => i.z ?? 0)) + 1 } : {};
@@ -1521,8 +1555,11 @@ export class BoardEditor implements Ground {
         ? { x: at.x, y: at.y - usual.h / 2, ...usual }
         : { x: at.x - usual.w / 2, y: at.y - usual.h / 2, ...usual };
     // One that is put down in a section by a press is all in it. A sticker may be on its edge.
-    if (!wasDrawn && tool !== 'sticker' && tool !== 'section')
-      box = settledIn(this.filled.values(), at, box)?.[1] ?? box;
+    if (!wasDrawn && tool !== 'sticker' && tool !== 'section') {
+      const [home, inside] = settledIn(this.filled.values(), at, box) ?? [];
+      // What the AI only suggests is not covered by accident, and does not hide what is new.
+      box = this.offSuggested(inside ?? box, home);
+    }
     if (wasDrawn && tool === 'section') box = titled(box, this.state.items.values());
     const color = this.colors.get(tool);
     return {
@@ -1536,6 +1573,18 @@ export class BoardEditor implements Ground {
       ...(tool === 'shape' ? { shape } : {}),
       ...(tool === 'sticker' ? { sticker } : {}),
     };
+  }
+  /** A box a little further, where it would lie on something that is only suggested. In a section without
+   * any room for that it stays, over what is there. */
+  private offSuggested(box: Box, home?: Box): Box {
+    const { items } = this.state;
+    const lies = [...this.filled.values()].some(
+      (i) => !items.has(i.id) && holdsWords(i) && i.type !== 'arrow' && meets(boxOf(i), box),
+    );
+    if (!lies) return box;
+    const by = this.clear(box, undefined, { x: box.x + box.w / 2, y: box.y + box.h / 2 });
+    const to = { ...box, x: box.x + by.x, y: box.y + by.y };
+    return home && !holds(home, to) ? box : to;
   }
   /** Put that down, with its words open for typing. */
   put(at: Point, drawn?: Box): void {

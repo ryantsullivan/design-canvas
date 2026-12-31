@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -10,6 +11,7 @@ use swc_ecma_ast::*;
 use swc_ecma_visit::{Visit, VisitWith};
 
 use crate::compile::imports;
+use crate::data::Names;
 use crate::edit::{Change, Doc, Edit, EditError, Reason, Refusal, splice, write_js};
 use crate::parse::{Parsed, parse, split_bom, with_stack};
 use crate::read::{bound_counts, free_names, names_used};
@@ -47,6 +49,76 @@ pub fn copy_elements(
     ids: &[String],
     into: &str,
 ) -> Result<Copied, EditError> {
+    copy_with(file, source, ids, into, None)
+}
+
+/// The same for elements that can also use the props of the component around them. Those come along as values
+/// at the top of the file: what the code gives them, or with `sample` that one of the file's `samples`.
+pub fn copy_shown(
+    file: &str,
+    source: &str,
+    ids: &[String],
+    into: &str,
+    sample: Option<&str>,
+) -> Result<Copied, EditError> {
+    copy_with(file, source, ids, into, Some(sample))
+}
+
+/// What the props of a file's component are where nobody gives them, as declarations.
+fn given(text: &str, parsed: &Parsed, sample: Option<&str>) -> Tops {
+    let bound = bound_counts(&parsed.module);
+    let names = Names::new(&parsed.module, |name| bound.get(name).copied().unwrap_or(0), sample);
+    let one = |(index, (name, default)): (usize, (String, Option<&Expr>))| {
+        let of_sample = names.stands_for(&Expr::Ident(Ident::from(name.as_str())));
+        let written = match (of_sample, sample.filter(|_| name == "sample")) {
+            // Never the data of another one.
+            (None, Some(sample)) => Err(format!("samples[{}]", Value::from(sample))),
+            (Some(data), _) => Ok(data),
+            (None, None) => Ok(names.stands_for(default?).unwrap_or(Rc::new(default?.clone()))),
+        };
+        let value = match written {
+            Ok(data) if calls_hook(&data) => return None,
+            Ok(data) => text[parsed.range(data.span())].to_string(),
+            Err(code) => code,
+        };
+        // No element in it gets an id of its own.
+        if value.contains(ID_ATTR) {
+            return None;
+        }
+        // It comes after all that it can need, which can be a prop before it.
+        let at = text.len() + index;
+        Some((name.clone(), vec![(at..at, format!("const {name} = {value};"))]))
+    };
+    props_of(parsed).into_iter().enumerate().filter_map(one).collect()
+}
+
+/// Whether code calls a hook, which only runs while a component is drawn.
+fn calls_hook(expr: &Expr) -> bool {
+    struct Hooks(bool);
+    impl Visit for Hooks {
+        fn visit_call_expr(&mut self, call: &CallExpr) {
+            let name = call.callee.as_expr().and_then(|callee| match &**callee {
+                Expr::Ident(name) => Some(&*name.sym),
+                Expr::Member(member) => member.prop.as_ident().map(|name| &*name.sym),
+                _ => None,
+            });
+            let after = name.and_then(|name| name.strip_prefix("use"));
+            self.0 |= after.is_some_and(|rest| !rest.starts_with(|c: char| c.is_lowercase()));
+            call.visit_children_with(self);
+        }
+    }
+    let mut hooks = Hooks(false);
+    expr.visit_with(&mut hooks);
+    hooks.0
+}
+
+fn copy_with(
+    file: &str,
+    source: &str,
+    ids: &[String],
+    into: &str,
+    shown: Option<Option<&str>>,
+) -> Result<Copied, EditError> {
     let copied = with_stack(file, source, || {
         let (_, text) = split_bom(source);
         let parsed = parse(file, text)?;
@@ -64,7 +136,13 @@ pub fn copy_elements(
             imports: named_imports(other, &there),
             tops: tops(other, &there),
         };
-        Ok(copy(&doc, named_imports(text, &parsed), tops(text, &parsed), ids, target))
+        let mut tops = tops(text, &parsed);
+        if let Some(sample) = shown {
+            for (name, code) in given(text, &parsed, sample) {
+                tops.entry(name).or_insert(code);
+            }
+        }
+        Ok(copy(&doc, named_imports(text, &parsed), tops, ids, target))
     });
     copied.map_err(EditError::Broken)?.map_err(EditError::Refused)
 }
@@ -155,14 +233,46 @@ struct Needs<'a> {
     tops: Tops,
     target: Target,
     imports: Vec<Edit>,
-    /// What the other file calls each import.
+    /// What the other file calls each import, and what is declared at the top where that name was taken.
     calls: HashMap<String, String>,
     /// What is declared at the top and comes along, or is in the other file already.
     seen: HashSet<String>,
+    /// Those of them whose own needs are being brought, and which of these something else goes by already.
+    open: HashSet<String>,
+    assumed: HashSet<String>,
     /// By where it stands, so that it keeps its order.
     declared: BTreeMap<(usize, String), String>,
     /// The ids written in what comes along, as they were and as they are now.
     ids: BTreeMap<String, String>,
+}
+
+/// A declaration as it was read, with the names it needs.
+struct Part {
+    parsed: Parsed,
+    names: Vec<String>,
+}
+
+fn spliced(code: &str, changes: Vec<Change>) -> String {
+    splice(code, changes).expect("names and ids do not overlap")
+}
+
+/// Whether a declaration gives one name, written out where it is declared.
+fn one_name(module: &Module) -> bool {
+    match &module.body[..] {
+        [ModuleItem::Stmt(Stmt::Decl(Decl::Fn(_) | Decl::Class(_)))] => true,
+        [ModuleItem::Stmt(Stmt::Decl(Decl::Var(var)))] => {
+            matches!(&var.decls[..], [one] if one.name.is_ident())
+        }
+        _ => false,
+    }
+}
+
+/// Call `name` by another one wherever it is used.
+fn calling(parsed: &Parsed, name: &str, call: &str) -> Vec<Change> {
+    let mut uses = Uses { name, found: vec![] };
+    parsed.module.visit_with(&mut uses);
+    let to = |short| if short { format!("{name}: {call}") } else { call.to_string() };
+    uses.found.into_iter().map(|(span, short)| (parsed.range(span), to(short))).collect()
 }
 
 impl Needs<'_> {
@@ -183,52 +293,101 @@ impl Needs<'_> {
         Some(call)
     }
 
-    /// Bring what the file declares as `name`, and what that needs. False when the other file cannot have it.
+    /// Bring what the file declares as `name`, and what that needs. Where the other file has something else
+    /// of that name, a value gets a new one. False when the other file cannot have it.
     fn declare(&mut self, name: &str) -> bool {
         if self.seen.contains(name) {
+            if self.open.contains(name) {
+                self.assumed.insert(name.to_string());
+            }
             return true;
         }
         let Some(parts) = self.tops.get(name).cloned() else { return false };
         if self.doc.tree.bound.get(name).is_some_and(|&times| times != 1) {
             return false;
         }
+        self.seen.insert(name.to_string());
+        self.open.insert(name.to_string());
+        let mut read = vec![];
+        for (_, code) in &parts {
+            let Some(part) = self.needed(code) else { return false };
+            read.push(part);
+        }
+        self.open.remove(name);
+
         // Where a value and a type share the name, the code runs by the value.
         let is_type = |code: &str| code.starts_with("type ") || code.starts_with("interface ");
         let only_types = parts.iter().all(|(_, code)| is_type(code));
-        let there = self.target.tops.get(name).is_some_and(|others| {
-            let has = |code: &str| others.iter().any(|(_, other)| alike(code, other));
-            parts.iter().filter(|(_, code)| only_types || !is_type(code)).all(|(_, code)| has(code))
-        });
-        if !there && self.target.names.contains(name) {
-            return false;
-        }
-        self.seen.insert(name.to_string());
-        parts.iter().all(|(range, code)| self.part(name, range, code, there))
-    }
-
-    /// One declaration of `name`, with what it needs. `there` is whether the other file has it.
-    fn part(&mut self, name: &str, range: &Range<usize>, code: &str, there: bool) -> bool {
-        let Ok(parsed) = parse("the declaration", code) else { return false };
-        // One declaration can give several names.
-        self.seen.extend(declared_names(&parsed.module));
-        let mut needs: Vec<String> = free_names(&parsed.module).into_iter().collect();
-        needs.sort_unstable();
-        for need in &needs {
-            if !self.doc.tree.bound.contains_key(need) {
-                self.declare_type(need);
-            // Its code stays as it is, so an import has to have the same name.
-            } else if self.import(need).is_none_or(|call| call != *need) && !self.declare(need) {
+        let there = |needs: &Self, call: &str| {
+            let has = |code: &str| {
+                needs.target.tops.get(call).is_some_and(|o| o.iter().any(|(_, o)| alike(code, o)))
+            };
+            let codes = parts.iter().zip(&read);
+            let mut codes = codes.filter(|((_, code), _)| only_types || !is_type(code));
+            codes.all(|((_, code), part)| has(&spliced(code, needs.called(part, name, call))))
+        };
+        let mut call = name.to_string();
+        let mut has = there(self, name);
+        if !has && self.target.names.contains(name) {
+            let simple = matches!((&parts[..], &read[..]), ([(_, code)], [part])
+                if !is_type(code) && one_name(&part.parsed.module));
+            if !simple || self.assumed.contains(name) {
                 return false;
             }
+            for n in 2.. {
+                call = format!("{name}{n}");
+                // Inside the copy it could mean something of the file it comes from.
+                if self.doc.tree.bound.contains_key(&call) {
+                    continue;
+                }
+                has = there(self, &call);
+                if has || !self.target.names.contains(&call) {
+                    break;
+                }
+            }
+            self.calls.insert(name.to_string(), call.clone());
         }
-        if !there {
-            self.target.names.insert(name.to_string());
-            let (at, changes) = (range.start, self.renamed(range));
-            let of = changes.into_iter().map(|(range, to)| (range.start - at..range.end - at, to));
-            let code = splice(code, of.collect()).expect("ids do not overlap");
-            self.declared.insert((at, name.to_string()), code);
+        if has {
+            return true;
+        }
+        self.target.names.insert(call.clone());
+        for ((range, code), part) in parts.iter().zip(&read) {
+            let mut changes = self.called(part, name, &call);
+            let at = range.start;
+            let ids = self.renamed(range).into_iter();
+            changes.extend(ids.map(|(range, to)| (range.start - at..range.end - at, to)));
+            self.declared.insert((at, name.to_string()), spliced(code, changes));
         }
         true
+    }
+
+    /// Bring what a declaration needs. None when that cannot come.
+    fn needed(&mut self, code: &str) -> Option<Part> {
+        let parsed = parse("the declaration", code).ok()?;
+        // One declaration can give several names.
+        self.seen.extend(declared_names(&parsed.module));
+        let mut names: Vec<String> = free_names(&parsed.module).into_iter().collect();
+        names.sort_unstable();
+        for need in &names {
+            if !self.doc.tree.bound.contains_key(need) {
+                self.declare_type(need);
+            } else if self.import(need).is_none() && !self.declare(need) {
+                return None;
+            }
+        }
+        Some(Part { parsed, names })
+    }
+
+    /// The changes to a declaration of `name` that is `call` in the other file, for what the other file
+    /// calls by another name.
+    fn called(&self, part: &Part, name: &str, call: &str) -> Vec<Change> {
+        let needs =
+            part.names.iter().filter_map(|n| Some((n.as_str(), self.calls.get(n)?.as_str())));
+        needs
+            .chain([(name, call)])
+            .filter(|(name, call)| name != call)
+            .flat_map(|(name, call)| calling(&part.parsed, name, call))
+            .collect()
     }
 
     /// Bring a type, if `name` is one of the file. The code runs without it, so where the other file has
@@ -305,6 +464,8 @@ fn copy(
         imports: vec![],
         calls: HashMap::new(),
         seen: HashSet::new(),
+        open: HashSet::new(),
+        assumed: HashSet::new(),
         declared: BTreeMap::new(),
         ids: BTreeMap::new(),
     };
@@ -374,23 +535,20 @@ fn copy(
                 needs.declare_type(&name);
                 continue;
             }
-            let call = needs.import(&name);
-            if call.is_none() && !needs.declare(&name) {
+            if needs.import(&name).is_none() && !needs.declare(&name) {
                 let message = format!(
                     "This <{}> uses {name} from the code around it, so it cannot be copied by itself.",
                     element.name
                 );
                 return Err(refuse(Reason::Scope, message));
             }
-            let Some(call) = call.filter(|call| *call != name) else { continue };
+            let Some(call) = needs.calls.get(&name).filter(|call| **call != name) else { continue };
             let parsed = parse("the element", &text).expect("it was parsed before");
-            let mut uses = Uses { name: &name, found: vec![] };
-            parsed.module.visit_with(&mut uses);
-            changes.extend(uses.found.into_iter().map(|(span, short)| {
-                let at = parsed.range(span);
-                let whole = at.start - lead + range.start..at.end - lead + range.start;
-                (whole, if short { format!("{name}: {call}") } else { call.clone() })
-            }));
+            changes.extend(
+                calling(&parsed, &name, call).into_iter().map(|(at, to)| {
+                    (at.start - lead + range.start..at.end - lead + range.start, to)
+                }),
+            );
         }
 
         // Those of what came along for this one.
@@ -496,6 +654,21 @@ impl Visit for Uses<'_> {
             _ => prop.visit_children_with(self),
         }
     }
+    // The key in a type is a word too.
+    fn visit_ts_property_signature(&mut self, prop: &TsPropertySignature) {
+        if prop.computed {
+            prop.key.visit_with(self);
+        }
+        prop.type_ann.visit_with(self);
+    }
+    fn visit_ts_method_signature(&mut self, method: &TsMethodSignature) {
+        if method.computed {
+            method.key.visit_with(self);
+        }
+        method.params.visit_with(self);
+        method.type_params.visit_with(self);
+        method.type_ann.visit_with(self);
+    }
     fn visit_jsx_element_name(&mut self, name: &JSXElementName) {
         // `<img>` is the word img.
         if !matches!(name, JSXElementName::Ident(i) if i.sym.starts_with(|c: char| c.is_lowercase()))
@@ -511,21 +684,26 @@ pub fn own_props(file: &str, source: &str) -> Vec<String> {
     let (_, text) = split_bom(source);
     let read = with_stack(file, text, || {
         let parsed = parse(file, text)?;
-        let bound = bound_counts(&parsed.module);
-        let taken = default_function(&parsed.module);
-        let first = taken.and_then(|(_, params, _)| params.first().copied());
-        let first = match first {
-            Some(Pat::Assign(assign)) => Some(&*assign.left),
-            other => other,
-        };
-        let Some(Pat::Object(object)) = first else { return Ok(vec![]) };
-        let names = object.props.iter().filter_map(|prop| match prop {
-            ObjectPatProp::Assign(prop) => Some(prop.key.id.sym.to_string()),
-            _ => None,
-        });
-        Ok(names.filter(|name| bound.get(name) == Some(&1)).collect())
+        Ok(props_of(&parsed).into_iter().map(|(name, _)| name).collect())
     });
     read.unwrap_or_default()
+}
+
+/// Those props, each with its default.
+fn props_of(parsed: &Parsed) -> Vec<(String, Option<&Expr>)> {
+    let bound = bound_counts(&parsed.module);
+    let taken = default_function(&parsed.module);
+    let first = taken.and_then(|(_, params, _)| params.first().copied());
+    let first = match first {
+        Some(Pat::Assign(assign)) => Some(&*assign.left),
+        other => other,
+    };
+    let Some(Pat::Object(object)) = first else { return vec![] };
+    let props = object.props.iter().filter_map(|prop| match prop {
+        ObjectPatProp::Assign(prop) => Some((prop.key.id.sym.to_string(), prop.value.as_deref())),
+        _ => None,
+    });
+    props.filter(|(name, _)| bound.get(name) == Some(&1)).collect()
 }
 
 /// The code of a file in which each use of one of the names in `values` is that value written out, for

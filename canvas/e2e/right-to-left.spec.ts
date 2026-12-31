@@ -208,3 +208,57 @@ test('the name of an artboard starts at the edge of the panel, whichever way it 
   });
   expect(name! - panel!).toBeLessThan(20);
 });
+
+test('what is dragged or moved goes to the side it is on', async ({ engine, canvas, page }) => {
+  await engine.call('add_artboard', {
+    artboards: [
+      {
+        name: 'Row',
+        width: 600,
+        height: 300,
+        source: `import { Button, Row, Screen } from '@kit';
+
+export default function Buttons() {
+  return (
+    <Screen dir="rtl" style={{ padding: 40 }}>
+      <Row gap={3}><Button>Alpha</Button><Button>Beta</Button><Button>Gamma</Button></Row>
+    </Screen>
+  );
+}
+`,
+      },
+    ],
+  });
+  const frame = canvas.frame('Row');
+  await frame.getByText('Alpha').waitFor();
+  await canvas.label('Row').click();
+  await page.keyboard.press('Shift+2');
+  await page.waitForTimeout(400);
+  const order = () =>
+    (engine.source('row').match(/<Button>\w+/g) ?? []).join().replace(/<Button>/g, '');
+  const box = async (name: string) => (await frame.getByRole('button', { name }).boundingBox())!;
+
+  // The first one is on the right.
+  const [alpha, beta] = [await box('Alpha'), await box('Beta')];
+  expect(alpha.x).toBeGreaterThan(beta.x);
+  await page.mouse.move(beta.x + beta.width / 2, beta.y + beta.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(beta.x + beta.width / 2 + 10, beta.y + beta.height / 2, { steps: 3 });
+  await page.mouse.move(alpha.x + alpha.width - 3, alpha.y + alpha.height / 2, { steps: 8 });
+  const line = (await page.locator('.dz-drop').boundingBox())!;
+  expect(line.x).toBeGreaterThan(alpha.x + alpha.width - 1);
+  await page.mouse.up();
+  await expect.poll(order).toBe('Beta,Alpha,Gamma');
+
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect.poll(order).toBe('Alpha,Beta,Gamma');
+  await page.keyboard.press('Alt+ArrowRight');
+  await expect.poll(order).toBe('Beta,Alpha,Gamma');
+
+  // The menu goes by the order, and shows the key that does the same.
+  await page.locator('.dz-floating').getByRole('button', { name: 'More', exact: true }).click();
+  const back = page.getByRole('menuitem', { name: 'Move on one place' });
+  await expect(back).toContainText('Alt←');
+  await back.click();
+  await expect.poll(order).toBe('Alpha,Beta,Gamma');
+});

@@ -434,6 +434,39 @@ test('a section goes past a note, and into line with one inside it', async ({ bo
   expect(board.item('w')!.x).toBe(60);
 });
 
+test('words beside a short arrow are pressed as the arrow is, and its bar leaves them to be read', async ({
+  board,
+  page,
+}) => {
+  const step = (id: string, x: number) => ({ id, type: 'shape', x, y: 0, width: 200, height: 100 });
+  await board.call('add_items', {
+    layout: 'none',
+    items: [
+      { ...step('a', 0), text: 'Sieve the sand' },
+      { ...step('b', 280), text: 'Label the finds' },
+      { id: 'l', type: 'arrow', from: 'a', to: 'b', text: 'when it is dry enough' },
+    ],
+  });
+  await expect.poll(() => board.item('l')).toBeTruthy();
+  const [a, b] = [await board.middle('a'), await board.middle('b')];
+  const zoom = (b[0] - a[0]) / 280;
+  // Three narrow lines, which stand on the arrow.
+  const words = [(a[0] + b[0]) / 2, a[1] - 40 * zoom] as const;
+  await page.keyboard.press('Escape');
+  await page.mouse.click(...words);
+  const bar = page.locator('.dz-floating').first();
+  await expect(bar).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { x, y, width, height } = (await bar.boundingBox())!;
+      const box = { x: words[0] - 34 * zoom, y: words[1] - 36 * zoom, w: 68 * zoom, h: 72 * zoom };
+      return meets({ x, y, w: width, h: height }, box);
+    })
+    .toBe(false);
+  await page.mouse.dblclick(...words);
+  await expect(page.locator('textarea')).toHaveValue('when it is dry enough');
+});
+
 test('what belongs to an arrow stands at its words, and covers none of them', async ({
   board,
   page,
@@ -704,8 +737,8 @@ test('gaps come as dashed suggestions, each accepted or rejected', async ({ boar
   await page.keyboard.press('Control+Enter');
   await expect.poll(() => board.items().map((i) => i.id)).toEqual(['a', 'who']);
 
-  // Rejecting one takes the arrow to it along.
-  await page.getByRole('button', { name: 'Go to the suggestion for Sticky note “By' }).click();
+  // The next one opens by itself. Rejecting it takes the arrow to it along.
+  await expect(page.getByRole('article', { name: /By when/ })).toBeVisible();
   await page.keyboard.press('Control+Backspace');
   await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Accept', exact: true }).last().click();
@@ -713,6 +746,27 @@ test('gaps come as dashed suggestions, each accepted or rejected', async ({ boar
   await page.keyboard.press('Control+z');
   await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
   await expect.poll(() => board.items().map((i) => i.id)).toEqual(['a', 'who']);
+});
+
+test('after a note is rejected with its arrow, the next note opens', async ({ board, page }) => {
+  await board.call('add_items', { items: [{ id: 'a', text: 'Plan', x: 0, y: 0 }] });
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'More to plan.',
+    items: [
+      { id: 'who', text: 'Who signs it off?', x: 500, y: 0 },
+      { id: 'l', type: 'arrow', from: 'who', to: 'a' },
+      { id: 'when', text: 'By when?', x: 0, y: 500 },
+      { id: 'where', text: 'And where?', x: 500, y: 500 },
+    ],
+  });
+  await expect(page.getByText('4 suggestions', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  await page.getByRole('button', { name: 'Go to the suggestion for Sticky note “Who' }).click();
+  await expect(page.getByRole('article', { name: /Who signs it off/ })).toBeVisible();
+  await page.keyboard.press('Control+Backspace');
+  await expect(page.getByText('2 suggestions', { exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: /By when/ })).toBeVisible();
 });
 
 test('the next suggestion on a board is the next one as it is read', async ({ board, page }) => {
@@ -2444,6 +2498,29 @@ const ADA = [
 /** The first picture of a board takes a while on a busy machine. */
 const DRAWN = { timeout: 15_000 };
 
+test('Ctrl+Z goes on past the words that are being written', async ({ board, page }) => {
+  await board.tool('Sticky note');
+  await page.mouse.click(400, 400);
+  await page.keyboard.type('One');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.locator('textarea.dz-words')).toHaveValue('');
+  await page.keyboard.type('Two');
+  const texts = () =>
+    board
+      .items()
+      .map((i) => i.text ?? '')
+      .sort();
+  await expect.poll(texts).toEqual(['One', 'Two']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(texts).toEqual(['', 'One']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(texts).toEqual(['One']);
+  // One time too many loses nothing.
+  await page.keyboard.press('Control+Shift+z');
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(texts).toEqual(['One', 'Two']);
+});
+
 test('a board has its versions, and one comes back in a step that can be undone', async ({
   board,
   page,
@@ -3890,4 +3967,104 @@ test('undo keeps the view where an arrow that comes back is in it', async ({ boa
   await expect.poll(() => board.item('l')).toBeDefined();
   await expect(zoom).toHaveAttribute('aria-label', was!);
   expect(await board.middle('b')).toEqual([to, y]);
+});
+
+test('a new note goes beside what is suggested, however it is made', async ({ board, page }) => {
+  await board.call('add_items', { items: [{ id: 'a', text: 'Plants', x: 0, y: 0 }] });
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'Nobody has it yet.',
+    items: [{ id: 'c', text: 'Rain plan', x: 240, y: 0 }],
+  });
+  await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  const [x, y] = await board.middle('a');
+  await page.keyboard.press('Escape');
+  const c = { x: 240, y: 0, w: 200, h: 200 };
+  const own = (text: string) => board.items().find((i) => i.text === text);
+  for (const [words, start] of [
+    ['Biscuits', () => page.mouse.dblclick(x + 240, y + 190)],
+    [
+      'Tea',
+      async () => {
+        await page.keyboard.press('n');
+        await page.mouse.click(x + 400, y - 150);
+      },
+    ],
+  ] as const) {
+    await start();
+    await page.keyboard.type(words);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => own(words)).toBeTruthy();
+    expect(meets(boxed(own(words)!), c)).toBe(false);
+  }
+});
+
+test('the Insert menu has each shape and sticker in one press, with the keys too', async ({
+  board,
+  page,
+}) => {
+  await board.call('add_items', { items: [{ id: 'a', text: 'Plants', x: 0, y: 0 }] });
+  const stage = (await page.locator('#dz-stage').boundingBox())!;
+  const insert = page.getByRole('button', { name: 'Insert', exact: true });
+  const tile = (name: string) => page.getByRole('menuitemradio', { name, exact: true });
+  await insert.click();
+  const found = await new AxeBuilder({ page }).include('.dc-menu').analyze();
+  expect(found.violations).toEqual([]);
+  await tile('Diamond').click();
+  await expect(page.locator('#dz-stage')).toBeFocused();
+  await page.mouse.click(stage.x + 200, stage.y + 500);
+  await expect.poll(() => board.items().map((i) => i.shape)).toContain('diamond');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  // Down from the last row of the shapes to the stickers, and up again.
+  await insert.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Sticky note' })).toBeFocused();
+  await tile('Hexagon').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(tile('Thumbs up')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(tile('Cylinder')).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  // And by its name.
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('sticker star');
+  await expect(page.getByRole('option').first()).toContainText('Sticker: star');
+  await page.keyboard.press('Enter');
+  // The command runs once its menu has given the keys back.
+  await expect(page.getByRole('button', { name: 'Sticker', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.mouse.click(stage.x + 200, stage.y + 200);
+  await expect.poll(() => board.items().some((i) => i.type === 'sticker')).toBe(true);
+});
+
+test('a note that is put in a full section stays in it', async ({ board, page }) => {
+  await board.call('add_items', {
+    items: [
+      { id: 's', type: 'section', text: 'Stalls', x: 0, y: 0, width: 520, height: 320 },
+      { id: 'a', text: 'Plants', x: 40, y: 80 },
+    ],
+  });
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'Nobody has it yet.',
+    items: [{ id: 'c', text: 'Rain plan', x: 280, y: 80 }],
+  });
+  await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  const [x, y] = await board.middle('a');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('n');
+  await page.mouse.click(x + 240, y);
+  await page.keyboard.type('Mugs');
+  await page.keyboard.press('Escape');
+  const own = () => board.items().find((i) => i.text === 'Mugs');
+  await expect.poll(own).toBeTruthy();
+  expect(holds(boxed(board.item('s')!), boxed(own()!))).toBe(true);
 });

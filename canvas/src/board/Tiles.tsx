@@ -38,6 +38,18 @@ function ShapePicture({ shape }: { shape: Shape }) {
   );
 }
 
+/** What the menu has after or before some tiles. */
+function beside(tiles: HTMLElement, by: number): HTMLElement | undefined {
+  const items = tiles
+    .closest('[role="menu"]')!
+    .querySelectorAll<HTMLElement>('[role^="menuitem"]:not([data-disabled])');
+  const side = by > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING;
+  const there = [...items].filter(
+    (item) => !tiles.contains(item) && tiles.compareDocumentPosition(item) & side,
+  );
+  return there.at(by > 0 ? 0 : -1);
+}
+
 function Tiles({
   value,
   across,
@@ -61,7 +73,8 @@ function Tiles({
     e.preventDefault();
     e.stopPropagation();
     if (e.key === 'ArrowRight' && at % across === across - 1) return;
-    all[at + by]?.focus();
+    const to = all[at + by] ?? beside(e.currentTarget, by);
+    to?.focus();
   };
   return (
     <DropdownMenu.RadioGroup

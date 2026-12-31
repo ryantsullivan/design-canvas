@@ -130,8 +130,8 @@ export function TopBar({
   path: string;
   /** The way to all files, and the title. */
   title: ReactNode;
-  /** The Insert button with a menu of its own, or the commands of a plain one. */
-  insert: ReactNode | { shown: Shown[]; disabled: boolean };
+  /** The Insert button with its menu. */
+  insert: ReactNode;
   commands: Command[];
   /** How many suggestions and comments are open, and whether the list of comments shows. */
   suggestions: number;
@@ -179,14 +179,7 @@ export function TopBar({
   return (
     <CanvasBar
       title={title}
-      insert={
-        insert && typeof insert === 'object' && 'shown' in insert
-          ? {
-              groups: [insert.shown.map(({ id, name, Icon }) => bar(id, { title: name, Icon }))],
-              disabled: insert.disabled,
-            }
-          : insert
-      }
+      insert={insert}
       undo={bar('undo', { title: 'Undo' })}
       redo={bar('redo', { title: 'Redo' })}
       claude={{

@@ -266,7 +266,7 @@ test('the person gives an artboard a length and exports the video', async ({
 
   await add(engine, 'entrance', 'Entrance');
   await canvas.label('Entrance').click();
-  const length = page.getByRole('textbox', { name: 'Seconds in a video' });
+  const length = page.getByRole('textbox', { name: 'Length, seconds in a video' });
   await length.fill('0,5');
   await length.press('Enter');
   await expect
@@ -375,8 +375,11 @@ export default ({ sample = samples.red }) => <main style={{ height: 100, backgro
     await new Promise((done) => setTimeout(done, 300));
     await route.continue();
   });
+  // The card of the first video is not taken for that of this one.
+  const card = page.getByRole('region', { name: 'Recording moves' });
+  await expect(card).toHaveCount(0);
   const said = film({ moves: 'blue', other: 'blue' });
-  await expect(page.getByText(/Recording/).first()).toBeAttached();
+  await expect(card).toBeVisible();
   await engine.call('remove_artboard', { artboard: 'other' });
   expect(await said).toContain('approvals-moves.mp4');
   expect(near(await colour(), [16, 64, 224])).toBe(true);

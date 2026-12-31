@@ -150,6 +150,8 @@ export const EmptyStateActions = part('div', 'k-empty-actions');
 export interface ProgressProps extends ComponentProps<typeof RProgress.Root> {
   /** How much is done, from 0 to max. Leave it out when nobody knows. */
   value?: number | null;
+  /** How much all of it is. @default 100 */
+  max?: number;
   /** What is in progress, for screen readers. @default "Progress" */
   label?: string;
   /** @default "accent" */

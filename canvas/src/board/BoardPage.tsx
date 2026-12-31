@@ -25,7 +25,8 @@ import { FindBar } from '../Find';
 import { SIDES } from '../FloatingBar';
 import { History, Image as ImageIcon, Maximize, ScanSearch, Search, ZoomIn } from '../icons';
 import { NARROW, nextRegion, useOffer, useOver, useUnwritten } from '../shell';
-import { TopBar, useDark, useMedia, type Shown } from '../TopBar';
+import { TopBar, useDark, useMedia } from '../TopBar';
+import { modeCommands } from '../choices';
 import { claudesCommands } from '../claudes';
 import { Notice } from '../Notice';
 import { UnsavedNotice, useUnsaved } from '../Unsaved';
@@ -44,6 +45,7 @@ import { BoardSuggestions } from './BoardSuggestions';
 import { BoardExport } from './BoardExport';
 import { BoardStage } from './BoardStage';
 import { BoardEditor, canWrite } from './editor';
+import { InsertMenu } from './InsertMenu';
 import { holdsWords } from './items';
 import { looks } from './looks';
 import { writes } from './SelectionBar';
@@ -60,15 +62,6 @@ const MODES: Record<Mode, string> = {
   suggest: 'Suggest every change',
   direct: 'Change the board directly',
 };
-/** What the Insert menu has, which the dock below has too. */
-const INSERTS: Shown[] = [
-  ...BOARD_TOOLS.filter((t) => !['select', 'hand', 'stroke'].includes(t.id)).map((t) => ({
-    id: `tool.${t.id}`,
-    name: t.label,
-    Icon: t.Icon,
-  })),
-  { id: 'files', name: 'Picture or video', Icon: ImageIcon },
-];
 const ZOOMS = ['zoom.in', 'zoom.out', 'zoom.fit', 'zoom.full', 'zoom.selection'];
 
 /** What the command menu starts with for the items that are selected. */
@@ -210,6 +203,7 @@ function Board({ editor }: { editor: BoardEditor }) {
       run: () => editor.undo('redo'),
     },
     ...claudesCommands(editor, editor.claudes),
+    ...modeCommands(state.mode, editable, MODES, editor.setMode),
     homeCommand(() => toAllFiles(allFiles, (note) => editor.set({ note }))),
     {
       id: 'title',
@@ -686,6 +680,7 @@ function Board({ editor }: { editor: BoardEditor }) {
       title: 'Keyboard shortcuts',
       group: 'Panels',
       keys: 'Mod-/',
+      anywhere: ['Mod-/'],
       also: ['?'],
       keywords: ['help', 'keys', 'hotkeys'],
       enabled: true,
@@ -781,7 +776,7 @@ function Board({ editor }: { editor: BoardEditor }) {
                 onRename={editor.setTitle}
               />
             }
-            insert={{ shown: INSERTS, disabled: !editable }}
+            insert={<InsertMenu editor={editor} commands={commands} disabled={!editable} />}
             commands={commands}
             suggestions={suggestions.length}
             said={said}

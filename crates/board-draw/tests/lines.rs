@@ -13,12 +13,14 @@ struct Known {
     items: Vec<Value>,
     /// The corners of each line one after another, in hundredths of a pixel.
     lines: BTreeMap<String, Option<Vec<f64>>>,
+    /// The middle of the words of each, and how wide they may get.
+    words: BTreeMap<String, Vec<f64>>,
 }
 
 #[test]
 fn arrows_take_the_way_they_take_on_the_page() {
     let boards: Vec<Known> = serde_json::from_str(include_str!("lines.json")).unwrap();
-    let mut arrows = 0;
+    let (mut arrows, mut spots) = (0, 0);
     for (n, known) in boards.iter().enumerate() {
         let mut file = String::from("{\"type\":\"board\",\"version\":1,\"title\":\"Made up\"}\n");
         for item in &known.items {
@@ -30,14 +32,25 @@ fn arrows_take_the_way_they_take_on_the_page() {
             let own = found.get(id.as_str());
             assert_eq!(own.is_some(), line.is_some(), "board {n}, {id}");
             let (Some(own), Some(line)) = (own, line) else { continue };
-            let own: Vec<f64> = own.iter().flat_map(|p| [p.0 * 100.0, p.1 * 100.0]).collect();
+            let own: Vec<f64> = own.path.iter().flat_map(|p| [p.0 * 100.0, p.1 * 100.0]).collect();
             let near =
                 own.len() == line.len() && own.iter().zip(line).all(|(a, b)| (a - b).abs() <= 1.0);
             assert!(near, "board {n}, {id}\n  here: {own:?}\n  page: {line:?}");
             arrows += 1;
         }
+        let own: BTreeMap<&str, Vec<f64>> = found
+            .iter()
+            .filter_map(|(id, line)| Some((*id, line.words?)))
+            .map(|(id, on)| (id, [on.at.0, on.at.1, on.room].map(|n| n * 100.0).to_vec()))
+            .collect();
+        assert_eq!(own.len(), known.words.len(), "board {n}");
+        for (id, on) in &known.words {
+            let near = own[id.as_str()].iter().zip(on).all(|(a, b)| (a - b).abs() <= 1.0);
+            assert!(near, "board {n}, {id}\n  here: {:?}\n  page: {on:?}", own[id.as_str()]);
+            spots += 1;
+        }
     }
-    assert!(arrows > 150, "{arrows}");
+    assert!(arrows > 300 && spots > 150, "{arrows}, {spots}");
 }
 
 #[test]

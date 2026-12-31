@@ -352,7 +352,9 @@ test('what lies over the canvas stays beside a panel in a narrow window', async 
     // On one line, also with a panel beside it.
     await expect.poll(high).toBeLessThan(50);
     const under = async () => {
-      const panel = (await over(page).boundingBox())!;
+      const panel = await over(page).boundingBox();
+      // One panel goes before the other comes.
+      if (!panel) return 'no panel';
       const all = await Promise.all(parts.map((part) => part.boundingBox()));
       return all.map((b) =>
         !b

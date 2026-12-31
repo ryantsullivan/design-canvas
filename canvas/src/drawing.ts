@@ -26,8 +26,10 @@ export interface Sketch {
   points: Point[];
   /** Whether the pointer has moved enough for a size. */
   sized: boolean;
-  /** The artboard it goes on, for what goes on one. */
+  /** The artboard it goes on, for what goes on one. Null while it began beside them all. */
   on: string | null;
+  /** Where it was pressed, before that went to the edge of an artboard. */
+  from: Point;
 }
 
 export interface DrawingState {
@@ -106,22 +108,52 @@ export class Drawing {
     const { tool } = this.state;
     if (tool === 'select' || tool === 'hand' || tool === 'comment') return;
     if (!this.editor.guard()) return;
-    const artboard = on(tool) ? this.under(p, onto) : null;
-    if (on(tool) && !artboard) return;
-    this.set({ now: { tool, points: [p], sized: false, on: artboard } });
+    // What begins beside an artboard can still go over one, which is known at the end.
+    const beside = !onto && !this.artboardAt(p);
+    const artboard = on(tool) && !beside ? this.under(p, onto) : null;
+    if (on(tool) && !beside && !artboard) return;
+    this.set({ now: { tool, points: [p], sized: false, on: artboard, from: p } });
   }
 
-  /** `straight` keeps a shape as wide as it is high, and a line on the nearest eighth of a turn. */
-  move(points: Point[], straight: boolean, enough: number) {
+  /** `straight` keeps a shape as wide as it is high, and a line on the nearest eighth of a turn. A side of a
+   * shape goes to an edge of an artboard that is within `reach`. */
+  move(points: Point[], straight: boolean, enough: number, reach = 0) {
     const { now } = this.state;
-    const [first, last] = [now?.points[0], points.at(-1)];
+    const filled = now?.tool === 'rectangle' || now?.tool === 'ellipse';
+    const near = (p: Point) => (filled ? this.atEdge(p, reach) : p);
+    const [first, to] = [now && near(now.from), points.at(-1)];
+    const last = to && (straight ? to : near(to));
     if (!now || !first || !last) return;
-    const sized = now.sized || Math.hypot(last.x - first.x, last.y - first.y) >= enough;
+    const far = Math.hypot(points.at(-1)!.x - now.from.x, points.at(-1)!.y - now.from.y);
+    const sized = now.sized || far >= enough;
     const next =
       now.tool === 'pen'
         ? [...now.points, ...points]
         : [first, straight ? straightened(now.tool, first, last) : last];
     this.set({ now: { ...now, points: next, sized } });
+  }
+
+  /** A place, moved to the edges of the artboard that are that near. */
+  private atEdge(p: Point, reach: number): Point {
+    const { design } = this.editor.getState();
+    const boxes = design.artboards.map(this.editor.shownBox).filter((b) => {
+      const along = { x: b.x - reach, y: b.y - reach, w: b.w + 2 * reach, h: b.h + 2 * reach };
+      return contains(along, p);
+    });
+    const to = (at: number, edges: number[]) =>
+      edges
+        .filter((e) => Math.abs(e - at) <= reach)
+        .sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0] ?? at;
+    return {
+      x: to(
+        p.x,
+        boxes.flatMap((b) => [b.x, b.x + b.w]),
+      ),
+      y: to(
+        p.y,
+        boxes.flatMap((b) => [b.y, b.y + b.h]),
+      ),
+    };
   }
 
   cancel = () => this.set({ now: null });
@@ -130,7 +162,10 @@ export class Drawing {
     const { now } = this.state;
     if (!now) return;
     this.set({ now: null });
-    this.make(now, zoom);
+    if (now.on || !on(now.tool)) return this.make(now, zoom);
+    const over = now.sized ? this.mostUnder(sketched(now)) : undefined;
+    const artboard = this.under(now.from, over);
+    if (artboard) this.make({ ...now, on: artboard }, zoom);
   }
 
   /** Draw it with the keyboard: in the middle of the artboard that is picked, or of the window. */
@@ -168,11 +203,30 @@ export class Drawing {
   /** Put the tool away, without a word. */
   put = () => this.set({ tool: 'select', now: null });
 
+  private artboardAt(p: Point): Artboard | undefined {
+    const { design } = this.editor.getState();
+    return [...design.artboards].reverse().find((a) => contains(this.editor.shownBox(a), p));
+  }
+
+  /** The artboard that the most of a box is on. A straight line has no width or height, and is on one too. What only
+   * touches an edge is beside it. */
+  private mostUnder(box: Box): Artboard | undefined {
+    const shared = (a: Artboard) => {
+      const b = this.editor.shownBox(a);
+      const w = Math.min(b.x + b.w, box.x + box.w) - Math.max(b.x, box.x);
+      const h = Math.min(b.y + b.h, box.y + box.h) - Math.max(b.y, box.y);
+      const beside = (shared: number, size: number) => (size > 0 ? shared <= 0 : shared < 0);
+      return beside(w, box.w) || beside(h, box.h) ? 0 : (w + 1) * (h + 1);
+    };
+    const all = this.editor.getState().design.artboards.map((a) => ({ a, by: shared(a) }));
+    return all.filter(({ by }) => by > 0).sort((a, b) => b.by - a.by)[0]?.a;
+  }
+
   /** The artboard under a point, or the one that was picked, if something can be put on it. Says why when it cannot. */
   private under(p: Point, onto?: Artboard): string | null {
     const { editor } = this;
-    const { design, failed } = editor.getState();
-    const a = onto ?? [...design.artboards].reverse().find((a) => contains(editor.shownBox(a), p));
+    const { failed } = editor.getState();
+    const a = onto ?? this.artboardAt(p);
     // Work goes on in the artboard as it is, and what is suggested shows again after it.
     if (a) editor.review.uncover(a.id);
     const why = !a

@@ -232,6 +232,12 @@ impl Names {
         Self { given: consts, changed, dated: bound("Date") > 0, rounds, rows: Rows::default() }
     }
 
+    /// What an expression that is about nothing around it stands for, where that is written.
+    pub fn stands_for(&self, expr: &Expr) -> Option<Rc<Expr>> {
+        let found = self.follow(&Rc::new(expr.clone()), &Rc::default(), 0)?.expr;
+        Some(found).filter(|expr| !expr.span().is_dummy())
+    }
+
     /// Follow names and fields to where the data is written. The names in that belong to the round that
     /// comes with it.
     fn follow(&self, expr: &Rc<Expr>, round: &Rc<Round>, depth: usize) -> Option<Item> {
@@ -508,10 +514,14 @@ fn field(object: &ObjectLit, name: &str) -> Option<Rc<Expr>> {
     for prop in &object.props {
         // A spread may set it too.
         let PropOrSpread::Prop(prop) = prop else { return None };
-        if let Prop::KeyValue(kv) = &**prop
-            && key_name(&kv.key).as_deref() == Some(name)
-        {
-            found = Some(Rc::new((*kv.value).clone()));
+        match &**prop {
+            Prop::KeyValue(kv) if key_name(&kv.key).as_deref() == Some(name) => {
+                found = Some(Rc::new((*kv.value).clone()));
+            }
+            Prop::Shorthand(own) if own.sym == *name => {
+                found = Some(Rc::new(Expr::Ident(own.clone())));
+            }
+            _ => {}
         }
     }
     found

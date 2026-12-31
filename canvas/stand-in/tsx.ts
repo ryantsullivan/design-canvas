@@ -198,6 +198,12 @@ const styleText = (style: Record<string, string | number | null>) =>
 /** What can be inserted: the code of each component of the kit, by name. */
 export type Offered = Record<string, { insert?: { code: string } }>;
 
+/** The names that a statement of a component gives, such as `open` and `setOpen`. */
+const declaredIn = (s: ts.Statement): string[] =>
+  ts.isVariableStatement(s)
+    ? s.declarationList.declarations.flatMap((d) => d.name.getText().match(/[\w$]+/g) ?? [])
+    : [];
+
 export function edit(source: string, ops: Op[], kit: Offered = {}): EditResult {
   // Each touched element is followed by where it starts, through every change.
   const marks = new Map<string, number>();
@@ -322,13 +328,22 @@ export function edit(source: string, ops: Op[], kit: Offered = {}): EditResult {
       ts.forEachChild(n, visit);
     };
     visit(of.node);
+    const around: string[] = [];
+    for (let up = of.node.parent; up; up = up.parent) {
+      if (ts.isArrowFunction(up) || ts.isFunctionDeclaration(up))
+        around.push(...up.parameters.map((p) => p.name.getText()));
+      if (ts.isBlock(up)) for (const s of up.statements) around.push(...declaredIn(s));
+    }
+    if (around.some((name) => names.has(name)))
+      throw new Refused(
+        'What you copied is part of a list, or shows something that its artboard works out, so it cannot be pasted here by itself. Copy more of what is around it, or ask the AI to copy it over.',
+      );
     for (const s of file.statements)
-      if (ts.isVariableStatement(s))
-        for (const { name } of s.declarationList.declarations)
-          if (names.has(name.getText()) && !new RegExp(`\\b${name.getText()}\\b`).test(text))
-            throw new Refused(
-              'What you copied gets its content from the artboard it is on, so it cannot be pasted here by itself. Copy the whole list or table that it is in, or ask AI to copy it over.',
-            );
+      if (ts.isVariableStatement(s) && !text.includes(s.getText()))
+        if (s.declarationList.declarations.some((d) => names.has(d.name.getText()))) {
+          visit(s);
+          brought.add(s.getText());
+        }
     const here = parse(text).statements.filter(ts.isImportDeclaration);
     for (const s of file.statements.filter(ts.isImportDeclaration)) {
       const named = s.importClause?.namedBindings;

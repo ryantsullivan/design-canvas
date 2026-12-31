@@ -1,4 +1,5 @@
-import { laysAs } from './insert';
+import { flipOf, laysAs } from './insert';
+import { useBarPlace } from './barPlace';
 import { ClaudeTag } from './ClaudeTag';
 import { standOff } from './handles';
 import { lineSaid, shownBetween, type Ends, type Straight } from './straight';
@@ -48,6 +49,7 @@ import {
 } from './geometry';
 import { idOf, type LaidOut } from './protocol';
 import { NoteBar, Sketches, StickyNote, useDrawing } from './DrawingView';
+import { marksOf } from './findings';
 import { Findings } from './FindingsView';
 import { MarkedBar } from './MarkedBar';
 import { FloatingBar } from './FloatingBar';
@@ -196,6 +198,8 @@ const NAME = 200;
 
 /** The least height a name can be read at. */
 const LEAST = 12;
+/** Up to this much room for a name, it is worth more than the mark of the check beside it. */
+const BARE = 96;
 
 /** How far apart two artboards are at most that people see as one row. */
 const BESIDE = 200;
@@ -724,7 +728,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
     const around = node.parent ? editor.node(artboard.id, node.parent) : undefined;
     // On several lines, places go in reading order, as in a grid.
     const lays = laysAs(around, parts);
-    const flip = around?.reversed ? (around.lays === 'row' ? 'x' : 'y') : null;
+    const flip = flipOf(around);
     return { kind: 'reorder', artboard, node, nodes, all, siblings, lays, flip };
   };
 
@@ -755,7 +759,9 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
       // The pen takes every place the pointer has been since the last time, not only where it is.
       const all = e.nativeEvent?.getCoalescedEvents?.() ?? [];
       const points = (all.length > 0 ? all : [e]).map((x) => toCanvas(view, inWindow(x)));
-      return drawing.move(points, e.shiftKey, (tool === 'pen' ? SLACK : slack(e)) / view.zoom);
+      const free = e.ctrlKey || e.metaKey;
+      const enough = (tool === 'pen' ? SLACK : slack(e)) / view.zoom;
+      return drawing.move(points, e.shiftKey, enough, free ? 0 : REACH / view.zoom);
     }
     if (!press) {
       if (state.menu || playing || retyping || tool !== 'select') return;
@@ -1365,6 +1371,9 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
   const cards = design.references.map((r) => boxes[cardOf(r.id)] ?? boxOf(r));
   const shownBox = (a: Artboard) => boxes[a.id] ?? editor.shownBox(a);
   /** How high the names are that can be read, and the lowest of those in a row: beside each other they are level. */
+  const widths = new Map<string, number>();
+  /** Those with little room for their name between the others, wherever the window ends. */
+  const narrow = new Set<string>();
   const heights = new Map(
     design.artboards.map((a) => {
       const s = toScreen(view, shownBox(a));
@@ -1373,14 +1382,19 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         ...editor.addedBoxes(),
       ];
       const row = { x: s.x, y: s.y - LABEL, w: s.w, h: LABEL };
-      return [
-        a.id,
-        heightOf(
-          row,
-          others.map((b) => toScreen(view, b)),
-        ),
-      ] as const;
+      const near = others.map((b) => toScreen(view, b));
+      const all = [...near, ...cards.map((b) => toScreen(view, b))];
+      widths.set(a.id, labelWidth(row, all, state.window.w));
+      if (labelWidth(row, all, Infinity) <= BARE) narrow.add(a.id);
+      return [a.id, heightOf(row, near)] as const;
     }),
+  );
+  // Artboards of one size have a mark from the check or none has, whatever room the last in a row has. A mark on
+  // that one alone would say that something is wrong with it and with no other.
+  const bare = new Set(
+    design.artboards
+      .filter((a) => narrow.has(a.id) && marksOf(editor.foundOn(a)?.list ?? []).length > 0)
+      .map((a) => Math.round(shownBox(a).w)),
   );
   const lows = new Map<string, number>();
   // One that is dragged is in no row until it lands.
@@ -1446,6 +1460,8 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
     return distances(only.box, other);
   }, [alt, only, picked, dragging, hoveredOn, hoveredNode, editor]);
 
+  /** Where the bar over what is selected lies, which Claude's name keeps off. */
+  const [bar, placeBar] = useBarPlace();
   const { claude } = state;
   const claudeOn = claude?.artboard && design.artboards.find((a) => a.id === claude.artboard);
   const claudeNodes =
@@ -1470,6 +1486,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         ...pinsOf(talking, editor.find, view, namesOf(editor, state)),
         ...(talking.card ? [talking.card] : []),
         ...namesOf(editor, state),
+        ...(bar ? [bar] : []),
       ]
     : [];
   /** The words that Claude's name is not to cover. */
@@ -1685,15 +1702,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         const on = selection.artboards.includes(a.id);
         const number = variantNumber(design, a);
         const row = { x: s.x, y: s.y - LABEL, w: s.w, h: LABEL };
-        const beside = [
-          ...design.artboards.filter((b) => b.id !== a.id).map(shownBox),
-          ...editor.addedBoxes(),
-        ];
-        const width = labelWidth(
-          row,
-          [...beside, ...cards].map((b) => toScreen(view, b)),
-          state.window.w,
-        );
+        const width = widths.get(a.id)!;
         // Close under another artboard the name is smaller. With no room for that either it makes way.
         const own = heights.get(a.id)!;
         const height = own < LEAST ? own : Math.min(own, lows.get(a.id) ?? own);
@@ -1709,6 +1718,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
             data-broken={errors.length > 0 || undefined}
             data-crowded={crowded || undefined}
             data-tight={tight || undefined}
+            data-bare={width <= BARE || bare.has(Math.round(shownBox(a).w)) || undefined}
             // Another screen can show in its place, whose name is in the bar.
             data-played={
               (playing?.place === 'here' && playing.start === a.id) || under || undefined
@@ -2051,7 +2061,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
         tool === 'select' &&
         state.references.length === 0 && (
           <>
-            <FloatingBar editor={editor} state={state} />
+            <FloatingBar editor={editor} state={state} onPlace={placeBar} />
             <NoteBar editor={editor} state={state} />
           </>
         )}

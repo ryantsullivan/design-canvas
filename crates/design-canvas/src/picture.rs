@@ -74,7 +74,7 @@ pub fn edit(id: &str, source: &str, edits: &[PageEdit], offers: &Offers) -> Resu
     let mut now = source.to_string();
     let (mut taken, mut names) = (None, Vec::new());
     let none = serde_json::Map::new();
-    let (mut copied, mut values) = ("", &none);
+    let (mut copied, mut values, mut shows_there) = ("", &none, None);
     for edit in edits {
         let mut import = |all: &mut Vec<Edit>, from: String, name: Option<&str>, wanted: &str| {
             let (local, edit, next) = import(id, &now, from, name, wanted)?;
@@ -124,20 +124,27 @@ pub fn edit(id: &str, source: &str, edits: &[PageEdit], offers: &Offers) -> Resu
                 index,
                 source: held,
                 values: given,
+                shown,
                 id: from,
                 style,
             }) => {
                 let taken = taken.get_or_insert_with(|| Vec::from_iter(code::pinned(id, source)));
                 if let Some(held) = held {
-                    (copied, values) = (held, given);
+                    (copied, values, shows_there) = (held, given, shown.as_ref());
                 }
                 let clip = paste::clip(copied, from, style, values, taken)?;
-                let (imports, next) = paste::bring(id, &now, &clip)?;
-                all.extend(imports);
+                let (edits, next, jsx) = match paste::with_its_own(id, &now, &clip, shows_there) {
+                    Some(own) => own,
+                    None => {
+                        let (imports, next) = paste::bring(id, &now, &clip)?;
+                        names.extend(clip.names);
+                        (imports, next, clip.jsx)
+                    }
+                };
+                all.extend(edits);
                 now = next;
-                taken.extend(code::pinned("copied", &clip.jsx));
-                names.extend(clip.names);
-                all.push(Edit::Insert { parent: parent.clone(), index: *index, jsx: clip.jsx });
+                taken.extend(code::pinned("copied", &jsx));
+                all.push(Edit::Insert { parent: parent.clone(), index: *index, jsx });
             }
         }
         mine.push(all.len() - 1);

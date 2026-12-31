@@ -2,13 +2,14 @@ import { TextArea, Toolbar, ToolbarButton } from '@canvas/design';
 import { Bold } from '../icons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toScreen } from '../view';
+import { stepsBack, undoneNow } from '../wordSteps';
 import { inkOf } from './colors';
 import { nameOf, type BoardEditor, type State } from './editor';
 import { besideTitle, boxOf, holdsWords, isBold, titleLine, type Item } from './items';
-import { pressed, sendsWords } from '../commands';
+import { pressed, sendsWords, UNDO } from '../commands';
 import { boldIn, piecesOf } from './bolds';
 import { hasNext } from './next';
-import { halfway } from './route';
+import { spotOn } from './lines';
 import { room } from './shapes';
 import { boldWidth, isRtl, lineOf } from './letters';
 import { linesOf, sizeOf, widthAt } from './words';
@@ -24,6 +25,14 @@ export function WordsField({
   item: Item;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
+  const typed = useRef(false);
+  // The words of an arrow stay where they were opened, however long they get. Then they go where there is room.
+  const [opened] = useState(() => {
+    const path = item.type === 'arrow' && editor.lines.of(item).path;
+    return path ? spotOn(path) : { x: 0, y: 0 };
+  });
+  /** How many steps of the typing are taken back just now. */
+  const undone = useRef(0);
   useLayoutEffect(() => {
     field.current!.focus({ preventScroll: true });
     // Words that a key began go after those that are there. Otherwise all of them are picked.
@@ -61,9 +70,7 @@ export function WordsField({
     const x = isRtl(item.text) ? box.x + box.w - 40 - w : box.x + 40;
     at = { x, y: title.y + title.h / 14, w, h: line };
   } else if (item.type === 'arrow') {
-    const { path } = editor.lines.of(item);
-    const p = path ? halfway(path) : { x: 0, y: 0 };
-    at = { x: p.x - 100, y: p.y - 12, w: 200, h: 24 };
+    at = { x: opened.x - 100, y: opened.y - 12, w: 200, h: 24 };
     size = 14;
   } else if (item.type === 'shape') {
     // In the middle, as it is drawn, and down from there as it grows.
@@ -101,9 +108,11 @@ export function WordsField({
         style={style}
         value={item.text ?? ''}
         placeholder={item.type === 'text' ? 'Write something' : ''}
-        onChange={(e) =>
-          editor.type(item.id, oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value)
-        }
+        onChange={(e) => {
+          typed.current = true;
+          undone.current = undoneNow(undone.current, e.nativeEvent);
+          editor.type(item.id, oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value);
+        }}
         onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
         onBlur={() => editor.stopWriting(item.id)}
@@ -118,6 +127,24 @@ export function WordsField({
             e.preventDefault();
             e.stopPropagation();
             editor.boldMarked(...some);
+            return;
+          }
+          if (pressed(e.nativeEvent, UNDO)) {
+            e.preventDefault();
+            e.stopPropagation();
+            const el = e.currentTarget;
+            const step = (way: 'undo' | 'redo') => {
+              const was = el.value;
+              document.execCommand(way);
+              return el.value !== was;
+            };
+            // The browser's undo is for the whole page, so it is asked only for what was typed in this field.
+            if ((typed.current && step('undo')) || e.repeat) return;
+            // With nothing left to take back in the words, it goes on with what was done before them. What was
+            // typed comes back first, as a step of the board that is taken back too, for redo to bring it again.
+            const again = typed.current ? stepsBack(undone.current, () => step('redo')) : 0;
+            editor.undoWords(item.id, again > 0);
+            editor.focusCanvas();
             return;
           }
           if (sendsWords(e) && hasNext(item)) {

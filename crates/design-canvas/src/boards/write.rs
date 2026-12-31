@@ -1000,13 +1000,25 @@ impl DesignModule {
                     return Err(outside(id));
                 }
             }
-            let ids = match (ids.is_empty(), &landing.scope.0) {
+            let mut order = match (ids.is_empty(), &landing.scope.0) {
                 (false, _) => ids.clone(),
                 (true, Some(scope)) => {
                     scope.iter().filter(|id| board.items.contains_key(*id)).cloned().collect()
                 }
-                (true, None) => board.items.keys().cloned().collect(),
+                (true, None) => board.items.keys().cloned().collect::<Vec<_>>(),
             };
+            if ids.is_empty() && as_ == "flow" {
+                // Steps that go round begin where they begin now.
+                let along = |id: &String| {
+                    let at = board.items[id].rect().unwrap_or_default();
+                    if direction == Direction::Right { (at.x, at.y) } else { (at.y, at.x) }
+                };
+                order.sort_by(|a, b| {
+                    let (a, b) = (along(a), along(b));
+                    a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))
+                });
+            }
+            let ids = order;
             let mut taken: BTreeSet<String> =
                 whole.suggestions.values().map(|s| s.item.clone()).collect();
             // What the comment is not about is out of the way meanwhile, so that no section or

@@ -112,6 +112,9 @@ test('a deck opens where its canvas is running', async ({ page, engine }) => {
       },
     }),
   );
+  // While the page still asks for other things, a route that is new may miss the next request.
+  await page.reload();
+  await expect(page.getByText('5 items')).toBeVisible();
   await page.keyboard.press('Control+Shift+E');
   await dialog(page).getByRole('radio', { name: 'Deck' }).check();
   made = true;

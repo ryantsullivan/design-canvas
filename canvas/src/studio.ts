@@ -146,6 +146,8 @@ export type Op =
       source?: string;
       /** What the tweaks of that artboard are, for a place that has none of them. */
       values?: Record<string, TweakValue>;
+      /** What that artboard shows, for a place in another one. */
+      shown?: { sample?: string };
       id: string;
       style: StyleValues;
     }
@@ -446,6 +448,10 @@ export interface Finding {
   /** The id of the element it is about. */
   element?: string;
   line?: number;
+  /** The link that it is about. */
+  flow?: string;
+  /** The states that a screen has no artboard for. */
+  missing?: string[];
 }
 
 /** All that decides how an artboard looks. */

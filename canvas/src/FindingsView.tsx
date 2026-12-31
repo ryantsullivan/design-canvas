@@ -2,7 +2,7 @@ import { DropdownMenu } from 'radix-ui';
 import { useEffect, type ReactNode, type SyntheticEvent } from 'react';
 import type { Artboard } from './design';
 import type { Editor, Checked } from './editor';
-import { inWords } from './findings';
+import { inWords, marksOf } from './findings';
 import { CircleAlert, TriangleAlert } from './icons';
 import type { Finding } from './studio';
 
@@ -59,7 +59,7 @@ export function Findings({
   // would learn to look past it. What is small to press has a quiet mark, and so has a screen that is longer
   // than its artboard, which many are on purpose. The list says all of it.
   const faults = list.filter((f) => !QUIET.has(f.rule));
-  const told = list.filter((f) => f.rule !== 'missing-state');
+  const told = marksOf(list);
   // With the last finding gone the list goes too, and does not come back by itself with the next one.
   useEffect(
     () => () => {
@@ -74,13 +74,15 @@ export function Findings({
   const Icon = wrong ? CircleAlert : TriangleAlert;
   const item = (f: Finding, i: number) => {
     const about = editor.aboutOf(artboard.id, f, rev);
+    const dead = editor.deadLink(artboard.id, f);
     return (
       <DropdownMenu.Item
         key={`${f.rule} ${i}`}
         className="dc-menu-item dz-finding"
         data-wrong={f.severity === 'error' || undefined}
         onSelect={() => {
-          editor.goTo(artboard.id, f, rev);
+          if (dead) editor.removeLink(dead.id);
+          else editor.goTo(artboard.id, f, rev);
         }}
         // The pointer and the arrow keys give a line the focus alike.
         onFocus={() => editor.set({ hovered: about && { artboard: artboard.id, key: about.key } })}
@@ -97,7 +99,14 @@ export function Findings({
               {about.name}
             </span>
           )}
-          <span>{said(inWords(f))}</span>
+          {dead ? (
+            <span>
+              A link to “<bdi>{dead.to}</bdi>” starts on something that is not here any more. Press
+              to remove the link.
+            </span>
+          ) : (
+            <span>{said(inWords(f))}</span>
+          )}
         </span>
       </DropdownMenu.Item>
     );

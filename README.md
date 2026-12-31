@@ -103,7 +103,7 @@ When an artboard holds more than it is high, a quiet mark beside its name says s
 to content**, in the properties and the right-click menu, makes it as high as what it holds.
 
 Copy, cut and paste work on elements and whole artboards, within a design and from one design to another, with
-what they need from the kit. On a whiteboard they become a picture. Text from another program keeps its bold and italic words and its links. Bring something forward or send it
+what they need from the kit. A table or a chart brings its data along. On a whiteboard they become a picture. Text from another program keeps its bold and italic words and its links. Bring something forward or send it
 back when it covers something else.
 
 Drag something into another box, such as a card, and it moves in there. A line shows where it lands, and a label says
@@ -260,7 +260,7 @@ there.
 The titles of sections stay large enough to read when you zoom out, and are cut short where there is no room. The board stays where you are while the AI works,
 and says when something changed out of view. With nothing
 selected, press `Shift+F` to follow the AI. What it suggests shows with a dashed line and moves nothing of yours. What you add
-keeps off it, and a section takes it along.
+keeps off it, and a section takes it along. **Insert** in the top bar has every shape and sticker as a picture.
 
 Notes are quick to write in a row. Double-click the empty board for the first one, and press `Ctrl+Enter` for
 the next one beside it. In a section they fill its rows, the empty notes of a template first, and the
@@ -273,7 +273,7 @@ words larger. With a tool on, you see what a press will put down. `R`, `O` and `
 ellipse and a line, as in a design.
 
 Hold Alt while you drag to leave the original where it is and take a copy. To join two items with an arrow, drag
-from a dot beside one to the other, or press `Alt+L`, choose with Tab and press Enter. Let go near an item, and the arrow is attached to it. The arrow keys move what
+from a dot beside one to the other, or press `Alt+L`, choose with Tab and press Enter. Let go near an item, and the arrow is attached to it. What you write on an arrow stands on its line, or beside it where the line is short. The arrow keys move what
 is selected by one pixel, and by ten with Shift. With `Ctrl` they change its size.
 
 Select several things and drag a corner to make them larger or smaller together, words included. `Ctrl+G` groups
@@ -387,7 +387,7 @@ You do not need the commands. Asking in plain words works as well.
 
 ### Keys
 
-Press `Ctrl+K` for the command menu, which finds every command and every file of the project,
+Press `Ctrl+K` for the command menu, which finds every command, setting, shape and sticker, and every file of the project,
 and `Ctrl+/` for all the keys. Use Command instead of Ctrl on a Mac.
 
 | Key                | What it does                    |

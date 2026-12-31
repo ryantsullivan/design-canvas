@@ -523,9 +523,30 @@ export class Review {
     return { ...best, y: best.y + head };
   }
 
+  /** The one to go on to when the person is done with those in `list`: the next after the one they are at. */
+  private onward(list: Suggestion[]): { id: string; from: string } | undefined {
+    const { active, list: all } = this;
+    if (list.length !== 1 || list[0] !== active) return undefined;
+    const at = all.indexOf(active!);
+    const next = [...all.slice(at + 1), ...all.slice(0, at)][0];
+    return next && { id: next.id, from: this.picked };
+  }
+  private get picked(): string {
+    const { artboards, keys } = this.state.selection;
+    return [...artboards, ...keys].join();
+  }
+  /** Go on to it, if it is still there and the person has not gone to something else. */
+  private goOn(next: { id: string; from: string } | undefined, done: string) {
+    const to = next?.from === this.picked && this.find(next.id);
+    if (!to) return;
+    this.goTo(to);
+    this.editor.set({ spoken: `${done} ${this.state.spoken}` });
+  }
+
   /** Accept suggestions, all in one step to undo. */
   accept = async (list: Suggestion[]) => {
     if (!this.editor.guard()) return;
+    const next = this.onward(list);
     const tag = `accept ${++this.accepts}`;
     // One that belongs to an artboard that is suggested too comes after it.
     const adding = new Set(list.filter(this.adds).map((s) => s.artboard));
@@ -542,8 +563,10 @@ export class Review {
       if (!refused || went.in) done++;
     }
     const spoken = done === 1 ? 'Accepted.' : `${done} suggestions accepted.`;
-    if (why.length === 0) this.editor.set({ note: null, spoken });
-    else {
+    if (why.length === 0) {
+      this.editor.set({ note: null, spoken });
+      this.goOn(next, spoken);
+    } else {
       const some = done > 0 ? `${spoken} ` : '';
       this.editor.set({
         note: `${some}${why.length === 1 ? 'One was' : `${why.length} were`} not accepted. ${why[0]}`,
@@ -568,6 +591,7 @@ export class Review {
     if (this.settling.has(s.id) || shown !== this.editor.doc.getMap('suggestions').get(s.id))
       return;
     this.settling.add(s.id);
+    const next = this.onward([s]);
     const refused = await this.editor
       .inTurn(s.artboard, () => this.settleOne(s.id, change, accept, shown).catch(() => SILENT))
       .finally(() => this.settling.delete(s.id));
@@ -576,7 +600,9 @@ export class Review {
     else {
       const left = this.state.previews[s.id]?.parts.length ?? 0;
       const more = left > 1 ? ` ${left - 1} left.` : '';
-      this.editor.set({ note: null, spoken: `${accept ? 'Accepted.' : 'Rejected.'}${more}` });
+      const spoken = `${accept ? 'Accepted.' : 'Rejected.'}${more}`;
+      this.editor.set({ note: null, spoken });
+      if (!this.find(s.id)) this.goOn(next, spoken);
     }
   };
 
@@ -713,10 +739,10 @@ export class Review {
   reject = (list: Suggestion[]) => {
     if (list.length === 0 || !this.editor.guard()) return;
     const { doc } = this.editor;
+    const next = this.onward(list);
     this.editor.person(() => list.forEach((s) => doc.getMap('suggestions').delete(s.id)));
-    this.editor.set({
-      note: null,
-      spoken: list.length === 1 ? 'Rejected.' : `${list.length} suggestions rejected.`,
-    });
+    const spoken = list.length === 1 ? 'Rejected.' : `${list.length} suggestions rejected.`;
+    this.editor.set({ note: null, spoken });
+    this.goOn(next, spoken);
   };
 }

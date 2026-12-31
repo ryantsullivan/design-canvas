@@ -1055,17 +1055,19 @@
     background: currentcolor;
     content: '';
   }
+
+  .dz-label .dz-findings::after {
+    inset: -2px -4px;
+  }
 }
 
 /* With less room than that, the name is worth more than the dot. */
-@container (max-width: 96px) {
-  .dz-label .dz-findings:not([data-state='open']) {
-    display: none;
-  }
+.dz-label[data-bare] .dz-findings:not([data-state='open']) {
+  display: none;
+}
 
-  .dz-label:has(.dz-findings) .dz-label-name {
-    max-width: 100%;
-  }
+.dz-label[data-bare]:has(.dz-findings) .dz-label-name {
+  max-width: 100%;
 }
 
 /* The state at the end of a name is what tells it from the names beside it. */
@@ -2341,6 +2343,19 @@ body:has(.dc-connection-banner):has(.dz-find) .dz-suggestions ~ .dz-notes {
   cursor: default;
 }
 
+/* Both take a press on a little more than they show. */
+.dz-label-play,
+.dz-findings {
+  position: relative;
+}
+
+.dz-label-play::after,
+.dz-findings::after {
+  position: absolute;
+  inset: -2px;
+  content: '';
+}
+
 .dz-label-play[data-on],
 .dz-label:hover .dz-label-play {
   opacity: 1;
@@ -3392,7 +3407,7 @@ button.dz-swatch:focus-visible {
     outline: 1px solid CanvasText;
   }
 
-  .dz-layers li[aria-selected='true'] :is(svg, .dz-layer-kind) {
+  .dz-layers li[aria-selected='true'] :is(svg, .dz-layer-kind, .dz-suggested) {
     color: HighlightText;
   }
 

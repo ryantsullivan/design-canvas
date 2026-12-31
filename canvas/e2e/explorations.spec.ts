@@ -204,3 +204,19 @@ test('what the page says at the top stands below the saved directions', async ({
   };
   await expect.poll(ends).toBeGreaterThanOrEqual(0);
 });
+
+test('Escape leaves the name field as it was, and then closes the strip', async ({
+  canvas,
+  page,
+}) => {
+  await page.keyboard.press('Shift+E');
+  const name = strip(canvas).getByLabel('Keep this direction');
+  await name.fill('Warm');
+  await page.keyboard.press('Escape');
+  await expect(name).toHaveValue('');
+  await expect(name).not.toBeFocused();
+  await expect(strip(canvas)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(strip(canvas)).toHaveCount(0);
+  await expect(page.getByTestId('stage').or(page.locator('.dz-stage'))).toBeFocused();
+});

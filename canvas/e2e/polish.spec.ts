@@ -296,3 +296,17 @@ test('with forced colors an artboard has an edge, and what is picked in the laye
   }));
   expect(icon).not.toBe(ground);
 });
+
+test('with forced colors the mark of a suggestion can be read in the row that is picked', async ({
+  canvas,
+  page,
+}) => {
+  canvas.suggest('poster', 'Lower.', (s) => s.replace('left: 48, top: 112', 'left: 48, top: 176'));
+  await page.emulateMedia({ forcedColors: 'active' });
+  await canvas.label('Launch poster').click();
+  const row = page.locator('.dz-layers li[aria-selected="true"]').first();
+  const mark = row.locator('.dz-suggested');
+  await expect(mark).toHaveText('AI');
+  const color = (el: Element) => getComputedStyle(el).color;
+  await expect.poll(() => mark.evaluate(color)).toBe(await row.evaluate(color));
+});

@@ -1,5 +1,6 @@
 // The board itself: a canvas element with everything on it, the marks of what is selected over that,
 // and what the pointer and the keys do there.
+import { useBarPlace } from '../barPlace';
 import { ClaudeTag } from '../ClaudeTag';
 import { flushSync } from 'react-dom';
 import {
@@ -169,6 +170,7 @@ export function BoardStage({ editor, state }: { editor: BoardEditor; state: Stat
   /** What the last press began. */
   const began = useRef<Press['what']['kind'] | null>(null);
   const talking = useTalk(editor.talk);
+  const [bar, placeBar] = useBarPlace();
   const { aiming } = talking;
   const [space, setSpace] = useState(false);
   // What a press would select, as long as the board stays where it is. The same list while it is, so that the board is not drawn again.
@@ -897,7 +899,11 @@ export function BoardStage({ editor, state }: { editor: BoardEditor; state: Stat
             <ClaudeTag
               box={toScreen(view, state.work)}
               window={room}
-              marks={[...cardsOn(editor, state, lying), ...(talking.card ? [talking.card] : [])]}
+              marks={[
+                ...cardsOn(editor, state, lying),
+                ...(talking.card ? [talking.card] : []),
+                ...(bar ? [bar] : []),
+              ]}
             />
           </div>
         )}
@@ -1028,7 +1034,7 @@ export function BoardStage({ editor, state }: { editor: BoardEditor; state: Stat
         <WordsField key={writing} editor={editor} state={state} item={editor.item(writing)!} />
       )}
       {!press?.moved && !writing && tool === 'select' && !aiming && (
-        <SelectionBar editor={editor} state={state} />
+        <SelectionBar editor={editor} state={state} onPlace={placeBar} />
       )}
     </div>
   );

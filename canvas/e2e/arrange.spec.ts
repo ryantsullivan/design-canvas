@@ -49,7 +49,7 @@ test('what depends on the code around it says so', async ({ canvas, page }) => {
   await canvas.layers.getByText('Launch poster', { exact: true }).click();
   const before = canvas.source('poster');
   await page.keyboard.press(`${MOD}+v`);
-  await expect(page.getByText(/gets its content from the artboard it is on/)).toBeVisible();
+  await expect(page.getByText(/is part of a list/)).toBeVisible();
   expect(canvas.source('poster')).toBe(before);
 });
 

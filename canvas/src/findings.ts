@@ -33,6 +33,10 @@ const named = (message: string): string =>
 export const curly = (words: string): string =>
   words.replace(/(\w)'(\w)/g, '$1’$2').replace(/"([^"`]+)"/g, '“$1”');
 
+/** What a link that has lost its start began on, as the check calls it. */
+export const startOf = ({ message }: Finding): string | undefined =>
+  message.match(/^This flow starts on the element `([^`]+)`, which is not/)?.[1];
+
 /** A finding as a person reads it. */
 export const inWords = (finding: Finding): string => curly(plainly(finding));
 
@@ -54,10 +58,15 @@ function offScale(message: string): string {
   return `${what} is not one of the kit’s. ${named(close)}`;
 }
 
-function plainly({ rule, message }: Finding): string {
+function plainly({ rule, message, missing }: Finding): string {
   if (rule === 'missing-state')
-    return message.replace(/ Add each as .*$/, ' You can add them in the properties.');
+    return message.replace(
+      / Add each as .*$/,
+      ` You can add ${missing?.length === 1 ? 'it' : 'them'} in the properties.`,
+    );
   if (rule === 'off-scale') return offScale(message);
+  if (startOf({ rule, message } as Finding))
+    return 'A link starts on something that is not here any more.';
   const said = named(message);
   if (rule === 'raw-color')
     return said
@@ -79,3 +88,7 @@ function plainly({ rule, message }: Finding): string {
     );
   return said;
 }
+
+/** What a mark beside the name stands for. What a design still lacks is only in the list. */
+export const marksOf = (list: Finding[]): Finding[] =>
+  list.filter((f) => f.rule !== 'missing-state');

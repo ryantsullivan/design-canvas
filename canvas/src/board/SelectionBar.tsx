@@ -30,7 +30,8 @@ import {
 import { useHandBack } from '../handBack';
 import { rove } from '../roving';
 import { besidePanel, Lying } from '../Side';
-import { contains, meets, type Box } from '../geometry';
+import { useTellsPlace } from '../barPlace';
+import { around, contains, meets, type Box } from '../geometry';
 import { useDark } from '../TopBar';
 import { pinsOf, useTalk } from '../Comments';
 import { reviewBarIn } from '../Suggestions';
@@ -185,22 +186,40 @@ export function Sizes({ editor }: { editor: BoardEditor }) {
 }
 
 /** What can be done with what is selected, just above it. */
-export function SelectionBar({ editor, state }: { editor: BoardEditor; state: State }) {
+export function SelectionBar({
+  editor,
+  state,
+  onPlace,
+}: {
+  editor: BoardEditor;
+  state: State;
+  /** Where it is, or null when it does not show. */
+  onPlace: (box: Box | null) => void;
+}) {
   const { view, window: room, selection } = state;
   const back = useHandBack(() => editor.focusCanvas());
   const [size, setSize] = useState({ w: 0, h: 0 });
   const dark = useDark();
   const talk = useTalk(editor.talk);
   const lying = useContext(Lying);
-  const bar = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
-    const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-  const box = selection.length > 0 ? editor.selectedBox() : null;
+  const lies = useTellsPlace(onPlace);
+  const bar = useCallback(
+    (el: HTMLDivElement | null) => {
+      lies.current = el;
+      if (!el) return;
+      const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
+      measure();
+      const watch = new ResizeObserver(measure);
+      watch.observe(el);
+      return () => watch.disconnect();
+    },
+    [lies],
+  );
+  // The words of an arrow may stand beside it.
+  const written = editor.picked.flatMap((i) => (i.type === 'arrow' && i.text ? [i.id] : []));
+  const texts = written.slice(0, 20).flatMap((id) => editor.middleOf(id, 0) ?? []);
+  const picked = selection.length > 0 ? editor.selectedBox() : null;
+  const box = picked && around([picked, ...texts]);
   // An open comment is what the person is at, and it lies there.
   if (!box || !editor.editable || talk.open || talk.draft) return null;
   const at = toScreen(view, box);

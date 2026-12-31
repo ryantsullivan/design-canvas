@@ -595,6 +595,21 @@ test('zoomed in to 400% the bar is one short row over the canvas', async ({ canv
   }
 });
 
+test('a card with no room beside what is picked folds to its mark', async ({ canvas, page }) => {
+  canvas.suggest('poster', 'Clearer.', (code) => code.replace('Requests, sorted', 'All in order'));
+  const card = page.locator('.dz-suggestion');
+  await expect(card).toBeVisible();
+  await canvas.click('Launch poster', 100, 80);
+  await expect(canvas.picked).toHaveCount(1);
+  await resized(page, 720, 360);
+  await page.keyboard.press('Shift+2');
+  await expect(card).toHaveCount(0);
+  // The mark leads back to it, and then nothing but the artboard is picked.
+  await page.locator('.dz-suggestion-mark').click();
+  await expect(card).toBeVisible();
+  await expect(canvas.picked).toHaveCount(0);
+});
+
 test('zoomed in to 400% the only suggestion opens with its reason', async ({ canvas, page }) => {
   const before = 'Three requests';
   canvas.suggest('inbox', 'Clearer.', (code) => code.replace(before, 'All three'));
@@ -725,4 +740,35 @@ test('Ctrl, Alt and Enter accept a suggestion from a field too', async ({ canvas
   await page.keyboard.type('Requests');
   await page.keyboard.press('Control+Alt+Enter');
   await expect.poll(() => canvas.source('poster')).toContain('Decide faster');
+});
+
+test('after a choice, review goes on to the next suggestion', async ({ canvas, page }) => {
+  canvas.suggest('poster', 'Shorter.', shout);
+  canvas.suggest('inbox', 'Plainer.', (s) => s.replace('Approvals', 'Requests'));
+  await page
+    .getByRole('button', { name: /^Review/ })
+    .first()
+    .click();
+  const [first, second] = [canvas.card('Launch poster'), canvas.card('Inbox')];
+  await expect(first.or(second)).toBeVisible();
+  await page.keyboard.press('Control+Alt+Enter');
+  await expect.poll(() => canvas.suggestions.length).toBe(1);
+  await expect(first.or(second)).toBeVisible();
+  await page.keyboard.press('Control+Alt+Enter');
+  await expect.poll(() => canvas.suggestions.length).toBe(0);
+  await canvas.writes('poster', 'Decide faster');
+  await canvas.writes('inbox', 'Requests</h1>');
+});
+
+test('what a suggestion takes away is not picked under it', async ({ canvas, page }) => {
+  canvas.suggest(
+    'poster',
+    'Start again.',
+    () => 'export default function Poster() { return <main style={{ height: 900 }}>New</main>; }',
+  );
+  const after = canvas.frame('Launch poster, as suggested');
+  await expect(after.getByText('New')).toBeVisible();
+  await page.mouse.move(...(await canvas.at('Launch poster', 100, 80)));
+  await page.waitForTimeout(300);
+  await expect(page.locator('.dz-hovered')).toHaveCount(0);
 });

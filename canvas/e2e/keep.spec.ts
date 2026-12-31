@@ -382,6 +382,31 @@ test('a press on words that are not open yet leaves them open, with every key af
   await expect(words(page)).toHaveCount(0);
 });
 
+test('Ctrl+Z goes on past the words that are being typed', async ({ engine, page }) => {
+  await page.goto(engine.url);
+  await writeText(page);
+  await page.keyboard.type('One');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => code(engine)).toContain('> One </p>');
+  const frame = page.frameLocator('iframe[title="Launch poster"]');
+  const box = (await frame.locator('h1').boundingBox())!;
+  await page.mouse.dblclick(box.x + 40, box.y + box.height / 2);
+  await expect(words(page)).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' now');
+  await expect.poll(() => code(engine)).toContain('sorted now');
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => code(engine)).not.toContain('sorted now');
+  await page.keyboard.press('Control+z');
+  await expect(words(page)).toHaveCount(0);
+  await expect.poll(() => code(engine)).not.toContain('> One </p>');
+  // One time too many loses nothing.
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(() => code(engine)).toContain('> One </p>');
+  await page.keyboard.press('Control+Shift+z');
+  await expect.poll(() => code(engine)).toContain('sorted now');
+});
+
 test("keys that an artboard's own code presses stay in it", async ({ engine, page }) => {
   await page.goto(engine.url);
   await writeText(page);

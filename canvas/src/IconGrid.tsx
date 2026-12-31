@@ -99,7 +99,7 @@ export function IconGrid({
       <div ref={list} className="dz-insert-list">
         {onNone && !words.trim() && (
           <button type="button" className="dz-icon-none" onClick={onNone}>
-            No icon
+            Take this icon off
           </button>
         )}
         <IconTiles icons={found} current={current ?? null} onChoose={onChoose} />
@@ -119,22 +119,25 @@ export function IconField({
   value,
   icons,
   required,
+  own,
   onChange,
 }: {
   label: string;
   value: Shared;
   icons: KitIcon[];
   required?: boolean;
+  /** What the component shows by itself: the name of its icon, or nothing when that is not known. */
+  own?: string | undefined;
   onChange: (name: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
   const name = plain(value);
-  const icon = icons.find((i) => i.name === name);
+  const icon = icons.find((i) => i.name === (name ?? own));
   const said = inCode(value)
     ? 'Set elsewhere'
     : name === null
-      ? 'None'
+      ? (icon?.label ?? (own === undefined ? 'None' : 'Its own'))
       : (icon?.label ?? iconLabel(String(name)));
   const choose = (to: string | null) => {
     setOpen(false);

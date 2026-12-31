@@ -909,3 +909,137 @@ test('a table that is empty with its sample data says how to get a row', async (
     page.getByText('The sample data “None” has no rows. Choose other sample data to add one.'),
   ).toBeVisible();
 });
+
+const WEEK = `import { Card, Screen, Stack, Table, TableBody, TableCell, TableRow, Text } from '@kit';
+
+export const samples = {
+  week: [
+    { name: 'Grey Heron', owner: 'Linus', berth: 'B4' },
+    { name: 'North Wind', owner: 'Grace', berth: 'C2' },
+  ],
+  few: [{ name: 'Saltmarsh', owner: 'Ada', berth: 'A1' }],
+};
+
+export default function Desk({ sample = samples.week }) {
+  return (
+    <Screen style={{ width: 720, padding: 24 }}>
+      <Card>
+        <Table label="Boats">
+          <TableBody>
+            {sample.map((boat) => (
+              <TableRow key={boat.name}>
+                <TableCell>
+                  <Text weight="medium">{boat.name}</Text>
+                  <Text size="sm">{boat.owner}</Text>
+                </TableCell>
+                <TableCell>{boat.berth}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </Screen>
+  );
+}
+`;
+
+test('every text of a new row can be reached, also the second line of a cell', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await setUp(engine, WEEK);
+  await press(canvas, 'Grey Heron', 'right');
+  await choose(page, 'Insert row below');
+  const open = canvas.frame('Desk').locator('[data-dc-retyping]');
+  await expect(open).toBeVisible();
+  await page.keyboard.type('Curlew');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Maya');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('D9');
+  // And back again, to the last line of the cell before.
+  await page.keyboard.press('Shift+Tab');
+  await expect(open).toHaveText('Maya');
+  await page.keyboard.press('Escape');
+  await has(engine, /name: 'Curlew', owner: 'Maya', berth: 'D9'/);
+
+  // Left empty, both have room to press on.
+  await press(canvas, 'North Wind', 'right');
+  await choose(page, 'Insert row below');
+  await expect(open).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(open).toHaveCount(0);
+  const cell = canvas.frame('Desk').locator('tbody tr').nth(3).locator('td').first();
+  // Measured once the row is drawn without the words that were open in it.
+  const middle = async () =>
+    cell.evaluate((e) => {
+      const { x, y, height } = e.getBoundingClientRect();
+      return { x: x + 40, y: y + height / 2 };
+    });
+  let at = await middle();
+  await expect
+    .poll(
+      async () => {
+        const was = at.y;
+        at = await middle();
+        return at.y - was;
+      },
+      { intervals: [250] },
+    )
+    .toBe(0);
+  const [x, y] = await canvas.at('Desk', at.x, at.y + 9);
+  await expect
+    .poll(async () => {
+      await page.mouse.dblclick(x, y);
+      return open.count();
+    })
+    .toBe(1);
+  await page.keyboard.type('Priya');
+  await page.keyboard.press('Escape');
+  await has(engine, /name: '', owner: 'Priya', berth: ''/);
+});
+
+test('from the layers, the words of the picked row are opened', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await setUp(engine, WEEK);
+  await press(canvas, 'North Wind', 'cell');
+  await expect(canvas.picked).toHaveCount(1);
+  await page.getByRole('treeitem', { name: 'Text' }).nth(1).click();
+  await page.keyboard.press('Enter');
+  await expect(canvas.frame('Desk').locator('[data-dc-retyping]')).toHaveText('Grace');
+});
+
+test('a table goes to another artboard with the rows it shows', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await setUp(engine, WEEK);
+  await engine.call('add_artboard', { artboards: [{ name: 'Blank', width: 720, height: 400 }] });
+  await press(canvas, 'Grey Heron');
+  await canvas.label('Desk').click();
+  await page.keyboard.press('Shift+2');
+  await canvas.layers.getByRole('treeitem', { name: 'Card' }).first().click();
+  await page.keyboard.press('ControlOrMeta+c');
+  await canvas.layers.getByRole('treeitem', { name: 'Blank' }).first().click();
+  await page.keyboard.press('ControlOrMeta+v');
+  const there = () => engine.source('blank');
+  await expect.poll(there).toMatch(/const sample = \[\s*\{ name: 'Grey Heron'/);
+  expect(there()).not.toContain('Saltmarsh');
+  await expect(canvas.frame('Blank').getByText('North Wind')).toBeVisible();
+});
+
+test('from right to left, the left of a column is on the left', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await setUp(engine, DESK.replace('<Screen ', '<Screen dir="rtl" '));
+  await press(canvas, 'Berth', 'right');
+  await choose(page, 'Insert column left');
+  await has(engine, /Berth<\/TableHead>\s*<TableHead>Column<\/TableHead>\s*<TableHead>State/);
+});

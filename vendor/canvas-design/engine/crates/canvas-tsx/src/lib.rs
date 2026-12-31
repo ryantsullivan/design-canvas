@@ -36,7 +36,7 @@ mod tree;
 
 pub use compile::{CompileOptions, Compiled, Import, ImportedName, Tweak, compile};
 pub use components::{Component, Prop, components};
-pub use copy::{Copied, CopiedElement, copy_elements, own_props, write_out};
+pub use copy::{Copied, CopiedElement, copy_elements, copy_shown, own_props, write_out};
 pub use data::Datum;
 pub use diagnostic::{Diagnostic, Diagnostics, Severity};
 pub use edit::{

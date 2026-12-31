@@ -119,6 +119,23 @@ test('Claude’s name keeps off the names of other artboards', async ({ engine, 
   await expect.poll(() => apart(name, canvas.label('Inbox, phone'))).toBe('apart');
 });
 
+test('Claude’s name keeps off the bar over what is selected', async ({ engine, canvas, page }) => {
+  await canvas.label('Launch poster').click();
+  await page.keyboard.press('Shift+2');
+  await canvas.click('Launch poster', 100, 80);
+  await expect(canvas.picked).toHaveCount(1);
+  await expect(canvas.bar).toBeVisible();
+  await engine.call('propose_edit', {
+    artboard: 'poster',
+    find: 'Requests, sorted',
+    replace: 'Requests, sorted out',
+    mode: 'direct',
+  });
+  const name = page.locator('.dz-claude-name');
+  await expect(name).toBeVisible();
+  await expect.poll(() => apart(name, canvas.bar)).toBe('apart');
+});
+
 test('Claude’s name keeps off the card of an open comment', async ({ engine, canvas, page }) => {
   await canvas.label('Launch poster').click();
   await page.keyboard.press('Shift+2');

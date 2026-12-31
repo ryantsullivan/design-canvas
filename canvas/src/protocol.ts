@@ -39,6 +39,8 @@ export interface LaidOut {
   says?: string;
   /** Whether words stand straight in it. */
   words?: true;
+  /** The name of the first icon that it draws by itself, or nothing in it when it does not say which. */
+  icon?: string;
   /** For free words without a width, which are as wide as they need up to the edge of what they are in: the
    * width that keeps their lines as they are, and how far they can go to the end before it is needed. */
   hugs?: { width: 'max-content' | number; room: number };
@@ -75,6 +77,10 @@ export interface LaidOut {
   limits?: Partial<Record<'maxWidth' | 'minWidth' | 'maxHeight' | 'minHeight', number | string>>;
   /** Whether a flex container shows what it holds in the opposite order. */
   reversed?: true;
+  /** For one that shows nothing at all, and so has no height or width: how high a line of words in it is. */
+  blank?: number;
+  /** Whether a container lays out from right to left. */
+  rtl?: true;
   /** Whether it is a component that lies around the elements it draws, each of which has an id of its own. */
   part?: true;
   /** Whether it is a component that takes no style, so that its size and look only change in its own code. */
@@ -223,6 +229,8 @@ export type ToFrame =
       piece?: string;
       at?: { x: number; y: number };
       typed?: string[];
+      /** It was just made, and its words are one step to undo with that. */
+      joined?: true;
     }
   /** A key that was pressed for the open words before the frame had the keyboard. Escape and Tab end
    * them. */

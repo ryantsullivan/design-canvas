@@ -18,6 +18,7 @@ it('shows a screen at the widths of the kit and at its own, from narrow to wide'
   });
   expect(names(ours, 1000)).toEqual(['Small phone 320', 'As drawn 1000', 'Desktop 1280']);
   expect(names(ours, 1280)).toEqual(['Small phone 320', 'Desktop 1280']);
-  expect(names(kit(), 390)).toEqual(['Mobile 390', 'Tablet 834', 'Desktop 1280']);
+  expect(names(kit(), 390)).toEqual(['Phone 390', 'Tablet 834', 'Desktop 1280']);
   expect(names(null, 390)).toHaveLength(3);
+  expect(names(kit({ mobile: { $value: '390px' } }), 390)).toEqual(['Phone 390']);
 });

@@ -60,6 +60,7 @@ export const FAMILY = [
   ['doc', 'Documents'],
   ['deck', 'Slides'],
   ['sheet', 'Spreadsheets and dashboards'],
+  ['dashboard', 'Dashboards from your data files'],
   ['design', 'Screens and prototypes'],
   ['motion', 'Animated clips'],
 ];
@@ -285,7 +286,10 @@ export function build(repo, { onePage = false } = {}) {
     paragraphs.find((text) => /^(It needs|You need|It runs on)/.test(text)),
     'paragraph under Install that says what the plugin needs',
   );
-  const commands = must(/```sh\n([^]*?)```/.exec(install)?.[1], 'install command').trim();
+  // A plugin without a release has no commands yet. Its README has to say so, or the commands have gone missing.
+  const commands = /```sh\n([^]*?)```/.exec(install)?.[1]?.trim();
+  if (!commands && !/^There is no release\b/.test(how))
+    throw new Error('There is no install command');
   const first = section(/^Your first /);
   const steps = first.body.slice(0, first.body.search(/\n\n(?=[^\s\d])/));
   // What stands under a heading of its own there, such as templates, goes with the other ways to begin.
@@ -306,7 +310,7 @@ export function build(repo, { onePage = false } = {}) {
     index: `
 <section class="hero"><div class="in">
 <h1>${escape(site.title)}</h1>
-<p>${inline(sentences[0] ?? '')} A plugin for Claude Code.</p>
+<p>${inline(sentences[0] ?? '')} A plugin for Claude Code${commands ? '' : ', not released yet'}.</p>
 <div class="go"><a class="button" href="${link('start')}">Get started</a><a href="${link('guide')}">See what it does</a></div>
 <div class="stage">${art}${picture(site.hero, { whole: true, now: true })}</div></div></section>
 <div class="in">
@@ -317,7 +321,7 @@ ${site.highlights
       `<section class="high"><div><h2>${escape(h.title)}</h2><p>${inline(h.text)}</p><a href="${featureLink(h.feature)}">More in the guide</a></div>${picture(h.picture)}</section>`,
   )
   .join('\n')}
-<section class="install"><h2>Install it</h2>${how ? markdown(how) : ''}${code(commands)}${markdown(needs)}<p><a href="${link('start')}">All the steps</a></p></section>
+<section class="install"><h2>Install it</h2>${how ? markdown(how) : ''}${commands ? code(commands) : ''}${markdown(needs)}<p><a href="${link('start')}">All the steps</a></p></section>
 <section><h2>Other canvas plugins</h2><p>Each works alone. Together they share one list of your files.</p>
 <ul class="family">${FAMILY.filter(([id]) => `${id}-canvas` !== name)
       .map(([id, says]) => {

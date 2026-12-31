@@ -204,6 +204,9 @@ The owner turns it on once per repository: Settings, Pages, and "GitHub Actions"
 `https://<owner>.github.io/<plugin>/`. The commit is written out, so nothing that changes here changes a site before
 its repository takes the new commit.
 
+A plugin without a release can have a site too. Its README then starts "Install" with "There is no release to install yet." in
+place of the commands, and the site shows "not released yet" at its top.
+
 `node plugin/suite.mjs <canvas-suite repository> <folder with the canvases> --out <folder>` builds the page of the whole
 suite, for the repository of the marketplace. Each canvas shows the title and the main picture from its own
 `site/site.json`, and one without that file is left out. One that `marketplace.json` does not list shows "Not released

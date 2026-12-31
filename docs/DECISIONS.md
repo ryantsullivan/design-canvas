@@ -1016,8 +1016,34 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
 - 2026-12-30: the AI's mark of a suggested arrow stands over the start of the arrow's words, and a comment on an arrow
   has its pin at the end of them and its glow around them. An arrow without words has both halfway along it. At a
   corner of all that an arrow spans, as with other items, they lay on its words or in the shape beside it.
+- 2026-12-31: Ctrl+Z while words are written takes back the typing first and then goes on with the step before, as
+  Undo in the top bar does. The browser's own undo stops at the words, which looked as if nothing was left.
+- 2026-12-31: the frame tells which icon a component draws by itself (`icon` of a node, from `data-icon` on the kit's
+  icon), so that its setting shows that one while none is chosen. A kit without `data-icon` gets "Its own".
+- 2026-12-31: a table, a chart or a list that is copied to another artboard brings its data along, as values at the top
+  of that file, with the sample data that was showing. One item of a list is still refused alone, since its words are
+  the list's.
+- 2026-12-31: a link goes when the element it starts on is deleted, in the same step, so undo brings both back. A link
+  whose start went in another way, such as by the AI, is a finding, and a press on it removes the link.
+- 2026-12-31: a shape can be drawn from outside an artboard. It belongs to the artboard that it covers most, and a side
+  that comes near the edge of the artboard goes to it. Ctrl draws without that, as in a drag.
+- 2026-12-31: after a suggestion is accepted or rejected, the next one opens, on boards too, as in a review of changes.
 - 2026-12-30: The plugin is released by hand, with the Release workflow, to a `release` branch that the marketplace
   canvas-suite leads to. It is not published on every merge, since each release adds both engines, some 130 MB, to
   the repository for good. The version is that of `plugin.json` with the number of the run as its last part.
 - 2026-12-30: The plugin is put together, tried and published by the scripts that all canvases share. They
   also look for the names that must stay out.
+- 2026-12-31: a new note keeps clear of what the AI only suggests, as if that lay there already. A shape or a section that
+  a person draws goes where it was drawn, over it.
+- 2026-12-31: artboards of one size all have the mark of the check beside their names, or none has. The one with the
+  least room decides, so that the last in a row does not look like the only one with a fault.
+- 2026-12-31: the Insert menu of a board has the shapes and the stickers as pictures, not behind another menu. What is
+  chosen in a menu or a panel is in the command menu too, once people type a word for it.
+- 2026-12-31: The words of an arrow never hide it. They stand on the line where 16 pixels of that show on both sides, and
+  otherwise beside it, off items and other lines. A flow and a tree that are laid out leave room for them on the line.
+- 2026-12-31: The lines from an item to several others that nothing else leads to leave it as one and turn off close to
+  it, so that a tree looks regular. Where another line is in the way, one takes a way of its own. The answers of a decision
+  still have a corner each.
+- 2026-12-31: A line keeps off all lines near it, not only those on the same items, and an extra turn is worth not to
+  cross one. Little steps on its way are taken out.
+- 2026-12-31: Steps in a flow stay in the order they were given in where an arrow leads back to an earlier one.

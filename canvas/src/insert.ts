@@ -7,6 +7,7 @@ import {
   freePlace,
   meets,
   mirrored,
+  type Axis,
   type Box,
   type Point,
 } from './geometry.ts';
@@ -62,6 +63,12 @@ export const laysAs = (
   );
   const wide = parts.length > 1 || (around && parts.some((n) => n.box.w > around.box.w / 2));
   return lays === 'grid' && !around?.wraps && under && wide ? 'column' : lays;
+};
+
+/** The axis along which something shows its parts the other way round, from what the order of the code says. */
+export const flipOf = (around: LaidOut | undefined): Axis | null => {
+  if (around?.lays === 'column') return around.reversed ? 'y' : null;
+  return !around?.reversed === !around?.rtl ? null : 'x';
 };
 
 /**
@@ -189,7 +196,7 @@ export function spotFor(
   }
   if (flow.length === 0 || !p) return { ...spot, index: all.length, from: null, line: null };
   const lays = laysAs(around, flow);
-  const flip = around?.reversed ? (lays === 'row' ? 'x' : 'y') : null;
+  const flip = flipOf(around);
   const seen = <T extends Point>(b: T): T => (flip ? mirrored(b, flip) : b);
   const boxes = flow.map((n) => seen(n.box));
   const to = dropIndex(boxes, seen(p), lays);
@@ -208,7 +215,7 @@ export function spotFor(
     at !== root &&
     at.id !== own &&
     lays === 'column' &&
-    !flip &&
+    flip !== 'y' &&
     (around?.edged || around?.filled)
   ) {
     const near = [flow[to - 1], flow[to], flow[to - 2]].filter((n) => n !== undefined);
@@ -219,6 +226,8 @@ export function spotFor(
       const own = inside(inner.key);
       const held = own.flatMap((e) => node(e.id) ?? []).filter((n) => !n.free);
       const way = laysAs(inner, held);
+      const back = flipOf(inner);
+      const turned = (b: Box): Box => (back ? mirrored(b, back) : b);
       return {
         parent: inner.key,
         index: last ? own.length : 0,
@@ -228,10 +237,12 @@ export function spotFor(
         width: inner.inner ?? inner.box.w,
         line:
           held.length > 0
-            ? dropLine(
-                held.map((n) => n.box),
-                last ? held.length : 0,
-                way,
+            ? turned(
+                dropLine(
+                  held.map((n) => turned(n.box)),
+                  last ? held.length : 0,
+                  way,
+                ),
               )
             : null,
       };

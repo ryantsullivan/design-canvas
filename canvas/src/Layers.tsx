@@ -245,7 +245,9 @@ export function Layers({ editor, state }: { editor: Editor; state: State }) {
       const own = row.element.id;
       const all = add && selection.artboards[0] === id ? selection.keys : [];
       const again = all.some((k) => idOf(k) === own);
-      const keys = again ? all.filter((k) => idOf(k) !== own) : [...all, own];
+      // One that a loop draws several times is meant where the person is.
+      const next = editor.nearestCopy(id, own);
+      const keys = again ? all.filter((k) => idOf(k) !== own) : [...all, next];
       editor.select({ artboards: [id], keys });
     }
     editor.reveal();
@@ -490,7 +492,7 @@ export function Layers({ editor, state }: { editor: Editor; state: State }) {
         row.element &&
         editor.editsOf(row.artboard.id, row.element.id)
       )
-        editor.retype(row.artboard.id, row.element.id);
+        editor.retype(row.artboard.id, editor.nearestCopy(row.artboard.id, row.element.id));
       else pick(row, e.shiftKey);
     } else if (e.key === 'Escape') editor.focusCanvas();
     else return;
@@ -581,7 +583,8 @@ export function Layers({ editor, state }: { editor: Editor; state: State }) {
                 const onName = (ev.target as Element).closest('.dz-layer-name');
                 if (!e && (editor.copy || !onName)) editor.fitSelection();
                 else if (!e) name(row);
-                else if (editor.editsOf(artboard.id, e.id)) editor.retype(artboard.id, e.id);
+                else if (editor.editsOf(artboard.id, e.id))
+                  editor.retype(artboard.id, editor.nearestCopy(artboard.id, e.id));
                 else if (!editor.copy) name(row);
               }}
               onPointerEnter={() => {

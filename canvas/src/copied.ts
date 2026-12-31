@@ -37,6 +37,8 @@ export interface HeldElements {
   source: string;
   /** What the tweaks of the artboard were, which only it has. */
   tweaks?: Record<string, TweakValue>;
+  /** Which of its sets of sample data it showed. */
+  sample?: string;
   elements: Element[];
   /** Those that a loop draws for items of a list, which are what goes back into that list. */
   items?: (CopyAt & { sample?: string })[];
@@ -77,6 +79,7 @@ export const read = (html: string): Held | null => {
     if ('artboards' in own)
       return own.artboards.length > 0 && own.artboards.every(isWhole) ? own : null;
     if (own.tweaks && typeof own.tweaks !== 'object') return null;
+    if (own.sample !== undefined && typeof own.sample !== 'string') return null;
     if (own.look && !(isBoard(own.look.board) && own.look.parts.every(isPart))) return null;
     return own.elements.length > 0 && typeof own.source === 'string' ? own : null;
   } catch {

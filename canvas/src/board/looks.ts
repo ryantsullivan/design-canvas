@@ -7,6 +7,7 @@ import { holdsWords, type Item } from './items';
 import { NAMED_SIZES } from './letters';
 import { COLORS, hasColor, isArrow, isShape } from './SelectionBar';
 import { TEMPLATES } from './StartBoard';
+import { STICKERS } from './stickers';
 import { SHAPES } from './Tiles';
 
 const LINES: [string, Partial<Item>, string[]][] = [
@@ -84,6 +85,24 @@ export function looks(editor: BoardEditor, dark: boolean): Command[] {
         picked.some(isShape),
         ['turn into', 'change'],
         () => editor.style({ shape: id }, isShape),
+      ),
+    ),
+    ...SHAPES.map(({ id, label }) =>
+      look(
+        `add.${id}`,
+        `Draw a shape: ${label.toLowerCase()}`,
+        true,
+        ['insert', 'add', 'new', 'tool'],
+        () => editor.takeShape(id),
+      ),
+    ),
+    ...STICKERS.map(({ name, label }) =>
+      look(
+        `sticker.${name}`,
+        `Sticker: ${label.toLowerCase()}`,
+        true,
+        ['insert', 'add', 'emoji', 'reaction'],
+        () => editor.takeSticker(name),
       ),
     ),
     ...LINES.map(([title, fields, more]) =>

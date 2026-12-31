@@ -261,6 +261,11 @@ test('missing states are listed until they are there, and all of it works by key
   await expect
     .poll(async () => (await checked(engine, 'inbox')).findings.map((f) => f.message))
     .toEqual([expect.stringContaining('has no artboard yet for when it is showing an error')]);
+  await expect(async () => {
+    if ((await missing.count()) === 0) await page.keyboard.press('Shift+F');
+    await expect(missing).toContainText('You can add it in the properties.', { timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press('Escape');
   await engine.call('add_artboard', { artboards: states.slice(2) });
   await expect(inbox).toHaveCount(0);
 });
@@ -827,4 +832,122 @@ test('the key for what the check found says when that is nothing', async ({ canv
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.keyboard.press('Shift+F');
   await expect(page.locator('.dz-notice')).toContainText('The check found nothing to look at.');
+});
+
+test('a link whose start is gone says so, and a press removes it', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await add(engine, 'Card', '<Button data-dc-id="go">Go</Button>');
+  await engine.call('link', {
+    links: [
+      { from: 'card', element: 'go', to: 'inbox' },
+      { from: 'card', element: 'go', to: 'poster', trigger: 'hover' },
+    ],
+  });
+  expect(engine.manifest().flows).toHaveLength(2);
+  await engine.call('propose_edit', {
+    artboard: 'card',
+    find: '<Button data-dc-id="go">Go</Button>',
+    replace: 'Hi',
+    mode: 'direct',
+  });
+  await page.keyboard.press('Control+0');
+  await badge(page, 'Card').click();
+  const item = page.getByRole('menuitem', {
+    name: /A link to “Launch poster” starts on something/,
+  });
+  await item.click();
+  await expect.poll(() => engine.manifest().flows).toMatchObject([{ to: 'inbox' }]);
+  await expect(item).toHaveCount(0);
+  // It is a step like any other.
+  await canvas.label('Card').click();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => engine.manifest().flows).toHaveLength(2);
+});
+
+test('cards of one size all have a mark, or none has', async ({ engine, canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  await engine.call('add_artboard', {
+    artboards: Array.from({ length: 12 }, (_, i) => ({
+      name: `Ticket number ${i + 1}`,
+      kind: 'visual',
+      x: 2000 + i * 340,
+      y: 0,
+      width: 300,
+      height: 400,
+      source: `import { Text } from '@kit';
+export default () => <Text style={{ color: '#a1b2c3' }}>Hi</Text>;`,
+    })),
+  });
+  const attached = page.locator('.dz-findings[aria-label^="Ticket number"]');
+  await expect(attached).toHaveCount(12);
+  await page.locator('#dz-stage').focus();
+  await page.keyboard.press('Control+0');
+  const zoom = page.getByRole('button', { name: /^Zoom, / });
+  const seen = new Set<number>();
+  for (let last = await zoom.innerText(); parseInt(last) < 60; last = await zoom.innerText()) {
+    seen.add(await attached.evaluateAll((all) => all.filter((el) => el.checkVisibility()).length));
+    await page.keyboard.press('Control+=');
+    await expect(zoom).not.toHaveText(last);
+  }
+  expect([...seen].sort((a, b) => a - b)).toEqual([0, 12]);
+});
+
+test('what is beside a name takes a press on 24 by 24 pixels', async ({ engine, canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  await add(engine, 'Card', `<Text style={{ color: '#a1b2c3' }}>Hi</Text>`);
+  await page.locator('#dz-stage').focus();
+  await page.keyboard.press('Control+0');
+  const reach = (el: Element) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    const [cx, cy] = [x + width / 2, y + height / 2];
+    const hit = (dx: number, dy: number) =>
+      [-1, 1].every((s) => el.contains(document.elementFromPoint(cx + s * dx, cy + s * dy)));
+    return hit(11.5, 0) && hit(0, 11.5);
+  };
+  const mark = badge(page, 'Card');
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate(reach)).toBe(true);
+  const play = page.getByRole('button', { name: 'Play from Card', exact: true });
+  await play.hover();
+  expect(await play.evaluate(reach)).toBe(true);
+});
+
+test("the command menu finds a component's own settings", async ({ engine, canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  await add(engine, 'Card', '', {
+    source: `import { Stack, Text } from '@kit';
+export default () => <div style={{ padding: 40 }}><Stack><Text>First words</Text><Text>More</Text></Stack></div>;`,
+  });
+  const run = async (words: string) => {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type(words);
+    await page.getByRole('option', { name: words }).click();
+  };
+  const setting = (name: RegExp) =>
+    canvas.properties.getByRole('region', { name: 'Settings' }).getByRole('button', { name });
+  await expect(canvas.frame('Card').getByText('First words')).toBeVisible();
+  await canvas.label('Card').click();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(setting(/^Tone/)).toBeVisible();
+  await run('Align the text');
+  await expect(setting(/^Align: /)).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  // The keyboard is back only once the list has gone.
+  await expect(setting(/^Align: /)).toHaveAttribute('aria-expanded', 'false');
+  await expect(setting(/^Align: /)).toBeFocused();
+  await canvas.stage.focus();
+  await page.keyboard.press('Shift+Enter');
+  await expect(setting(/^Tone/)).toHaveCount(0);
+  for (const [words, name] of [
+    ['Place things along the layout', /^Spread: /],
+    ['Place things across the layout', /^Align: /],
+  ] as const) {
+    await run(words);
+    await expect(setting(name)).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+  }
 });

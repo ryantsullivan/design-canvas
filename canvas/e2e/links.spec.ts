@@ -242,3 +242,26 @@ test('the marks of links keep off those of suggestions, from however far', async
   }
   expect(seen).toBeGreaterThan(0);
 });
+
+test('a deleted element takes its link along, and undo brings both back', async ({
+  canvas,
+  page,
+}) => {
+  await page.keyboard.press('Shift+L');
+  await canvas.click('Inbox', 770, 50);
+  const port = (await page.locator('.dz-port').boundingBox())!;
+  await page.mouse.move(port.x + 7, port.y + 7);
+  await page.mouse.down();
+  await page.mouse.move(...(await canvas.at('Inbox, phone', 200, 300)), { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => flows(canvas)).toHaveLength(1);
+  await page.keyboard.press('Shift+L');
+  await canvas.click('Inbox', 770, 50);
+  await expect(canvas.picked).toHaveCount(1);
+  await page.keyboard.press('Delete');
+  await expect.poll(() => canvas.source('inbox')).not.toContain('Filter');
+  await expect.poll(() => flows(canvas)).toEqual([]);
+  await page.keyboard.press('Control+z');
+  await canvas.writes('inbox', 'Filter');
+  await expect.poll(() => flows(canvas)).toHaveLength(1);
+});

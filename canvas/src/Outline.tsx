@@ -56,7 +56,7 @@ export function OutlineFields({
   // One that cannot be seen has no thickness to speak of.
   const has = !!thick && !mixed && inUse.text !== 'None';
   // Otherwise it is the kit's, and shown as faintly as its color is.
-  const isOwn = !!said || parts.length > 0;
+  const isOwn = !!written || parts.length > 0;
   /** The whole outline of one of them with a part changed, and the rest as it is. */
   const drawn = (id: string, to: { width?: number; line?: string; colour?: string }) => {
     const own = editor.picked()?.elements.find((e) => e.id === id)?.style;

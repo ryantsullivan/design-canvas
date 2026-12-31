@@ -166,6 +166,17 @@ const CLOSE: Item[] = [
     to: { item: 'n-22' },
     text: 'from a dot',
   },
+  // One below the gap, so that the way above is the short one.
+  { id: 'y-a', type: 'note', x: 1200, y: 0, width: 200, height: 200 },
+  { id: 'y-b', type: 'note', x: 1440, y: 0, width: 200, height: 200 },
+  { id: 'y-c', type: 'note', x: 1340, y: 210, width: 160, height: 600 },
+  {
+    id: 'y-1',
+    type: 'arrow',
+    from: { item: 'y-a' },
+    to: { item: 'y-b' },
+    text: 'once it is free',
+  },
 ];
 
 const SAID = [
@@ -256,10 +267,20 @@ it('leads an arrow around two notes that are too close for its words', () => {
   const points = (id: string) => lines.of(items.get(id)!).path!;
   for (const id of ['x-1', 'x-5']) {
     expect(points(id).length).toBeGreaterThan(2);
-    const { y } = spotOn(points(id));
-    const under = CLOSE.filter((item) => item.type === 'note');
+    const { x, y } = spotOn(points(id));
+    const under = CLOSE.filter(
+      (n) => n.type === 'note' && Math.abs(x - n.x! - n.width! / 2) < n.width! / 2,
+    );
     expect(under.some((n) => y > n.y! && y < n.y! + n.height!)).toBe(false);
+    expect([200, 220, 460, 680, 700].some((edge) => Math.abs(y - edge) < 40)).toBe(true);
   }
+  expect(spotOn(points('y-1')).y).toBeLessThan(0);
+  // Without what is in the way below, it goes there.
+  const without = new Map(items);
+  without.delete('y-c');
+  lines.update(without);
+  expect(spotOn(points('y-1')).y).toBeGreaterThan(200);
+  lines.update(items);
   // These have room for theirs, beside each other and one below the other.
   for (const id of ['x-3', 'x-4']) expect(points(id)).toHaveLength(2);
 });

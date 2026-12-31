@@ -39,6 +39,12 @@ const around = (a: Box, b: Box | undefined): Box => {
   return { x, y, w: right - x, h: bottom - y };
 };
 
+/** How long a line is, in whole pixels. */
+const lengthOf = (path: Point[]) =>
+  Math.round(
+    path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i]!.x, p.y - path[i]!.y), 0),
+  );
+
 /** The smallest box around a line, with room for what is beside it. */
 function areaOf(path: Point[]): Box {
   let [x, y, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -254,15 +260,18 @@ export class Lines {
     let said = placeWords(arrow, path, things, runsOf(lines), texts);
     if (said && !branch && path && this.isShort(arrow, items, path, said, boxes)) {
       // Between two that are beside each other there is no room for the words, but there is below or above.
+      const near = path;
       for (const side of ['bottom', 'top'] as const) {
         const { from, to } = arrow;
         const way = route({ ...arrow, from: { ...from!, side }, to: { ...to!, side } });
         const there = placeWords(arrow, way, things, runsOf(lines), texts);
         if (!there) continue;
-        const area = around(said.area, there.area);
-        if (there.wrong < said.wrong) [path, said] = [way, there];
+        // What this way goes around can move, and make it the better one.
+        const area = around(around(said.area, there.area), areaOf(way!));
+        const isBetter =
+          there.wrong - said.wrong || (path === near ? 0 : lengthOf(way!) - lengthOf(path!));
+        if (isBetter < 0) [path, said] = [way, there];
         said = { ...said, area };
-        if (said.wrong === 0) break;
       }
     }
     if (path && said) words.set(path, said);

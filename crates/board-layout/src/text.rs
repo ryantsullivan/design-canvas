@@ -123,17 +123,6 @@ pub fn lines(text: &str, room: f64) -> usize {
     text.lines().map(|line| pieces(line, room).len()).sum()
 }
 
-/// About how wide the longest line of `text` is when its words wrap at `room`.
-pub fn widest(text: &str, room: f64) -> f64 {
-    let of = |line: &str| {
-        let mut starts = pieces(line, room);
-        starts.push(line.len());
-        let long = starts.windows(2).map(|two| width(line[two[0]..two[1]].trim()));
-        long.fold(0.0, f64::max)
-    };
-    text.lines().map(of).fold(0.0, f64::max) * LETTERS.fills / 1000.0
-}
-
 /// Where each line begins that a line of `text` breaks into. A word longer than a line breaks.
 fn pieces(text: &str, room: f64) -> Vec<usize> {
     let space = width(" ");

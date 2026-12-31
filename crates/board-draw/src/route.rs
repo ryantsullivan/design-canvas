@@ -919,10 +919,16 @@ pub fn lines(board: &Board) -> BTreeMap<&str, Line> {
         let line = match branch {
             Some(path) => Some(line(arrow, path)),
             None => around(arrow).map(|path| {
-                let mut best = line(arrow, path);
-                if !is_short(board, arrow, &best) {
-                    return best;
+                let near = line(arrow, path);
+                if !is_short(board, arrow, &near) {
+                    return near;
                 }
+                let long = |line: &Line| {
+                    let all = runs(line).map(|(a, b)| (b.0 - a.0).hypot(b.1 - a.1));
+                    all.sum::<f64>().round()
+                };
+                let wrong = |line: &Line| line.words.map_or(usize::MAX, |spot| spot.wrong);
+                let mut best: Option<Line> = None;
                 // Between two that are beside each other there is no room for the words, but there is below
                 // or above.
                 for side in [ItemSide::Bottom, ItemSide::Top] {
@@ -933,15 +939,15 @@ pub fn lines(board: &Board) -> BTreeMap<&str, Line> {
                     let Some(there) = around(&other).map(|path| line(arrow, path)) else {
                         continue;
                     };
-                    let wrong = |line: &Line| line.words.map_or(usize::MAX, |spot| spot.wrong);
-                    if wrong(&there) < wrong(&best) {
-                        best = there;
-                    }
-                    if wrong(&best) == 0 {
-                        break;
+                    let is_better = match &best {
+                        None => wrong(&there) < wrong(&near),
+                        Some(best) => (wrong(&there), long(&there)) < (wrong(best), long(best)),
+                    };
+                    if is_better {
+                        best = Some(there);
                     }
                 }
-                best
+                best.unwrap_or(near)
             }),
         };
         found.push(Found { arrow, reach, line });

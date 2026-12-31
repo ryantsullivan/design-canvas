@@ -196,10 +196,14 @@ test('what is dropped into a drawn shape stays where it is let go', async ({ can
     await expect(page.getByText(`Into ${name}`, { exact: true })).toBeVisible();
     await page.mouse.up();
     await canvas.writes('poster', /<div id="shape"[^>]*[^/>]>\s*<p id="words"/);
-    // In the middle of it still, and as wide as it was.
+    // In the middle of it still, and as wide as it was. Its place and its width are written in whole pixels,
+    // each up to half a pixel off in the middle, by how wide the letters of this computer are.
     await expect
-      .poll(async () => (await at(canvas, '#words')).map((n, i) => Math.round(n - to[i]!)))
-      .toEqual([0, 0]);
+      .poll(async () => {
+        const [x, y] = await at(canvas, '#words');
+        return Math.max(Math.abs(x - to[0]), Math.abs(y - to[1]));
+      })
+      .toBeLessThanOrEqual(1);
     const now = await canvas
       .frame('Launch poster')
       .locator('#words')

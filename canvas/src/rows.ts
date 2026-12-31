@@ -247,24 +247,37 @@ export class Rows {
   private isHead = ({ artboard, row }: Table) =>
     this.editor.node(artboard, row.node.parent ?? '')?.tag === 'thead';
 
-  /** What there is to type in within a cell: its own words, or the first in it that has some. */
-  private wordsAt(artboard: string, cell: string): string | null {
+  /** All there is to type in within a cell, in order: its own words, or each in it that has some. */
+  private wordsAt(artboard: string, cell: string): string[] {
     const { editor } = this;
     const nodes = editor.getState().layouts[artboard]?.nodes ?? [];
     const within = new Set([cell]);
     for (const n of nodes) if (n.parent !== null && within.has(n.parent)) within.add(n.key);
-    return [...within].find((key) => editor.editsOf(artboard, key) === 'words') ?? null;
+    const by = new Map(nodes.map((n) => [n.key, n]));
+    const found = new Set<string>();
+    /** Whether it is a piece of words that are typed as one. */
+    const isPiece = (key: string): boolean => {
+      const up = key === cell ? null : by.get(key)?.parent;
+      return !!up && (found.has(up) || isPiece(up));
+    };
+    for (const key of within)
+      if (editor.editsOf(artboard, key) === 'words' && !isPiece(key)) found.add(key);
+    return [...found];
   }
 
-  /** The words in the next cell of the table that has some, or in the one before, from one that is typed in. */
+  /** The next words in a table, or the ones before, from those that are typed in: in the same cell, or else in
+   * the nearest that has some. */
   beside(artboard: string, key: string, by: 1 | -1): string | null {
     const table = this.table({ artboards: [artboard], keys: [key] });
     if (!table?.cell) return null;
     const cells = table.rows.flatMap((r) => r.cells.map((c) => c.node.key));
     const at = cells.indexOf(table.cell.node.key);
+    const here = this.wordsAt(artboard, cells[at]!);
+    const next = here.includes(key) && here[here.indexOf(key) + by];
+    if (next) return next;
     const others = by > 0 ? cells.slice(at + 1) : cells.slice(0, at).reverse();
     for (const cell of others) {
-      const words = this.wordsAt(artboard, cell);
+      const words = this.wordsAt(artboard, cell).at(by > 0 ? 0 : -1);
       if (words) return words;
     }
     return null;
@@ -281,7 +294,7 @@ export class Rows {
     const nodes = layouts[artboard]?.nodes ?? [];
     const cells = nodes.filter((n) => n.parent === key && CELL.test(n.tag)).map((n) => n.key);
     for (const cell of cells.length > 0 ? cells : [key]) {
-      const words = this.wordsAt(artboard, cell);
+      const [words] = this.wordsAt(artboard, cell);
       if (words) return void editor.retype(artboard, words, true, undefined, typed);
     }
   }
@@ -457,7 +470,9 @@ export class Rows {
     const added = await this.change((table) => {
       const { artboard, rows, cell } = table;
       if (!cell) return null;
-      const past = how === 'right' ? 1 : 0;
+      // In a table that goes from right to left, the next column is on the left. A copy is always the next one.
+      const back = !copy && cell.node.leftward;
+      const past = (how === 'right') !== !!back ? 1 : 0;
       const at = past ? cell.from + cell.spans - 1 : cell.from;
       const ops: Op[] = [];
       const listed: CopyAt[] = [];

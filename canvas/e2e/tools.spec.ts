@@ -651,7 +651,7 @@ test('Delete after a stroke of the pen leaves what was selected before', async (
   // What is added next still goes by the artboard that was drawn on.
   await page.keyboard.press('a');
   await page.keyboard.press('Enter');
-  const { width } = canvas.artboard('poster')!;
+  const width = canvas.artboard('poster')!.width as number;
   await expect.poll(() => canvas.artboard('artboard')?.width).toBe(width);
 });
 
@@ -678,4 +678,25 @@ test('words placed freely below the edge are said to be missing too', async ({ c
   await below.getByRole('button', { name: 'Fit height to content' }).click();
   await expect(below).toHaveCount(0);
   expect(canvas.artboard('poster')!.height as number).toBeGreaterThan(420);
+});
+
+test('a shape can begin beside an artboard, and its sides go to the edges', async ({
+  canvas,
+  page,
+}) => {
+  const draw = async (from: [number, number], to: [number, number]) => {
+    await page.keyboard.press('r');
+    await page.mouse.move(...(await canvas.at('Launch poster', ...from)));
+    await page.mouse.down();
+    await page.mouse.move(...(await canvas.at('Launch poster', 300, from[1] + 30)), { steps: 4 });
+    await page.mouse.move(...(await canvas.at('Launch poster', ...to)), { steps: 4 });
+    await page.mouse.up();
+  };
+  const width = canvas.artboard('poster')!.width as number;
+  await draw([-3, 100], [width + 3, 160]);
+  await canvas.writes('poster', new RegExp(`left: 0, top: \\d+, width: ${width},`));
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => canvas.source('poster')).not.toContain('left: 0,');
+  await draw([3, 100], [width - 3, 160]);
+  await canvas.writes('poster', new RegExp(`left: 0, top: \\d+, width: ${width},`));
 });

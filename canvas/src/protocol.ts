@@ -77,6 +77,10 @@ export interface LaidOut {
   limits?: Partial<Record<'maxWidth' | 'minWidth' | 'maxHeight' | 'minHeight', number | string>>;
   /** Whether a flex container shows what it holds in the opposite order. */
   reversed?: true;
+  /** For one that shows nothing at all, and so has no height or width: how high a line of words in it is. */
+  blank?: number;
+  /** Whether a container lays out from right to left. */
+  rtl?: true;
   /** Whether it is a component that lies around the elements it draws, each of which has an id of its own. */
   part?: true;
   /** Whether it is a component that takes no style, so that its size and look only change in its own code. */

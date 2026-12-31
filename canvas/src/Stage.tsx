@@ -1,4 +1,4 @@
-import { laysAs } from './insert';
+import { flipOf, laysAs } from './insert';
 import { useBarPlace } from './barPlace';
 import { ClaudeTag } from './ClaudeTag';
 import { standOff } from './handles';
@@ -725,7 +725,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
     const around = node.parent ? editor.node(artboard.id, node.parent) : undefined;
     // On several lines, places go in reading order, as in a grid.
     const lays = laysAs(around, parts);
-    const flip = around?.reversed ? (around.lays === 'row' ? 'x' : 'y') : null;
+    const flip = flipOf(around);
     return { kind: 'reorder', artboard, node, nodes, all, siblings, lays, flip };
   };
 
@@ -756,7 +756,9 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
       // The pen takes every place the pointer has been since the last time, not only where it is.
       const all = e.nativeEvent?.getCoalescedEvents?.() ?? [];
       const points = (all.length > 0 ? all : [e]).map((x) => toCanvas(view, inWindow(x)));
-      return drawing.move(points, e.shiftKey, (tool === 'pen' ? SLACK : slack(e)) / view.zoom);
+      const free = e.ctrlKey || e.metaKey;
+      const enough = (tool === 'pen' ? SLACK : slack(e)) / view.zoom;
+      return drawing.move(points, e.shiftKey, enough, free ? 0 : REACH / view.zoom);
     }
     if (!press) {
       if (state.menu || playing || retyping || tool !== 'select') return;

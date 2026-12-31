@@ -419,6 +419,13 @@ function measure(): LaidOut[] {
     const pads = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     if (pads > 0 && el instanceof HTMLElement && el.clientWidth > pads)
       node.inner = round(el.clientWidth - pads);
+    if ((box.w === 0 || box.h === 0) && el instanceof HTMLElement && !el.childElementCount)
+      if (
+        !node.words &&
+        !node.typing &&
+        !/^(br|hr|img|input|canvas|video|iframe)$/.test(el.localName)
+      )
+        node.blank = round(parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2);
     const borders = [style.borderTopWidth, style.borderLeftWidth].every((w) => parseFloat(w) > 0);
     if (borders || parseFloat(style.borderTopLeftRadius) > 0 || style.boxShadow !== 'none')
       node.edged = true;
@@ -490,6 +497,7 @@ function measure(): LaidOut[] {
       if (style.flexWrap !== 'nowrap') node.wraps = true;
       if (style.flexDirection.endsWith('reverse')) node.reversed = true;
     }
+    if (node.lays && style.direction === 'rtl') node.rtl = true;
     if (free && above && !wrap && !node.edged && !node.filled && onlyHolds(el, style))
       loose.set(node, { clip, hidden: style.visibility === 'hidden' });
     if (wrap && wrap.tops.length > 1) {

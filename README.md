@@ -103,7 +103,7 @@ When an artboard holds more than it is high, a quiet mark beside its name says s
 to content**, in the properties and the right-click menu, makes it as high as what it holds.
 
 Copy, cut and paste work on elements and whole artboards, within a design and from one design to another, with
-what they need from the kit. On a whiteboard they become a picture. Text from another program keeps its bold and italic words and its links. Bring something forward or send it
+what they need from the kit. A table or a chart brings its data along. On a whiteboard they become a picture. Text from another program keeps its bold and italic words and its links. Bring something forward or send it
 back when it covers something else.
 
 Drag something into another box, such as a card, and it moves in there. A line shows where it lands, and a label says

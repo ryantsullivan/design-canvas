@@ -831,3 +831,31 @@ test('the key for what the check found says when that is nothing', async ({ canv
   await page.keyboard.press('Shift+F');
   await expect(page.locator('.dz-notice')).toContainText('The check found nothing to look at.');
 });
+
+test('a link whose start is gone says so, and a press removes it', async ({
+  engine,
+  canvas,
+  page,
+}) => {
+  await add(engine, 'Card', '<Button data-dc-id="go">Go</Button>');
+  await engine.call('link', { links: [{ from: 'card', element: 'go', to: 'poster' }] });
+  expect(engine.manifest().flows).toHaveLength(1);
+  await engine.call('propose_edit', {
+    artboard: 'card',
+    find: '<Button data-dc-id="go">Go</Button>',
+    replace: 'Hi',
+    mode: 'direct',
+  });
+  await page.keyboard.press('Control+0');
+  await badge(page, 'Card').click();
+  const item = page.getByRole('menuitem', {
+    name: /A link to “Launch poster” starts on something/,
+  });
+  await item.click();
+  await expect.poll(() => engine.manifest().flows ?? []).toHaveLength(0);
+  await expect(item).toHaveCount(0);
+  // It is a step like any other.
+  await canvas.label('Card').click();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => engine.manifest().flows ?? []).toHaveLength(1);
+});

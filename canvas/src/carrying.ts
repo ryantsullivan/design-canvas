@@ -113,6 +113,7 @@ export class Carrying {
         artboard,
         source,
         tweaks: editor.propsOf(artboard),
+        ...sample,
         elements,
         ...(board && only.includes(null) ? { look: { board, ...sample, parts } } : {}),
         ...(dark ? { dark } : {}),
@@ -311,7 +312,8 @@ export class Carrying {
   }
 
   /** The files that copied elements show, out of all that their artboard does. */
-  private async filesOfElements({ source, elements, tweaks }: HeldElements): Promise<string[]> {
+  private async filesOfElements(held: HeldElements): Promise<string[]> {
+    const { source, elements, tweaks, sample } = held;
     const all = filesIn(source);
     if (all.length === 0) return all;
     // Put into an empty artboard, they bring along only what they need.
@@ -319,7 +321,7 @@ export class Carrying {
     const { studio } = this.editor;
     const parent = (await studio.compile('empty', empty)).elements[0]!.id;
     const ops = elements.map(({ id }, index): Op => {
-      const code = index === 0 ? { source, values: tweaks } : {};
+      const code = index === 0 ? { source, values: tweaks, shown: { sample } } : {};
       return { op: 'paste', parent, index, ...code, id, style: {} };
     });
     const made = await studio.edit('empty', empty, ops);
@@ -483,8 +485,9 @@ export class Carrying {
                 }
               : { position: 'absolute', ...place, width: Math.round(e.box.w) };
           // The code goes along once.
-          const values = held.design === editor.path && held.artboard === a.id ? {} : held.tweaks;
-          const code = i === 0 ? { source, values } : {};
+          const own = held.design === editor.path && held.artboard === a.id;
+          const shows = own ? {} : { values: held.tweaks, shown: { sample: held.sample } };
+          const code = i === 0 ? { source, ...shows } : {};
           return { op: 'paste', parent, index: index + n, ...code, id: e.id, style };
         });
         return [...back, ...others];

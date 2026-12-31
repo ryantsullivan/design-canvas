@@ -741,3 +741,21 @@ test('Ctrl, Alt and Enter accept a suggestion from a field too', async ({ canvas
   await page.keyboard.press('Control+Alt+Enter');
   await expect.poll(() => canvas.source('poster')).toContain('Decide faster');
 });
+
+test('after a choice, review goes on to the next suggestion', async ({ canvas, page }) => {
+  canvas.suggest('poster', 'Shorter.', shout);
+  canvas.suggest('inbox', 'Plainer.', (s) => s.replace('Approvals', 'Requests'));
+  await page
+    .getByRole('button', { name: /^Review/ })
+    .first()
+    .click();
+  const [first, second] = [canvas.card('Launch poster'), canvas.card('Inbox')];
+  await expect(first.or(second)).toBeVisible();
+  await page.keyboard.press('Control+Alt+Enter');
+  await expect.poll(() => canvas.suggestions.length).toBe(1);
+  await expect(first.or(second)).toBeVisible();
+  await page.keyboard.press('Control+Alt+Enter');
+  await expect.poll(() => canvas.suggestions.length).toBe(0);
+  await canvas.writes('poster', 'Decide faster');
+  await canvas.writes('inbox', 'Requests</h1>');
+});

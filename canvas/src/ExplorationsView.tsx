@@ -143,7 +143,28 @@ export function ExplorationsStrip({ editor, state }: Props) {
   };
   const now = Date.now();
   return (
-    <section ref={strip} data-region className="dz-explorations" aria-label="Saved directions">
+    <section
+      ref={strip}
+      data-region
+      className="dz-explorations"
+      aria-label="Saved directions"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        // A menu of a card is told to React as part of this, and has an Escape of its own.
+        if (e.key !== 'Escape' || !e.currentTarget.contains(e.target as Node)) return;
+        if (e.nativeEvent.isComposing || e.defaultPrevented) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.target instanceof HTMLInputElement) {
+          setName('');
+          setWrong(null);
+          // The next one closes the strip.
+          return e.currentTarget.focus();
+        }
+        explorations.toggle();
+        editor.focusCanvas();
+      }}
+    >
       <form className="dz-explore-save" onSubmit={(e) => void save(e)}>
         <label htmlFor="dz-explore-name">Keep this direction</label>
         <div>

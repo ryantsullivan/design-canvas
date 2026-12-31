@@ -835,9 +835,25 @@ export class BoardEditor implements Ground {
     const at = now ? all.indexOf(now) : by > 0 ? -1 : 0;
     this.goTo(all[(at + by + all.length) % all.length]!);
   };
+  /** The one that follows the one the person is at, when that is all they are done with. */
+  private onward(list: ItemSuggestion[]): string | undefined {
+    const now = this.reviewed;
+    if (list.length !== 1 || !now || list[0]!.id !== now.id) return undefined;
+    const all = this.inPlace();
+    const at = all.indexOf(now);
+    return [...all.slice(at + 1), ...all.slice(0, at)][0]?.id;
+  }
+  private goOn(next: string | undefined, done: string) {
+    const to = this.state.suggestions.find((s) => s.id === next);
+    if (!to) return;
+    this.goTo(to);
+    this.set({ spoken: `${done} ${this.state.spoken}` });
+  }
+
   /** Accept suggestions, all in one step to undo. */
   accept = (list: ItemSuggestion[]) => {
     if (!this.guard()) return;
+    const next = this.onward(list);
     const { items, suggestions } = this.state;
     const { put, gone, done, refused } = accepting(list, items, suggestions);
     const { doc } = this.link;
@@ -850,7 +866,10 @@ export class BoardEditor implements Ground {
       this.person(change, undefined, undefined, accepted);
     }
     const spoken = done.length === 1 ? 'Accepted.' : `${done.length} suggestions accepted.`;
-    if (refused.length === 0) return this.set({ note: null, spoken });
+    if (refused.length === 0) {
+      this.set({ note: null, spoken });
+      return this.goOn(next, spoken);
+    }
     const [first] = refused;
     const some = done.length > 0 ? `${spoken} ` : '';
     const were = refused.length === 1 ? 'One was' : `${refused.length} were`;
@@ -860,11 +879,14 @@ export class BoardEditor implements Ground {
   };
   reject = (list: ItemSuggestion[]) => {
     if (!this.guard()) return;
+    const next = this.onward(list);
     const gone = rejecting(list, this.state.suggestions);
     this.person(() => {
       for (const id of gone) this.link.doc.getMap('suggestions').delete(id);
     });
-    this.set({ spoken: gone.length === 1 ? 'Rejected.' : `${gone.length} suggestions rejected.` });
+    const spoken = gone.length === 1 ? 'Rejected.' : `${gone.length} suggestions rejected.`;
+    this.set({ spoken });
+    this.goOn(next, spoken);
   };
 
   // Comments.

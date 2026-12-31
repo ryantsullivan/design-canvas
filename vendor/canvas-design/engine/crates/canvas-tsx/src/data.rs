@@ -232,6 +232,12 @@ impl Names {
         Self { given: consts, changed, dated: bound("Date") > 0, rounds, rows: Rows::default() }
     }
 
+    /// What an expression that is about nothing around it stands for, where that is written.
+    pub fn stands_for(&self, expr: &Expr) -> Option<Rc<Expr>> {
+        let found = self.follow(&Rc::new(expr.clone()), &Rc::default(), 0)?.expr;
+        Some(found).filter(|expr| !expr.span().is_dummy())
+    }
+
     /// Follow names and fields to where the data is written. The names in that belong to the round that
     /// comes with it.
     fn follow(&self, expr: &Rc<Expr>, round: &Rc<Round>, depth: usize) -> Option<Item> {

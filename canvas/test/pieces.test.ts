@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pressAt, touched, withParts } from '../src/pieces';
+import { pressAt, touched, withParts, withRoom } from '../src/pieces';
 import type { LaidOut } from '../src/protocol';
 import type { SourceElement } from '../src/studio';
 
@@ -218,4 +218,31 @@ it('keeps what lies around others only for a part of the artboard', () => {
     ['one', null],
     ['card', 'one'],
   ]);
+});
+
+describe('withRoom', () => {
+  const line = (key: string, y: number, h: number, blank?: number) =>
+    node(key, 'cell', [10, y, 100, h], { free: false, ...(blank && { blank }) });
+  const cell = node('cell', null, [0, 0, 120, 48], { free: false });
+  const boxes = (nodes: LaidOut[]) =>
+    withRoom([cell, ...nodes], (n) => !!n.blank).map((n) => [n.box.y, n.box.h]);
+
+  it('puts empty texts under each other, inside what holds them', () => {
+    const both = [line('a', 24, 0, 20), line('b', 24, 0, 18)];
+    expect(boxes(both)).toEqual([
+      [0, 48],
+      [10, 20],
+      [30, 18],
+    ]);
+  });
+  it('puts one below what is before it, or above what is after it', () => {
+    const below = [line('a', 10, 20), line('b', 30, 0, 18)];
+    expect(boxes(below).at(-1)).toEqual([30, 18]);
+    const above = [line('a', 20, 0, 18), line('b', 20, 20)];
+    expect(boxes(above)[1]).toEqual([2, 18]);
+  });
+  it('leaves alone what is no text', () => {
+    const nodes = [line('a', 24, 0, 20)];
+    expect(withRoom(nodes, () => false)).toEqual(nodes);
+  });
 });

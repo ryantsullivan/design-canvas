@@ -31,6 +31,50 @@ export function withParts(nodes: LaidOut[], elements: SourceElement[]): LaidOut[
   return nodes.flatMap((n) => (out.has(n.key) ? [] : [{ ...n, parent: holder(n.parent) }]));
 }
 
+/**
+ * The nodes of an artboard, with room to press on for texts that have no words yet. Nothing on the artboard
+ * moves for it: a line goes below what is before it or, when something stands there already, above that.
+ */
+export function withRoom(nodes: LaidOut[], isText: (n: LaidOut) => boolean): LaidOut[] {
+  if (!nodes.some((n) => n.blank)) return nodes;
+  const blank = new Set(nodes.filter((n) => n.blank && isText(n)));
+  const boxes = new Map<LaidOut, Box>();
+  for (const n of blank) {
+    if (boxes.has(n)) continue;
+    const beside = nodes.filter((o) => o.parent === n.parent && !o.free);
+    const from = beside.indexOf(n);
+    if (from < 0) {
+      boxes.set(n, { ...n.box, h: Math.max(n.box.h, n.blank!), w: Math.max(n.box.w, n.blank!) });
+      continue;
+    }
+    // Those that follow each other share the room.
+    const end = beside.findIndex((o, i) => i > from && !blank.has(o));
+    const all = beside.slice(from, end < 0 ? undefined : end);
+    const [last, next] = [beside[from - 1]?.box, end < 0 ? undefined : beside[end]!.box];
+    const most = all.reduce((h, o) => h + o.blank!, 0);
+    const top = n.box.y;
+    // Between two there is only the end of the one before to take.
+    const above = !next || next.y >= top + most ? 0 : last ? Math.min(most, last.h * 0.4) : most;
+    let y = top - above;
+    // Alone in something, as in the middle of a cell, they stay inside it.
+    const around = nodes.find((o) => o.key === n.parent)?.box;
+    if (!last && !next && around && all.every((o) => o.box.h === 0))
+      y = Math.max(around.y, Math.min(y, around.y + around.h - most));
+    for (const one of all) {
+      const h = above ? (one.blank! / most) * above : one.blank!;
+      const under = one.box.h === 0;
+      boxes.set(one, {
+        x: one.box.x,
+        y: under ? y : one.box.y,
+        w: Math.max(one.box.w, one.blank!),
+        h: under ? h : one.box.h,
+      });
+      if (under) y += h;
+    }
+  }
+  return nodes.map((n) => (boxes.has(n) ? { ...n, box: boxes.get(n)! } : n));
+}
+
 /** Whether an element is what everything on the artboard sits on. */
 function isPage(node: LaidOut, nodes: LaidOut[], artboard: Pick<Box, 'w' | 'h'>): boolean {
   if (node.parent !== null) return false;

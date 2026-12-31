@@ -22,11 +22,19 @@ pub enum Paste {
         /// What the tweaks of that artboard are, with the code, to write out where they are not.
         #[serde(default)]
         values: Map<String, Value>,
+        /// What that artboard shows, with the code, when this is another one.
+        shown: Option<Shown>,
         /// The element, by its id in that code.
         id: String,
         #[serde(default)]
         style: Map<String, Value>,
     },
+}
+
+/// What an artboard shows beside its code: which of its `samples`, when it is not the default.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Shown {
+    sample: Option<String>,
 }
 
 /// The code of one element, ready to go into another artboard.
@@ -36,6 +44,8 @@ pub struct Clip {
     pub imports: Vec<Import>,
     /// What it uses that its artboard made itself, such as a list or a prop.
     pub names: Vec<String>,
+    /// The code of its artboard with `jsx` in it, and the element's id there.
+    whole: (String, String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,16 +92,18 @@ pub fn clip(
     let all = code::outline(FILE, &edited.source).map_err(|_| gone())?;
     let id = edited.ids.get(id).ok_or_else(gone)?;
     let at = all.iter().position(|e| &e.id == id).ok_or_else(gone)?;
-    let jsx = cut_out(&edited.source, &all, at).ok_or_else(gone)?;
+    let cut = cut_out(&edited.source, &all, at).ok_or_else(gone)?;
     // A name can be a loop's or another component's there. Only one that is the tweak has its value.
     let props = canvas_tsx::own_props(FILE, held);
     let mut values = values.clone();
     values.retain(|name, _| props.contains(name));
     const OPEN: &str = "export default () => (\n";
     const CLOSE: &str = "\n);\n";
-    let alone = canvas_tsx::write_out(FILE, &format!("{OPEN}{jsx}{CLOSE}"), &values);
+    let alone = canvas_tsx::write_out(FILE, &format!("{OPEN}{cut}{CLOSE}"), &values);
     let alone = alone.ok_or_else(gone)?;
     let jsx = alone[OPEN.len()..alone.len() - CLOSE.len()].to_string();
+    let from = cut.as_ptr() as usize - edited.source.as_ptr() as usize;
+    let whole = [&edited.source[..from], &jsx, &edited.source[from + cut.len()..]].concat();
 
     let reading = code::read(FILE, &edited.source).ok_or_else(gone)?;
     let mut imports: Vec<Import> = Vec::new();
@@ -109,7 +121,35 @@ pub fn clip(
         jsx,
         imports: used.into_iter().map(|n| imports[n].clone()).collect(),
         names: names.ok_or_else(gone)?.into_iter().map(|n| own[n].clone()).collect(),
+        whole: (whole, id.clone()),
     })
+}
+
+/// A clip that uses lists, values or components from the top of its artboard's code, with those: the edits
+/// that bring them and its imports, the code `now` with them, and the clip as it goes by them. With `shown`
+/// also the data that its artboard gets as props. None when it uses anything else, such as the round of a
+/// loop.
+pub fn with_its_own(
+    id: &str,
+    now: &str,
+    clip: &Clip,
+    shown: Option<&Shown>,
+) -> Option<(Vec<Edit>, String, String)> {
+    if clip.names.is_empty() {
+        return None;
+    }
+    let (whole, element) = &clip.whole;
+    let ids = std::slice::from_ref(element);
+    let copied = match shown {
+        Some(Shown { sample }) => {
+            canvas_tsx::copy_shown("copied", whole, ids, now, sample.as_deref())
+        }
+        None => canvas_tsx::copy_elements("copied", whole, ids, now),
+    };
+    let copied = copied.ok()?;
+    let edited = code::edit(id, now, &copied.imports).ok()?;
+    let [element] = <[_; 1]>::try_from(copied.elements).ok()?;
+    Some((copied.imports, edited.source, element.jsx))
 }
 
 /// The edits that bring in what a clip imports, and the code with them.
@@ -148,7 +188,7 @@ pub fn settled(before: &str, after: &str, names: &[String]) -> Result<(), Value>
     match open.iter().find(|n| !was.contains(n)) {
         None => Ok(()),
         Some(_) => Err(refused(
-            "What you copied gets its content from the artboard it is on, so it cannot be pasted here by itself. Copy the whole list or table that it is in, or ask the AI to copy it over.",
+            "What you copied is part of a list, or shows something that its artboard works out, so it cannot be pasted here by itself. Copy more of what is around it, or ask the AI to copy it over.",
         )),
     }
 }
@@ -248,19 +288,56 @@ mod tests {
     #[test]
     fn a_name_of_its_artboard_has_to_mean_something_there() {
         let why = paste(TO, "Other/Stack", "card", json!({})).unwrap_err();
-        assert!(why.contains("gets its content from"), "{why}");
-        let why = paste(TO, "Other/Stack", &id("ul"), json!({})).unwrap_err();
-        assert!(why.contains("gets its content from"), "{why}");
-
+        assert!(why.contains("is part of a list"), "{why}");
         let to = TO.replace("Other()", "Other({ tone = 'cold' })");
         let done = paste(&to, "Other/Stack", "card", json!({})).unwrap().source;
         assert!(done.contains("import lunch from '../assets/lunch.jpg';"), "{done}");
         assert!(done.contains("<Card data-dc-id=\"card\" title={<b>é &gt; a</b>}>"), "{done}");
-        // A list at the top of the file is there for all of it, whether it was in use or not.
-        let to = TO.replace("export", "const rows = ['Alan'];\n\nexport");
-        let done = paste(&to, "Other/Stack", &id("ul"), json!({})).unwrap().source;
+    }
+
+    #[test]
+    fn a_list_of_its_artboard_comes_along() {
+        let done = paste(TO, "Other/Stack", &id("ul"), json!({})).unwrap().source;
+        assert!(done.contains("const rows = ['Ada', 'Grace'];\n\nexport"), "{done}");
         assert!(done.contains("rows.map((Button) =>"), "{done}");
         assert!(!done.contains("import { Stack, Button }"), "{done}");
+        // Where another list has its name it gets a new one, once.
+        let to = TO.replace("export", "const rows = ['Alan'];\n\nexport");
+        let edits = json!([
+            { "op": "paste", "parent": "Other/Stack", "index": 1, "source": FROM, "id": id("ul"),
+                "style": { "left": 8 } },
+            { "op": "paste", "parent": "Other/Stack", "index": 2, "id": id("ul"), "style": {} },
+        ]);
+        let edits: Vec<PageEdit> = serde_json::from_value(edits).unwrap();
+        let done = edit("other", &to, &edits, &Default::default()).unwrap().source;
+        assert_eq!(done.matches("const rows2 = ['Ada', 'Grace'];").count(), 1, "{done}");
+        assert!(done.contains("const rows = ['Alan'];"), "{done}");
+        assert!(done.contains("<ul style={{ left: 8 }}>{rows2.map((Button) =>"), "{done}");
+        // In its own artboard it goes by what is there.
+        let done = paste(FROM, "Team/Stack", &id("ul"), json!({})).unwrap().source;
+        assert_eq!(done.matches("const rows").count(), 1, "{done}");
+        assert_eq!(done.matches("{rows.map(").count(), 2, "{done}");
+    }
+
+    #[test]
+    fn what_its_artboard_shows_comes_along() {
+        let from = "import { Row } from '@kit';\n\nexport const samples = {\n  week: [{ who: 'Ada' }],\n  none: [],\n};\n\nexport default function Week({ sample = samples.week }) {\n  return (\n    <div>\n      {sample.length}\n      <ul data-dc-id=\"list\">{sample.map((s) => <li key={s.who}>{s.who}</li>)}</ul>\n    </div>\n  );\n}\n";
+        let take = |to: &str, parent: &str, shown: Value| {
+            let edits = json!([{ "op": "paste", "parent": parent, "index": 1, "source": from,
+                "id": "list", "style": {}, "shown": shown }]);
+            let edits: Vec<PageEdit> = serde_json::from_value(edits).unwrap();
+            edit("other", to, &edits, &Default::default()).unwrap().source
+        };
+        let to = TO.replace("Other()", "Other({ sample = 'warm' })");
+        let done = take(&to, "Other/Stack", json!({}));
+        assert!(done.contains("const sample2 = [{ who: 'Ada' }];"), "{done}");
+        assert!(done.contains("{sample2.map("), "{done}");
+        let done = take(TO, "Other/Stack", json!({ "sample": "none" }));
+        assert!(done.contains("const sample = [];"), "{done}");
+        // On its own artboard it goes on showing what that shows.
+        let done = take(from, "Week/div", Value::Null);
+        assert!(!done.contains("const sample ="), "{done}");
+        assert_eq!(done.matches("{sample.map(").count(), 2, "{done}");
     }
 
     #[test]
@@ -290,7 +367,7 @@ mod tests {
             "id": "row", "style": {}, "values": { "tone": "warm" } }]);
         let edits: Vec<PageEdit> = serde_json::from_value(edits).unwrap();
         let why = edit("other", TO, &edits, &Default::default()).unwrap_err();
-        assert!(why["message"].as_str().unwrap().contains("gets its content from"), "{why}");
+        assert!(why["message"].as_str().unwrap().contains("is part of a list"), "{why}");
         assert!(!done.contains("tone") && done.contains("<Button>Go</Button>"), "{done}");
     }
 

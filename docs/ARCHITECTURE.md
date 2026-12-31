@@ -222,8 +222,9 @@ the command menu. What is chosen runs once the menu is gone and the keyboard is 
 copied on a board travel inside the HTML of their words (`clipboard.ts`), which a menu can read as well as
 a key press can. So do the elements and artboards of a design (`carrying.ts`): an element goes along
 as its id and the code of its artboard, and the `paste` edit (`crates/design-canvas/src/paste.rs`) takes
-it out of that code with its imports, and writes out the values of the tweaks it uses. It is refused when the element needs a name that means nothing in its
-new place.
+it out of that code with its imports and the data it needs, and writes out the values of the tweaks it uses. The
+sample data that the artboard shows comes along as a value at the top of the file. A name that is taken there gets a
+number behind it. It is refused when the element shows something that its artboard works out while it is used.
 
 What a press picks is settled in `pieces.ts`, for cards, groups and table rows, and what lies over what in
 `order.ts`, which turns "bring forward" into moves in the code.

@@ -1020,3 +1020,11 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
   Undo in the top bar does. The browser's own undo stops at the words, which looked as if nothing was left.
 - 2026-12-31: the frame tells which icon a component draws by itself (`icon` of a node, from `data-icon` on the kit's
   icon), so that its setting shows that one while none is chosen. A kit without `data-icon` gets "Its own".
+- 2026-12-31: a table, a chart or a list that is copied to another artboard brings its data along, as values at the top
+  of that file, with the sample data that was showing. One item of a list is still refused alone, since its words are
+  the list's.
+- 2026-12-31: a link goes when the element it starts on is deleted, in the same step, so undo brings both back. A link
+  whose start went in another way, such as by the AI, is a finding, and a press on it removes the link.
+- 2026-12-31: a shape can be drawn from outside an artboard. It belongs to the artboard that it covers most, and a side
+  that comes near the edge of the artboard goes to it. Ctrl draws without that, as in a drag.
+- 2026-12-31: after a suggestion is accepted or rejected, the next one opens, on boards too, as in a review of changes.

@@ -74,13 +74,15 @@ export function Findings({
   const Icon = wrong ? CircleAlert : TriangleAlert;
   const item = (f: Finding, i: number) => {
     const about = editor.aboutOf(artboard.id, f, rev);
+    const dead = editor.deadLink(artboard.id, f);
     return (
       <DropdownMenu.Item
         key={`${f.rule} ${i}`}
         className="dc-menu-item dz-finding"
         data-wrong={f.severity === 'error' || undefined}
         onSelect={() => {
-          editor.goTo(artboard.id, f, rev);
+          if (dead) editor.removeLink(dead.id);
+          else editor.goTo(artboard.id, f, rev);
         }}
         // The pointer and the arrow keys give a line the focus alike.
         onFocus={() => editor.set({ hovered: about && { artboard: artboard.id, key: about.key } })}
@@ -97,7 +99,14 @@ export function Findings({
               {about.name}
             </span>
           )}
-          <span>{said(inWords(f))}</span>
+          {dead ? (
+            <span>
+              A link to “<bdi>{dead.to}</bdi>” starts on something that is not here any more. Press
+              to remove the link.
+            </span>
+          ) : (
+            <span>{said(inWords(f))}</span>
+          )}
         </span>
       </DropdownMenu.Item>
     );

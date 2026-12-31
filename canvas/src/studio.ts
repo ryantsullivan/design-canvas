@@ -146,6 +146,8 @@ export type Op =
       source?: string;
       /** What the tweaks of that artboard are, for a place that has none of them. */
       values?: Record<string, TweakValue>;
+      /** What that artboard shows, for a place in another one. */
+      shown?: { sample?: string };
       id: string;
       style: StyleValues;
     }

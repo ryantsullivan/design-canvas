@@ -33,6 +33,10 @@ const named = (message: string): string =>
 export const curly = (words: string): string =>
   words.replace(/(\w)'(\w)/g, '$1’$2').replace(/"([^"`]+)"/g, '“$1”');
 
+/** What a link that has lost its start began on, as the check calls it. */
+export const startOf = ({ message }: Finding): string | undefined =>
+  message.match(/^This flow starts on the element `([^`]+)`, which is not/)?.[1];
+
 /** A finding as a person reads it. */
 export const inWords = (finding: Finding): string => curly(plainly(finding));
 
@@ -61,6 +65,8 @@ function plainly({ rule, message, missing }: Finding): string {
       ` You can add ${missing?.length === 1 ? 'it' : 'them'} in the properties.`,
     );
   if (rule === 'off-scale') return offScale(message);
+  if (startOf({ rule, message } as Finding))
+    return 'A link starts on something that is not here any more.';
   const said = named(message);
   if (rule === 'raw-color')
     return said

@@ -125,6 +125,7 @@ const SETTINGS: {
   {
     name: 'Along',
     section: 'Layout',
+    own: 'Spread',
     title: 'Place things along the layout',
     on: 'element',
     keywords: ['justify', 'distribute', 'space between', 'center'],
@@ -132,6 +133,7 @@ const SETTINGS: {
   {
     name: 'Across',
     section: 'Layout',
+    own: 'Align',
     title: 'Place things across the layout',
     on: 'element',
     keywords: ['align items', 'center', 'stretch', 'middle'],
@@ -252,7 +254,9 @@ export function settingCommands(editor: Editor, state: State, show: () => void):
         openField(
           () =>
             control(name, section) ??
-            (own ? control(own) : null) ??
+            (own && !(on === 'element' && has.words)
+              ? (control(own, 'Settings') ?? control(own, section))
+              : null) ??
             (name === 'Color' ? control(name, 'Look') : null),
           () => editor.set({ note: 'What is selected has no setting for that.' }),
         );

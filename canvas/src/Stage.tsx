@@ -1372,6 +1372,8 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
   const shownBox = (a: Artboard) => boxes[a.id] ?? editor.shownBox(a);
   /** How high the names are that can be read, and the lowest of those in a row: beside each other they are level. */
   const widths = new Map<string, number>();
+  /** Those with little room for their name between the others, wherever the window ends. */
+  const narrow = new Set<string>();
   const heights = new Map(
     design.artboards.map((a) => {
       const s = toScreen(view, shownBox(a));
@@ -1383,6 +1385,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
       const near = others.map((b) => toScreen(view, b));
       const all = [...near, ...cards.map((b) => toScreen(view, b))];
       widths.set(a.id, labelWidth(row, all, state.window.w));
+      if (labelWidth(row, all, Infinity) <= BARE) narrow.add(a.id);
       return [a.id, heightOf(row, near)] as const;
     }),
   );
@@ -1390,7 +1393,7 @@ export function Stage({ editor, state }: { editor: Editor; state: State }) {
   // that one alone would say that something is wrong with it and with no other.
   const bare = new Set(
     design.artboards
-      .filter((a) => widths.get(a.id)! <= BARE && marksOf(editor.foundOn(a)?.list ?? []).length > 0)
+      .filter((a) => narrow.has(a.id) && marksOf(editor.foundOn(a)?.list ?? []).length > 0)
       .map((a) => Math.round(shownBox(a).w)),
   );
   const lows = new Map<string, number>();

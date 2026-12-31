@@ -1553,10 +1553,11 @@ export class BoardEditor implements Ground {
         ? { x: at.x, y: at.y - usual.h / 2, ...usual }
         : { x: at.x - usual.w / 2, y: at.y - usual.h / 2, ...usual };
     // One that is put down in a section by a press is all in it. A sticker may be on its edge.
-    if (!wasDrawn && tool !== 'sticker' && tool !== 'section')
-      box = settledIn(this.filled.values(), at, box)?.[1] ?? box;
-    // What the AI only suggests is not covered by accident, and does not hide what is new.
-    if (!wasDrawn && tool !== 'sticker' && tool !== 'section') box = this.offSuggested(box);
+    if (!wasDrawn && tool !== 'sticker' && tool !== 'section') {
+      const [home, inside] = settledIn(this.filled.values(), at, box) ?? [];
+      // What the AI only suggests is not covered by accident, and does not hide what is new.
+      box = this.offSuggested(inside ?? box, home);
+    }
     if (wasDrawn && tool === 'section') box = titled(box, this.state.items.values());
     const color = this.colors.get(tool);
     return {
@@ -1571,15 +1572,17 @@ export class BoardEditor implements Ground {
       ...(tool === 'sticker' ? { sticker } : {}),
     };
   }
-  /** A box a little further, where it would lie on something that is only suggested. */
-  private offSuggested(box: Box): Box {
+  /** A box a little further, where it would lie on something that is only suggested. In a section without
+   * any room for that it stays, over what is there. */
+  private offSuggested(box: Box, home?: Box): Box {
     const { items } = this.state;
     const lies = [...this.filled.values()].some(
       (i) => !items.has(i.id) && holdsWords(i) && i.type !== 'arrow' && meets(boxOf(i), box),
     );
     if (!lies) return box;
     const by = this.clear(box, undefined, { x: box.x + box.w / 2, y: box.y + box.h / 2 });
-    return { ...box, x: box.x + by.x, y: box.y + by.y };
+    const to = { ...box, x: box.x + by.x, y: box.y + by.y };
+    return home && !holds(home, to) ? box : to;
   }
   /** Put that down, with its words open for typing. */
   put(at: Point, drawn?: Box): void {

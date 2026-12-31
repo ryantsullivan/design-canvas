@@ -914,3 +914,37 @@ test('what is beside a name takes a press on 24 by 24 pixels', async ({ engine, 
   await play.hover();
   expect(await play.evaluate(reach)).toBe(true);
 });
+
+test("the command menu finds a component's own settings", async ({ engine, canvas, page }) => {
+  await expect(canvas.stage).toBeVisible();
+  await add(engine, 'Card', '', {
+    source: `import { Stack, Text } from '@kit';
+export default () => <div style={{ padding: 40 }}><Stack><Text>First words</Text><Text>More</Text></Stack></div>;`,
+  });
+  const run = async (words: string) => {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type(words);
+    await page.getByRole('option', { name: words }).click();
+  };
+  const setting = (name: RegExp) =>
+    canvas.properties.getByRole('region', { name: 'Settings' }).getByRole('button', { name });
+  await expect(canvas.frame('Card').getByText('First words')).toBeVisible();
+  await canvas.label('Card').click();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(setting(/^Tone/)).toBeVisible();
+  await run('Align the text');
+  await expect(setting(/^Align: /)).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await canvas.stage.focus();
+  await page.keyboard.press('Shift+Enter');
+  await expect(setting(/^Tone/)).toHaveCount(0);
+  for (const [words, name] of [
+    ['Place things along the layout', /^Spread: /],
+    ['Place things across the layout', /^Align: /],
+  ] as const) {
+    await run(words);
+    await expect(setting(name)).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+  }
+});

@@ -759,3 +759,16 @@ test('after a choice, review goes on to the next suggestion', async ({ canvas, p
   await canvas.writes('poster', 'Decide faster');
   await canvas.writes('inbox', 'Requests</h1>');
 });
+
+test('what a suggestion takes away is not picked under it', async ({ canvas, page }) => {
+  canvas.suggest(
+    'poster',
+    'Start again.',
+    () => 'export default function Poster() { return <main style={{ height: 900 }}>New</main>; }',
+  );
+  const after = canvas.frame('Launch poster, as suggested');
+  await expect(after.getByText('New')).toBeVisible();
+  await page.mouse.move(...(await canvas.at('Launch poster', 100, 80)));
+  await page.waitForTimeout(300);
+  await expect(page.locator('.dz-hovered')).toHaveCount(0);
+});

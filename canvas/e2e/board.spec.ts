@@ -4010,3 +4010,28 @@ test('the Insert menu has each shape and sticker in one press, with the keys too
   await page.mouse.click(stage.x + 200, stage.y + 200);
   await expect.poll(() => board.items().some((i) => i.type === 'sticker')).toBe(true);
 });
+
+test('a note that is put in a full section stays in it', async ({ board, page }) => {
+  await board.call('add_items', {
+    items: [
+      { id: 's', type: 'section', text: 'Stalls', x: 0, y: 0, width: 520, height: 320 },
+      { id: 'a', text: 'Plants', x: 40, y: 80 },
+    ],
+  });
+  await board.call('add_items', {
+    mode: 'suggest',
+    reason: 'Nobody has it yet.',
+    items: [{ id: 'c', text: 'Rain plan', x: 280, y: 80 }],
+  });
+  await expect(page.getByText('1 suggestion', { exact: true })).toBeVisible();
+  await page.keyboard.press('Control+0');
+  const [x, y] = await board.middle('a');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('n');
+  await page.mouse.click(x + 240, y);
+  await page.keyboard.type('Mugs');
+  await page.keyboard.press('Escape');
+  const own = () => board.items().find((i) => i.text === 'Mugs');
+  await expect.poll(own).toBeTruthy();
+  expect(holds(boxed(board.item('s')!), boxed(own()!))).toBe(true);
+});

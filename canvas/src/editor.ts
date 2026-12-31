@@ -4515,11 +4515,13 @@ export class Editor implements Ground {
   /** The elements of an artboard where they show, which a suggestion that covers it may change. */
   nodesShown(artboard: string): LaidOut[] {
     const nodes = this.state.layouts[artboard]?.nodes ?? [];
-    if (!this.review.covering(artboard)) return nodes;
+    const over = this.review.covering(artboard);
+    if (!over) return nodes;
+    // Until what is suggested is drawn, the artboard shows as it is.
+    const preview = this.state.previews[over.id];
+    if (!preview?.loaded || preview.nodes.length === 0) return nodes;
     const copy = (key: string) => key.slice(idOf(key).length);
     const shown = new Map(this.laidOf(artboard).map(({ id, node }) => [id + copy(node.key), node]));
-    // Until what is suggested is drawn, the artboard shows as it is.
-    if (shown.size === 0) return nodes;
     return nodes.flatMap((n) => {
       const at = shown.get(n.key);
       return at ? { ...n, box: at.box, seen: at.seen } : [];
